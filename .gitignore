@@ -1,0 +1,6 @@
+runs/
+slurm/
+papers/
+__pycache__/
+*.pyc
+results/**/subj_*.json
