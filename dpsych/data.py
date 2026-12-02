@@ -24,7 +24,7 @@ SIZE_NAMES = ("small", "large")
 CAMERA_NAMES = ("top", "center", "bottom")
 BACKGROUND_NAMES = ("purple", "sea_green", "salmon")
 
-HOLDOUT_FRAC = 0.10
+HOLDOUT_FRAC = 0.20
 SPLIT_SEED = 20261202
 
 
@@ -67,12 +67,17 @@ def holdout_mask() -> np.ndarray:
 class ItemSampler:
     """Draws photographs of abstract items. Each draw is a fresh photograph (nuisance factors vary)."""
 
-    pool: str = "holdout"  # "holdout" (lab trials and tests) or "all"
+    pool: str = "holdout"  # "holdout" (both halves), "study", "test" (disjoint halves of holdout), or "all"
     seed: int = 0
 
     def __post_init__(self):
         self.rng = np.random.default_rng(self.seed)
-        self.mask = holdout_mask() if self.pool == "holdout" else None
+        if self.pool == "all":
+            self.mask = None
+        else:
+            h = holdout_mask()
+            half = np.random.default_rng(SPLIT_SEED + 1).random(N_IMAGES) < 0.5
+            self.mask = {"holdout": h, "study": h & half, "test": h & ~half}[self.pool]
         self._cache: dict = {}
 
     def candidates(self, spec: dict) -> np.ndarray:

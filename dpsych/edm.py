@@ -29,7 +29,8 @@ def sigma_grid(n: int = 24, smin: float = 0.01, smax: float = 20.0) -> torch.Ten
 
 
 @torch.no_grad()
-def elbo_terms(model, x, labels_list, sigmas, n_eps: int = 4, seed: int = 0, batch: int = 512):
+def elbo_terms(model, x, labels_list, sigmas, n_eps: int = 4, seed: int | None = 0, batch: int = 512,
+               amp: bool = False):
     """Per-sigma ELBO error terms for each candidate label, with shared noise across labels.
 
     x: (B,3,H,W). labels_list: list of int labels to score. Returns tensor (L, B, S) of
@@ -38,7 +39,7 @@ def elbo_terms(model, x, labels_list, sigmas, n_eps: int = 4, seed: int = 0, bat
     """
     dev = x.device
     B, S, L = x.shape[0], len(sigmas), len(labels_list)
-    g = torch.Generator(device=dev).manual_seed(seed)
+    g = torch.Generator(device=dev).manual_seed(0 if seed is None else seed)
     out = torch.zeros(L, B, S, device=dev)
     sig = sigmas.to(dev)
     for e in range(n_eps):
@@ -52,7 +53,7 @@ def elbo_terms(model, x, labels_list, sigmas, n_eps: int = 4, seed: int = 0, bat
             for i in range(0, B * S, batch):
                 xb = flat_x[i:i + batch]
                 lb = torch.full((xb.shape[0],), lab, device=dev, dtype=torch.long)
-                with torch.autocast("cuda", dtype=torch.bfloat16, enabled=dev.type == "cuda"):
+                with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp and dev.type == "cuda"):
                     D = model(xb, flat_s[i:i + batch], lb)
                 errs.append(((D.float() - clean[i:i + batch]) ** 2).sum(dim=(1, 2, 3)))
             err = torch.cat(errs).reshape(B, S)

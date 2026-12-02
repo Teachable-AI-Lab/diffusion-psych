@@ -1,0 +1,18 @@
+{
+ "design": "ms78_exp1",
+ "learner": "cobweb_photo",
+ "ckpt": "/coc/flash10/ksingara3/diffusion-psych/runs/dev/ckpt.pt",
+ "tag": "smoke",
+ "subjects": "0:1",
+ "n_test_photos": 4,
+ "max_runs": 3,
+ "lr": 0.0001,
+ "k": 4,
+ "params": "all",
+ "n_sigma": 24,
+ "n_eps": 2,
+ "train_n_sigma": 12,
+ "res": 16,
+ "spec": 20.0,
+ "alpha": 0.01
+}

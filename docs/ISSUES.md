@@ -24,8 +24,35 @@ No paper found that tests a diffusion or score-based model against classic human
 The closest papers are your own arXiv 2609.13047 (MNIST, no human data); Jaini, Clark & Geirhos ICLR 2024
 (generative classifiers: shape bias and error consistency vs humans); and Tartaglini, Vong & Lake CogSci 2021
 (SHJ from pixels with CNNs and ALCOVE). Battleday et al. 2020 is the natural-image prototype/exemplar
-baseline. No paper links the diffusion ideal denoiser (a KDE) to GCM; that link looks open. We still need a
-manual check of the CogSci 2024-26 proceedings and the Re-Align and CogInterp workshops.
+baseline. CORRECTION (Opus review, 2026-12-02): the "KDE = GCM" link is NOT new. GCM is a kernel-density classifier
+(Ashby & Alfonso-Reluga 1995; Jäkel, Schölkopf & Wichmann 2008), bandwidth moving behaviour between prototype and
+exemplar is in Rosseel 2002 and the varying-abstraction model (Vanpaemel & Storms 2008), and the ideal denoiser
+being a KDE is standard (Kadkhodaie et al. 2024; Kamb & Ganguli 2024). The paper cites these and claims only
+the *trained network*'s behaviour. We still need a manual check of the CogSci 2024-26 proceedings and the
+Re-Align and CogInterp workshops.
+
+## 2b. Design review outcomes (Opus adversarial review, 2026-12-02)
+- Salience (top risk): background and camera change every pixel, while object size changes a small patch. A pixel
+  density classifier will lean on the salient factors, and human data came from stimuli of equal salience.
+  Done: abstract dimensions now use object factors only (background is always nuisance; camera is kept only in
+  sm98, pending the pilot); counterbalancing is a cyclic Latin square with balanced polarity. To do: the salience
+  pilot (rule1d_<factor>: trials to criterion per factor). Any factor whose trials to criterion are more than 2x
+  the median is dropped or re-paired.
+- Saturation: per-photo p(c|x) is near 0/1, so the main response is the proportion of 32 fresh test photos
+  classified as each category, as with human choice proportions. The softmax is kept as a secondary measure.
+  The sigma range sets the scale of the log-likelihood, so it is effectively a temperature. It is a registered,
+  fixed setting, not fitted.
+- Canonical vs varied: the originals show the same stimulus every time, so a "canonical" condition (one fixed
+  photograph per item) is the faithful replication, and "varied" (fresh photographs) is the naturalistic regime.
+  Study and test pools are disjoint halves of the held-out photographs.
+- Free parameters (lr, k, n_noise, sigma range, n_sigma, params): chosen ONCE on the rule1d calibration task (never
+  on a reported design), then frozen and registered in docs/REGISTRY.md.
+- Claim C3 "Smith & Minda transition = generalization-then-memorization" is DROPPED as stated: those dynamics are
+  over epochs on a fixed set. The transition is also fit by exemplar models with growing sensitivity (Nosofsky &
+  Zaki 2002). We now test what the noise band predicts (exceptions are carried by low-noise terms) as a
+  mechanism, not as a novelty claim.
+- Most likely failure: SHJ Type II < IV (needs selective attention; a pixel density has none). This pilot runs
+  first. MS78 exp2 item 7 > 4 and the early below-chance exceptions in SM98 are next most fragile.
 
 ## 3. "Naturalistic" = real photographs of physical objects (MPI3D-real), not everyday object categories
 MPI3D-real gives real camera images with exactly the physical dimensions of Medin & Schaffer (form, size,

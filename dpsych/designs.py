@@ -16,8 +16,10 @@ import numpy as np
 # are close to green/red in these photographs.
 COLORS4 = (0, 1, 2, 3)  # white, green, red, blue
 SHAPES4 = (0, 1, 2, 5)  # cone, cube, cylinder, sphere
-H_HALVES = (tuple(range(0, 20)), tuple(range(20, 40)))
-H_QUARTERS = tuple(tuple(range(10 * i, 10 * i + 10)) for i in range(4))
+# Position values leave gaps between abstract values, so adjacent arm steps never carry different values.
+H_HALVES = (tuple(range(0, 15)), tuple(range(25, 40)))
+H_QUARTERS = (tuple(range(0, 7)), tuple(range(11, 18)), tuple(range(22, 29)), tuple(range(33, 40)))
+V_HALVES = H_HALVES
 
 
 @dataclass
@@ -42,7 +44,7 @@ class Design:
     extra: dict = field(default_factory=dict)
 
 
-def _bin_values(factor: str, rng) -> list:
+def _bin_values(factor: str, rng, flip: bool = False) -> list:
     """Two physical values (each an int or tuple of ints) for a binary abstract dimension."""
     if factor == "color":
         v = list(rng.choice(COLORS4, 2, replace=False))
@@ -52,16 +54,18 @@ def _bin_values(factor: str, rng) -> list:
         v = [0, 1]
     elif factor == "horizontal":
         v = list(H_HALVES)
+    elif factor == "vertical":
+        v = list(V_HALVES)
     elif factor in ("camera", "background"):
         v = list(rng.choice(3, 2, replace=False))
     else:
         raise ValueError(factor)
-    if rng.random() < 0.5:
+    if flip:
         v = v[::-1]
     return [x if isinstance(x, tuple) else int(x) for x in v]
 
 
-def _quad_values(factor: str, rng) -> list:
+def _quad_values(factor: str, rng, flip: bool = False) -> list:
     """Four physical values for a 4-valued abstract dimension (Hayes-Roth)."""
     if factor == "color":
         v = list(rng.permutation(COLORS4))
@@ -91,13 +95,17 @@ class Realization:
         return s
 
 
-def realize(design: Design, seed: int) -> Realization:
-    rng = np.random.default_rng(seed)
+def realize(design: Design, subject: int, seed_offset: int = 1000) -> Realization:
+    """Balanced counterbalancing: dimension-to-factor assignment is a cyclic Latin square over participants
+    (each factor carries each abstract dimension equally often); value polarity of dimension d follows bit d of
+    subject // n_factors; which value pair (colors, shapes) is drawn is random per participant."""
+    rng = np.random.default_rng(seed_offset + subject)
     facs = list(design.factors)
-    order = list(rng.permutation(len(facs)))[: design.n_dims]
-    dim_factor = [facs[i] for i in order]
+    shift = subject % len(facs)
+    dim_factor = [facs[(d + shift) % len(facs)] for d in range(design.n_dims)]
+    pol = subject // len(facs)
     pick = _bin_values if design.n_values == 2 else _quad_values
-    values = [pick(f, rng) for f in dim_factor]
+    values = [pick(f, rng, flip=bool((pol >> d) & 1)) for d, f in enumerate(dim_factor)]
     return Realization(dim_factor, values, {})
 
 
@@ -174,7 +182,9 @@ def hayes_roth() -> Design:
 
 
 # ---------------------------------------------------------------- Smith & Minda (1998) Exp 2, NLS
-SM_FACTORS = ("color", "shape", "size", "horizontal", "camera", "background")
+# Five object factors + camera height; background (the most salient, whole-image factor) stays nuisance.
+# Provisional until the salience pilot (rule1d_*) says whether camera is admissible.
+SM_FACTORS = ("color", "shape", "size", "horizontal", "vertical", "camera")
 
 
 def smith_minda() -> Design:
@@ -205,5 +215,17 @@ def shj(type_: int) -> Design:
     return Design(f"shj_type{type_}", 3, 2, tr, tr, ("A", "B"), SHJ_FACTORS, 32, {"blocks": 24, "block_reps": 2})
 
 
+# ---------------------------------------------------------------- calibration / salience pilot (not reported as
+# an effect): a one-dimensional rule on one physical factor, everything else nuisance. Used to (a) measure each
+# factor's salience for the learner (trials to criterion) and (b) choose the learner's free parameters once.
+RULE_FACTORS = ("color", "shape", "size", "horizontal", "vertical", "camera", "background")
+
+
+def rule1d(factor: str) -> Design:
+    tr = [Item("v0", (0,), "A", 1, factor), Item("v1", (1,), "B", 1, factor)]
+    return Design(f"rule1d_{factor}", 1, 2, tr, tr, ("A", "B"), (factor,), 8, {"blocks": 15, "block_reps": 4})
+
+
 DESIGNS = {"ms78_exp1": medin_schaffer_exp1, "ms78_exp2": medin_schaffer_exp2, "hr77": hayes_roth,
-           "sm98": smith_minda, **{f"shj_type{t}": (lambda t=t: shj(t)) for t in range(1, 7)}}
+           "sm98": smith_minda, **{f"shj_type{t}": (lambda t=t: shj(t)) for t in range(1, 7)},
+           **{f"rule1d_{f}": (lambda f=f: rule1d(f)) for f in RULE_FACTORS}}

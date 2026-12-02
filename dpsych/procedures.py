@@ -1,0 +1,112 @@
+"""Experimental procedures, shared by every learner (diffusion, Cobweb, GCM, prototype).
+
+A learner implements:
+  classify(photos_uint8 (B,64,64,3), phase) -> (B, L) probabilities over design.labels; phase in {"train","test"}
+  study(photo_uint8 (1,64,64,3), label)     -> None (one feedback trial)
+  recognize(photos_uint8) -> (B,) familiarity (only needed for hr77)
+
+Photo conditions (held-out pool split into disjoint study and test halves):
+  canonical  each item is ONE fixed study photograph per participant, as in the original experiments (the same
+             stimulus every time). Old items are tested on that photograph ("same") and on fresh test photographs.
+  varied     every study trial draws a fresh photograph of the item from the study pool (naturalistic regime);
+             tests use the test pool only.
+Procedures follow the original studies and cobweb-psych:
+  ms78_exp1/2  runs of the training items until criterion (error-free runs) or max runs, then transfer test.
+  hr77         132 shuffled feedback trials (Either items get a random Club 1/2 label), then classification +
+               recognition test.
+  sm98         40 shuffled blocks of 14; segment curves are read from the trial responses (4 blocks/segment).
+  shj_typeN, rule1d_*   blocks of the items x block_reps; per-trial accuracy per block.
+Choices: argmax of the posterior with random tie-breaking (at chance the posterior is exactly uniform).
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from . import data, designs
+
+
+def run_subject(design: designs.Design, learner, s: int, imgs, condition: str = "varied",
+                n_test_photos: int = 32, max_runs: int = 0) -> dict:
+    real = designs.realize(design, s)
+    study_pool = data.ItemSampler(pool="study", seed=2000 + s)
+    test_pool = data.ItemSampler(pool="test", seed=4000 + s)
+    rng = np.random.default_rng(3000 + s)
+    labels = list(design.labels)
+    rec = {"subject": s, "design": design.name, "condition": condition, "dim_factor": real.dim_factor,
+           "values": [[list(v) if isinstance(v, tuple) else v for v in vals] for vals in real.values],
+           "trials": [], "tests": {}}
+    canon = {}
+    if condition == "canonical":
+        for it in design.train:
+            canon[it.name] = int(study_pool.draw(real.spec(it.code), 1)[0])
+    elif condition != "varied":
+        raise ValueError(condition)
+
+    def choose(post):
+        m = post.max()
+        return int(rng.choice(np.flatnonzero(post >= m - 1e-12)))
+
+    def study_photo(it):
+        idx = np.array([canon[it.name]]) if condition == "canonical" else study_pool.draw(real.spec(it.code), 1)
+        return np.asarray(imgs[idx]), idx
+
+    def trial(it, label_given, block):
+        x, idx = study_photo(it)
+        post = np.asarray(learner.classify(x, "train"))[0]
+        learner.study(x, label_given)
+        c = choose(post)
+        rec["trials"].append({"block": block, "item": it.name, "label": label_given, "post": post.tolist(),
+                              "choice": labels[c], "correct": int(c == labels.index(label_given)),
+                              "photo": int(idx[0])})
+        return rec["trials"][-1]["correct"]
+
+    def test_items(items, recog=False):
+        rows = []
+        for it in items:
+            idx = np.sort(test_pool.draw(real.spec(it.code), n_test_photos))
+            sets = {"fresh": idx}
+            if it.name in canon:
+                sets["same"] = np.array([canon[it.name]])
+            row = {"item": it.name, "kind": it.kind, "label": it.label, "freq": it.freq}
+            for k, ix in sets.items():
+                x = np.asarray(imgs[ix])
+                post = np.asarray(learner.classify(x, "test"))
+                row[k] = {"photos": ix.tolist(), "post": post.tolist(),
+                          "choice": [labels[choose(p_)] for p_ in post]}
+                if recog:
+                    row[k]["fam"] = np.asarray(learner.recognize(x)).tolist()
+            rows.append(row)
+        return rows
+
+    if design.name.startswith("ms78"):
+        n = max_runs or design.extra["max_runs"]
+        streak = 0
+        for run in range(n):
+            order = rng.permutation(len(design.train))
+            errs = sum(1 - trial(design.train[i], design.train[i].label, run) for i in order)
+            streak = streak + 1 if errs == 0 else 0
+            if streak >= design.extra["criterion_runs"]:
+                break
+        rec["n_runs"] = run + 1
+        rec["tests"]["transfer"] = test_items(design.test)
+    elif design.name == "hr77":
+        seq = [it for it in design.train for _ in range(it.freq)]
+        for i in rng.permutation(len(seq)):
+            it = seq[i]
+            lab = it.label if it.label != "Either" else ("1" if rng.random() < 0.5 else "2")
+            trial(it, lab, 0)
+        rec["tests"]["final"] = test_items(design.test, recog=True)
+    elif design.name == "sm98":
+        n = max_runs or design.extra["blocks"]
+        for b in range(n):
+            for i in rng.permutation(len(design.train)):
+                trial(design.train[i], design.train[i].label, b)
+    elif design.name.startswith(("shj", "rule1d")):
+        n = max_runs or design.extra["blocks"]
+        for b in range(n):
+            seq = [i for i in range(len(design.train)) for _ in range(design.extra["block_reps"])]
+            for i in rng.permutation(seq):
+                trial(design.train[i], design.train[i].label, b)
+    else:
+        raise ValueError(design.name)
+    return rec

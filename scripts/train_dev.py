@@ -22,7 +22,7 @@ from dpsych.unet import EDMPrecond, UNet  # noqa: E402
 p = argparse.ArgumentParser()
 p.add_argument("--out", default="/coc/flash10/ksingara3/diffusion-psych/runs/dev")
 p.add_argument("--steps", type=int, default=120_000)
-p.add_argument("--batch", type=int, default=256)
+p.add_argument("--batch", type=int, default=128)
 p.add_argument("--lr", type=float, default=2e-4)
 p.add_argument("--ema", type=float, default=0.9995)
 p.add_argument("--ch", type=int, default=128)
@@ -58,7 +58,11 @@ print(f"loaded in {time.time() - t0:.0f}s", flush=True)
 net = UNet(ch=args.ch)
 model = EDMPrecond(net).to(dev)
 ema = copy.deepcopy(model).eval().requires_grad_(False)
-opt = torch.optim.Adam(model.parameters(), lr=args.lr)
+torch.backends.cuda.matmul.allow_tf32 = True
+torch.backends.cudnn.allow_tf32 = True
+torch.backends.cudnn.benchmark = True
+opt = torch.optim.Adam(model.parameters(), lr=args.lr, fused=True)
+ema_p, model_p = list(ema.parameters()), list(model.parameters())
 step = 0
 if os.path.exists(ck):
     s = torch.load(ck, map_location=dev)
@@ -79,10 +83,12 @@ def save():
     os.replace(tmp, ck)
 
 
-tl, losses = time.time(), []
+tl, losses, tdata = time.time(), [], 0.0
 while step < args.steps:
+    td = time.time()
     b = np.sort(rng.integers(0, len(X), args.batch))
     x = torch.from_numpy(X[b]).to(dev, non_blocking=True).permute(0, 3, 1, 2).float() / 127.5 - 1
+    tdata += time.time() - td
     # no flip augmentation: horizontal position is a category-relevant physical factor
     with torch.autocast("cuda", dtype=torch.bfloat16):
         loss = edm_loss(model, x, null).mean()
@@ -93,13 +99,12 @@ while step < args.steps:
     torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
     opt.step()
     with torch.no_grad():
-        for pe, pm in zip(ema.parameters(), model.parameters()):
-            pe.lerp_(pm, 1 - args.ema)
+        torch._foreach_lerp_(ema_p, model_p, 1 - args.ema)
     step += 1
     losses.append(loss.item())
     if step % 200 == 0:
-        print(f"step {step} loss {np.mean(losses):.4f} {200 / (time.time() - tl):.2f} it/s", flush=True)
-        tl, losses = time.time(), []
+        print(f"step {step} loss {np.mean(losses):.4f} {200 / (time.time() - tl):.2f} it/s (data {tdata:.1f}s)", flush=True)
+        tl, losses, tdata = time.time(), [], 0.0
     if step % args.ckpt_every == 0:
         save()
     if (time.time() - t0) / 60 > args.max_minutes:
