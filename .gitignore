@@ -6,3 +6,6 @@ __pycache__/
 results/**/subj_*.json
 results/**/*smoke*/
 results/**/*debugsnap*/
+figures/
+docs/RESULTS_draft.md
+results/summary_draft.json

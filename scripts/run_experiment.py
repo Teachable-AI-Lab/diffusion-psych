@@ -128,5 +128,6 @@ for s in subj_ids:
     rec["learner"] = args.learner
     json.dump(rec, open(f_out + ".tmp", "w"))
     os.replace(f_out + ".tmp", f_out)
-    acc = np.mean([t["correct"] for t in rec["trials"]])
+    cor = [t["correct"] for t in rec["trials"] if t["correct"] is not None]  # None = no-feedback arm (hc84)
+    acc = np.mean(cor) if cor else float("nan")
     print(f"subject {s} done in {rec['seconds']:.0f}s, training accuracy {acc:.3f}", flush=True)

@@ -319,3 +319,18 @@ def test_baselines_self_label_on_none():
             m.study(rng.integers(0, 255, (1, 64, 64, 3), dtype=np.uint8), None)
         assert len(m.y) == 6 and set(m.y) <= {0, 1, 2}
         assert np.allclose(m.classify(rng.integers(0, 255, (2, 64, 64, 3), dtype=np.uint8), "test").sum(1), 1)
+
+
+@pytest.mark.parametrize("name", ["cf82_exp1_correlated", "cf82_exp3", "ms78_exp2", "gb88", "me88", "hv76_mixed",
+                                  "hc84_nofeedback_low", "hr77", "sm98", "shj_type6"])
+@pytest.mark.parametrize("condition", ["canonical", "varied"])
+def test_every_procedure_runs_end_to_end(name, condition):
+    """Smoke: every procedure completes for both conditions with a chance learner (no photographs loaded)."""
+    from dpsych import procedures
+
+    class _Imgs:
+        def __getitem__(self, idx):
+            return np.zeros((len(np.atleast_1d(idx)), 64, 64, 3), dtype=np.uint8)
+
+    d = designs.DESIGNS[name]()
+    procedures.run_subject(d, _Chance(d.labels), 0, _Imgs(), condition=condition, n_test_photos=2, max_runs=1)

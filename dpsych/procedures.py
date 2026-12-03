@@ -157,7 +157,8 @@ def run_subject(design: designs.Design, learner, s: int, imgs, condition: str = 
             for i in rng.permutation(len(cases)):
                 trial(cases[i], cases[i].label, ep)
         rec["tests"]["pairs"] = test_items(design.test, recog=True)
-        fam = {r["item"]: np.asarray(r["fresh"]["fam"], dtype=float) for r in rec["tests"]["pairs"]}
+        key = "same" if condition == "canonical" else "fresh"
+        fam = {r["item"]: np.asarray(r[key]["fam"], dtype=float) for r in rec["tests"]["pairs"]}
         rec["pair_choices"] = []
         for typ, a, b in design.extra["pairs"]:
             fa, fb = fam["".join(map(str, a))].mean(), fam["".join(map(str, b))].mean()
