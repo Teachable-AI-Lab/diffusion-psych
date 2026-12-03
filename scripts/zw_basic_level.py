@@ -32,7 +32,7 @@ from dpsych.zw_adapters import EdmEps, IdiffEps, ddpm_linear_alphas_cumprod, nea
 
 TAXO = "/coc/flash10/ksingara3/data/imagenet_taxo64"
 p = argparse.ArgumentParser()
-p.add_argument("--model", default="mnist_dev", choices=["idiff", "edm2", "taxo_dev", "mnist_dev", "fmnist_dev"])
+p.add_argument("--model", default="mnist_dev", choices=["idiff", "edm2", "rcg", "taxo_dev", "mnist_dev", "fmnist_dev"])
 p.add_argument("--per_class", type=int, default=50)
 p.add_argument("--t_grid", default="10,25,50,75,100,150,200,250,300,400,500,600,800")
 p.add_argument("--n_iters", type=int, default=150)
@@ -47,7 +47,10 @@ out = args.out or f"/coc/flash10/ksingara3/diffusion-psych/results/zw_basic_{arg
 dev = torch.device("cuda")
 
 enc = None
-if args.model == "edm2":  # pretrained unconditional latent model (EDM2-S, ImageNet-512, SD-VAE latents)
+if args.model == "rcg":  # pretrained unconditional representation diffusion (RCG RDM over MoCo v3 ViT-B reps)
+    from dpsych.rcg_adapter import load_rcg
+    model, rcg_enc = load_rcg(dev)
+elif args.model == "edm2":  # pretrained unconditional latent model (EDM2-S, ImageNet-512, SD-VAE latents)
     from dpsych.zw_adapters import load_edm2
     den, enc = load_edm2(dev)
     model = EdmEps(den).to(dev).eval()
@@ -84,20 +87,26 @@ else:
             for k in lab:
                 lab[k].append(name)
 idx = np.array(idx)
-if args.model == "edm2":  # the same val photographs, re-read at 512 px (resize shorter side, centre crop) and encoded
+if args.model in ("edm2", "rcg"):  # the same val photographs, re-read at full resolution and encoded
+    RES = 512 if args.model == "edm2" else 256
     from PIL import Image
     from dpsych.zw_adapters import edm2_latents
     fn = meta["filename"][idx]
     def load512(name):
         im = Image.open(os.path.join("/coc/dataset/ImageNet/ILSVRC2012/val", str(name))).convert("RGB")
-        s = 512 / min(im.size)
-        im = im.resize((max(512, round(im.size[0] * s)), max(512, round(im.size[1] * s))), Image.BICUBIC)
-        l, t = (im.size[0] - 512) // 2, (im.size[1] - 512) // 2
-        return np.asarray(im.crop((l, t, l + 512, t + 512)))
-    X = edm2_latents(enc, np.stack([load512(n) for n in fn]), dev)
+        s = RES / min(im.size)
+        im = im.resize((max(RES, round(im.size[0] * s)), max(RES, round(im.size[1] * s))), Image.BICUBIC)
+        l, t = (im.size[0] - RES) // 2, (im.size[1] - RES) // 2
+        return np.asarray(im.crop((l, t, l + RES, t + RES)))
+    photos = np.stack([load512(n) for n in fn])
+    if args.model == "edm2":
+        X = edm2_latents(enc, photos, dev)
+    else:
+        from dpsych.rcg_adapter import rcg_reps
+        X = rcg_reps(rcg_enc, photos, dev)
 else:
     X = data.to_tensor_batch(np.asarray(imgs[idx])).to(dev)
-clamp = (float(X.min()), float(X.max())) if args.model == "edm2" else (-1.0, 1.0)  # modes lie in the data hull
+clamp = (float(X.min()), float(X.max())) if args.model in ("edm2", "rcg") else (-1.0, 1.0)  # modes in the data hull
 N, D = X.shape[0], X[0].numel()
 L = {k: np.array(v) for k, v in lab.items()}
 reps = np.array([np.flatnonzero(L["subordinate"] == n)[0] for n in dict.fromkeys(L["subordinate"])])
@@ -177,7 +186,9 @@ for tr in t_ref:
         # Eq. 15 scores held-out x0 under it, without the convolution, so fit and log-variance trade off over levels
         v0 = var / ab
         ll0 = -0.5 * (((X.reshape(N, D) - modes.reshape(N, D) / math.sqrt(ab)) ** 2) / v0 + torch.log(2 * math.pi * v0)).sum(1)
-        if enc is None:
+        if args.model == "rcg":  # representations have no image decoder; prototypes are shown as nearest photos
+            dec = torch.zeros(N, 3, 8, 8, device=dev)
+        elif enc is None:
             dec = zw_core.decode_tweedie(model, sched, modes, t_labels, batch_size=args.batch)
         else:  # Tweedie x0 in latent space (no pixel clamp), shown for the class representatives only, via the VAE
             eps_r = model(modes[reps], t_labels[reps]).sample
