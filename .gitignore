@@ -4,3 +4,5 @@ papers/
 __pycache__/
 *.pyc
 results/**/subj_*.json
+results/**/*smoke*/
+results/**/*debugsnap*/
