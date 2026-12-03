@@ -11,9 +11,9 @@ Correspondence (Wang, Singaravadivelan & MacLellan, arXiv 2609.13047; CogSci-26 
                                               is NOT trained in the lab
   node Gaussian N(mu_c, sigma_c^2)        <->  kernel N(m; m_s(trace), v_s I), v_s = the model's own posterior variance at s
                                               (MMSE identity: v_s = E||x0 - D(x0+s eps)||^2 / d), estimated once per model
-  best-first expansion by log p(x|c),     <->  level weights w_s(x) = softmax_s log p_s(x | studied) over usable levels;
-  PMI-weighted label prediction               p(c|x) = sum_s w_s(x) p_s(c|x); traces weighted by exposure counts
-  recognition = weighted log p(x|c)       <->  familiarity = sum_s w_s(x) log p_s(x | studied)
+  best-first expansion, nodes weighted    <->  level weights = positive PMI_s(x) normalised to sum 1, PMI_s = log p_s(x|studied)
+  by normalised PMI; alpha-smoothed labels     - log p_s(x|everyday photos); p_s(c|x) = alpha-smoothed kernel label counts
+  recognition = weighted log p(x|c)       <->  familiarity = sum_s w_s(x) PMI_s(x)
 sigma_p is set once on the rule1d calibration task (registry R8), never on a reported design.
 """
 from __future__ import annotations
@@ -82,12 +82,15 @@ class ModeLearner:
     """Learner interface for dpsych.procedures: classify / study / recognize (uint8 photos in, numpy out)."""
 
     def __init__(self, model: EDMPrecond, labels, sigmas: torch.Tensor, var: torch.Tensor, sigma_p: float,
-                 n_draws: int = 1, band=None, seed: int = 0):
+                 n_draws: int = 1, band=None, seed: int = 0, ref: torch.Tensor | None = None, alpha: float = 1.0):
         self.model, self.labels = model, list(labels)
         self.dev = next(model.parameters()).device
         self.sigmas, self.var, self.n_draws = sigmas, var.to(self.dev), n_draws
         self.sigma_p, self.band = float(sigma_p), band
+        assert ref is not None, "reference prototypes (everyday experience) are required for PMI"
+        self.ref, self.alpha = ref.to(self.dev), float(alpha)
         self.gen = torch.Generator(device=self.dev).manual_seed(10007 + seed)
+        self.rng = np.random.default_rng(20011 + seed)  # self-labelling choices (no-feedback learning)
         # memory: one trace per distinct stimulus (photo hash)
         self.keys: dict[str, int] = {}
         self.obs_sum: list[torch.Tensor] = []
@@ -107,6 +110,11 @@ class ModeLearner:
         return x + self.sigma_p * torch.randn(x.shape, device=self.dev, generator=self.gen)
 
     def study(self, photo, label):
+        """Store one glimpse under `label`. label=None (no-feedback learning, e.g. Homa & Cultice 1984): the trace is
+        stored under the learner's own response, sampled from its current posterior (self-labelling)."""
+        if label is None:
+            p = self.classify(photo, "train")[0]
+            label = self.labels[int(self.rng.choice(len(p), p=p / p.sum()))]
         k = self._key(photo)
         g = self._glimpse(photo)[0]
         if k not in self.keys:
@@ -130,36 +138,54 @@ class ModeLearner:
 
     @torch.no_grad()
     def evidence(self, photos):
-        """Returns p(c|x) (B,L), level weights (B,S), per-level p_s(c|x) (S,B,L), per-level log p_s(x|studied) (S,B)."""
+        """Cobweb's CogSci-26 inference rule on the diffusion hierarchy (registry R10).
+        Level s is a concept layer: PMI_s(x) = log p_s(x | studied) - log p_s(x | everyday experience), the second
+        term a kernel density over reference development photos. Level weights = positive PMI normalised to sum to
+        1 (Cobweb: 'weighted by each node's PMI score ... normalized'); label prediction at level s = Laplace-smoothed
+        (alpha) kernel-weighted label counts, n_eff_c = sum_i counts_ic * exp(-||m_s(x) - m_s(i)||^2 / 2 v_s), so a
+        single exposure gives (1 + alpha) / (1 + L alpha) and exemplar knowledge sharpens with repetition.
+        Returns p(c|x) (B,L), level weights (B,S), per-level p_s(c|x) (S,B,L), per-level PMI (S,B)."""
         B, L = len(photos), len(self.labels)
         if not self.n:
             return torch.full((B, L), 1.0 / L), None, None, None
         g = self._glimpse(photos)
-        P, Mp = prototypes_from_obs(self.model, g, torch.full((B,), self.sigma_p), self.sigmas, self.gen, self.n_draws)
+        P, _ = prototypes_from_obs(self.model, g, torch.full((B,), self.sigma_p), self.sigmas, self.gen, self.n_draws)
         T = torch.stack(self.P, 1)  # (S,N,d)
-        d = P.shape[-1]
         v = self.var.reshape(-1, 1, 1)
-        ll = -0.5 * torch.cdist(P, T) ** 2 / v - 0.5 * d * torch.log(2 * math.pi * v)  # (S,B,N)
+        logK = -0.5 * torch.cdist(P, T) ** 2 / v  # (S,B,N) log kernel relative to an exact match
+        logKr = -0.5 * torch.cdist(P, self.ref) ** 2 / v  # (S,B,R)
         n = torch.tensor(self.n, dtype=torch.float32, device=self.dev)
         C = torch.tensor(np.stack(self.counts), dtype=torch.float32, device=self.dev)  # (N,L)
-        Ntot = n.sum()
-        lse_all = torch.logsumexp(ll + n.log(), -1) - Ntot.log()  # (S,B) log p_s(x | studied)
-        logC = torch.where(C > 0, C.log(), torch.full_like(C, -float("inf")))
-        per_c = torch.logsumexp(ll[..., None] + logC[None, None], 2) - Ntot.log()  # (S,B,L)
-        p_sc = torch.softmax(per_c, -1)
-        keep = self._usable()
-        logw = lse_all.masked_fill(~keep[:, None], -float("inf"))
-        w = torch.softmax(logw, 0)
-        post = (w[:, :, None] * torch.nan_to_num(p_sc, nan=1.0 / L)).sum(0)
-        return post.cpu(), w.T.cpu(), p_sc.cpu(), lse_all.cpu()
+        pmi = (torch.logsumexp(logK + n.log(), -1) - n.sum().log()) - \
+              (torch.logsumexp(logKr, -1) - math.log(self.ref.shape[1]))  # (S,B); normalisers cancel
+        keep = self._usable()[:, None].expand_as(pmi)
+        w = torch.where(keep, pmi.clamp(min=0), torch.zeros_like(pmi))
+        tot = w.sum(0, keepdim=True)
+        w = torch.where(tot > 0, w / tot.clamp(min=1e-30), keep.float() / keep.float().sum(0, keepdim=True))
+        n_eff = torch.einsum("sbn,nl->sbl", logK.exp(), C)
+        p_sc = (n_eff + self.alpha) / (n_eff.sum(-1, keepdim=True) + L * self.alpha)
+        post = (w[:, :, None] * p_sc).sum(0)
+        return post.cpu(), w.T.cpu(), p_sc.cpu(), pmi.cpu()
 
     def classify(self, photos, phase):
         return self.evidence(photos)[0].numpy()
 
     @torch.no_grad()
     def recognize(self, photos):
+        """Familiarity = PMI-weighted PMI of the photograph with the studied set (Cobweb: weighted log-likelihood)."""
         if not self.n:
             return np.zeros(len(photos))
-        _, w, _, lse = self.evidence(photos)
-        lse = torch.nan_to_num(lse, neginf=0.0)
-        return (w.T * lse).sum(0).numpy()
+        _, w, _, pmi = self.evidence(photos)
+        return (w.T * pmi).sum(0).numpy()
+
+
+@torch.no_grad()
+def reference_prototypes(model: EDMPrecond, x_dev: torch.Tensor, sigma_p: float, sigmas: torch.Tensor,
+                         seed: int = 4242) -> torch.Tensor:
+    """Prototypes (S,R,d) of reference development photographs seen as glimpses: 'everyday experience' for PMI."""
+    dev = next(model.parameters()).device
+    gen = torch.Generator(device=dev).manual_seed(seed)
+    x = x_dev.to(dev)
+    obs = x + sigma_p * torch.randn(x.shape, device=dev, generator=gen)
+    P, _ = prototypes_from_obs(model, obs, torch.full((x.shape[0],), sigma_p), sigmas, gen)
+    return P

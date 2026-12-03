@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import data
+
 # Well-separated value sets (indices into data.COLOR_NAMES / SHAPE_NAMES); olive/brown are avoided as they
 # are close to green/red in these photographs.
 COLORS4 = (0, 1, 2, 3)  # white, green, red, blue
@@ -314,6 +316,232 @@ RULE_FACTORS = ("color", "shape", "size", "horizontal", "vertical", "camera", "b
 def rule1d(factor: str) -> Design:
     tr = [Item("v0", (0,), "A", 1, factor), Item("v1", (1,), "B", 1, factor)]
     return Design(f"rule1d_{factor}", 1, 2, tr, tr, ("A", "B"), (factor,), 8, {"blocks": 15, "block_reps": 4})
+
+
+# ---------------------------------------------------------------- distortion designs: hv76, hc84, me88
+# Prototype = a full object-factor setting {color, shape, size, horizontal, vertical}; camera and background are
+# NEVER abstract (they are the nuisance the canonical/varied conditions fix or free). Distortion is physical
+# (lit review sec. E): arm-angle offsets (the dot-displacement analogue) plus discrete factor swaps (the Solso &
+# McCarthy (1981) feature-change analogue). Every stimulus is a real MPI3D photograph indexed by factor values.
+LEVELS = ("Prototype", "Low", "Medium", "High")
+RAYLEIGH = 1.2533  # mean of a 2-D isotropic Gaussian displacement = sigma * sqrt(pi/2) (hc84 script line 23)
+# Per-axis Gaussian sigma of the arm offset, in arm steps (each axis has 40 steps):
+#   hv76: sigma ratio 1.0:1.6:2.2 (hv76 script lines 35-46) times 3 steps.
+#   hc84: mean Euclidean displacement 1.10:2.90:4.80 (hc84 script lines 30-35) times 1.5 steps, sigma = mean/1.2533
+#         (line 38). Largest mean offset 7.2 steps, well under 40.
+ARM_SIGMA = {
+    "hv76": {lv: 3.0 * r for lv, r in zip(LEVELS[1:], (1.0, 1.6, 2.2))},
+    "hc84": {lv: 1.5 * m / RAYLEIGH for lv, m in zip(LEVELS[1:], (1.10, 2.90, 4.80))},
+}
+SWAPS = {"Prototype": 0, "Low": 0, "Medium": 1, "High": 2}  # discrete factor swaps per level (my choice; Solso & McCarthy)
+SWAP_VALUES = {"color": COLORS4, "shape": SHAPES4, "size": (0, 1)}  # swaps stay in well-separated value sets
+SWAP_COST = 5.0  # arm steps one swap counts for in factor_distance (post-hoc check only, not used to build stimuli)
+POSE_RANGE = (8, 32)  # prototype arm angles are drawn from [8, 32), so offsets of a few sigma stay on the 40-step grid
+MIN_POSE_GAP = 8  # prototypes differ by >= 8 arm steps on at least one axis
+OBJ_SPEC_KEYS = ("color", "shape", "size", "horizontal", "vertical")
+
+
+def distort(prototype_spec: dict, level: str, rng, source: str = "hv76") -> dict:
+    """Full factor spec of one distortion of a prototype. level in LEVELS; "Prototype" returns a copy.
+    Arm angles (horizontal, vertical) get independent rounded Gaussian offsets with the source's per-level sigma
+    (clipped to the 0-39 grid); SWAPS[level] distinct factors among color/shape/size change to another value of their
+    well-separated set. camera/background are untouched (never category-relevant)."""
+    spec = dict(prototype_spec)
+    if level == "Prototype":
+        return spec
+    sig = ARM_SIGMA[source][level]
+    for f in ("horizontal", "vertical"):
+        spec[f] = int(np.clip(spec[f] + int(np.rint(rng.normal(0.0, sig))), 0, 39))
+    for f in rng.choice(list(SWAP_VALUES), SWAPS[level], replace=False):
+        f = str(f)
+        spec[f] = int(rng.choice([v for v in SWAP_VALUES[f] if v != spec[f]]))
+    return spec
+
+
+def factor_distance(spec: dict, proto: dict) -> float:
+    """Distance in physical factor space: Euclidean arm-step offset + SWAP_COST per swapped factor."""
+    arm = float(np.hypot(spec["horizontal"] - proto["horizontal"], spec["vertical"] - proto["vertical"]))
+    return arm + SWAP_COST * sum(spec[f] != proto[f] for f in SWAP_VALUES)
+
+
+def check_grid(spec: dict) -> int:
+    """Circularity check (lit review sec. E): the spec must name no camera/background and have photographs on the
+    grid (an object-factor spec has exactly camera x background = 9). Returns the number of photographs."""
+    assert "background" not in spec and "camera" not in spec, spec
+    n = len(data.factor_index(**spec))
+    assert n == 9, (spec, n)
+    return n
+
+
+def make_prototypes(rng, n_cat: int = 3, n_unrelated: int = 0):
+    """n_cat category prototypes (distinct color, distinct shape, random size, arm angles >= MIN_POSE_GAP apart) and
+    n_unrelated prototypes whose (color, shape) pair differs from every category's. Returns (protos, unrelated)."""
+    cols = [int(c) for c in rng.permutation(COLORS4)]
+    shs = [int(c) for c in rng.permutation(SHAPES4)]
+    out = []
+
+    def pose():
+        while True:
+            h, v = (int(x) for x in rng.integers(POSE_RANGE[0], POSE_RANGE[1], 2))
+            if all(max(abs(h - p["horizontal"]), abs(v - p["vertical"])) >= MIN_POSE_GAP for p in out):
+                return h, v
+
+    for i in range(n_cat):
+        h, v = pose()
+        out.append({"color": cols[i], "shape": shs[i], "size": int(rng.integers(2)), "horizontal": h, "vertical": v})
+    used = {(p["color"], p["shape"]) for p in out}
+    unrel = []
+    for _ in range(n_unrelated):
+        while True:
+            c, sh = int(rng.choice(COLORS4)), int(rng.choice(SHAPES4))
+            if (c, sh) not in used:
+                break
+        used.add((c, sh))
+        h, v = pose()
+        p = {"color": c, "shape": sh, "size": int(rng.integers(2)), "horizontal": h, "vertical": v}
+        out.append(p)
+        unrel.append(p)
+    return out[:n_cat], unrel
+
+
+@dataclass
+class Stim:
+    """One participant-specific stimulus: an object-factor spec (no camera/background) and its true category."""
+    name: str
+    spec: dict
+    label: str  # "" = unrelated (no true category)
+    kind: str
+    level: str = ""
+    freq: int = 1
+
+
+def _fresh(proto, level, rng, source, used):
+    """A distortion whose spec has not been used yet (new items must differ from old items and from each other)."""
+    for _ in range(200):
+        sp = distort(proto, level, rng, source)
+        key = tuple(sorted(sp.items()))
+        if key not in used or level == "Prototype":
+            used.add(key)
+            return sp
+    raise RuntimeError("no fresh distortion")
+
+
+CAT_LABELS = ("A", "B", "C")
+
+
+def _levels_for(cond: str, size: int) -> list:
+    """Training levels of one category: all one level, or Mixed = size/3 each of L, M, H (hv76 script lines 104-105,
+    hc84 script lines 135-136)."""
+    if cond == "mixed":
+        k = size // 3
+        return ["Low"] * k + ["Medium"] * k + ["High"] * k
+    return [cond.capitalize()] * size
+
+
+def _plan_categories(design: Design, s: int):
+    ex = design.extra
+    hc = ex["kind"] == "hc84"
+    rng = np.random.default_rng((8000 if hc else 7000) + s)
+    protos, unrel = make_prototypes(rng, 3, 2 if hc else 0)
+    # Category sizes 3/6/9 rotated over categories by participant (Latin square; hv76 script lines 68, 83-85, hc84
+    # lines 108-117). Prototypes are i.i.d. draws, so rotating prototypes (hc84) and rotating sizes are equivalent.
+    base = [3, 6, 9]
+    sizes = base[s % 3:] + base[:s % 3]
+    cond = ex["distortion"]
+    src = ex["source"]
+    used: set = set()
+    train, olds = [], {c: [] for c in range(3)}
+    for c in range(3):
+        for j, lv in enumerate(_levels_for(cond, sizes[c])):
+            st = Stim(f"old-{CAT_LABELS[c]}{j}", _fresh(protos[c], lv, rng, src, used), CAT_LABELS[c], "Old", lv)
+            train.append(st)
+            olds[c].append(st)
+    test = []
+    for c in range(3):
+        lab = CAT_LABELS[c]
+        if cond == "mixed":  # one old item per level (hv76 line 172; hc84 lines 229-233)
+            sel = [next(o for o in olds[c] if o.level == lv) for lv in ("Low", "Medium", "High")]
+        else:  # three random old items (hv76 lines 175-176; hc84 lines 239-240)
+            sel = [olds[c][i] for i in rng.permutation(len(olds[c]))[:3]]
+        test += [Stim(f"t-old-{lab}{i}", o.spec, lab, "Old", o.level, 0) for i, o in enumerate(sel)]
+        n_proto = 2 if hc else 1  # hv76: 1 prototype per category (line 184); hc84: 2 copies (lines 246-249)
+        test += [Stim(f"t-proto-{lab}{i}", dict(protos[c]), lab, "Prototype", "Prototype", 0) for i in range(n_proto)]
+        n_new = 5 if hc else 3  # hc84 lines 252-256 (5 each); hv76 lines 189-194 (3 each)
+        for lv in ("Low", "Medium", "High"):
+            kind = ("New_" if hc else "") + lv  # kind strings match the cobweb-psych CSV stim_type / stim_label
+            test += [Stim(f"t-new-{lab}-{lv}{i}", _fresh(protos[c], lv, rng, src, used), lab, kind, lv, 0)
+                     for i in range(n_new)]
+    if hc:  # 20 unrelated: per unrelated prototype 3 Low, 3 Medium, 4 High (lines 262-266)
+        for u, p in enumerate(unrel):
+            for lv, n in (("Low", 3), ("Medium", 3), ("High", 4)):
+                test += [Stim(f"t-unrel-{u}-{lv}{i}", _fresh(p, lv, rng, src, used), "", "Unrelated", lv, 0)
+                         for i in range(n)]
+    info = {"sizes": sizes, "protos": protos, "unrelated": unrel}
+    return train, test, info
+
+
+ME_POSE_RANGE = (10, 30)
+
+
+def _plan_me88(design: Design, s: int):
+    """Medin & Edelson (1988): codes (I, PC, PR) = presence of the shared cue, the common-disease cue, the rare-disease
+    cue. Each cue is one object factor (realize(): color/shape/size, counterbalanced); present = value 1, absent =
+    value 0, because a photograph always shows some value on every factor. The shared arm pose is fixed per
+    participant and category-irrelevant."""
+    real = realize(design, s)
+    rng = np.random.default_rng(10000 + s)
+    pose = {"horizontal": int(rng.integers(*ME_POSE_RANGE)), "vertical": int(rng.integers(*ME_POSE_RANGE))}
+
+    def mk(it, freq):
+        return Stim(it.name, {**real.spec(it.code), **pose}, it.label, it.kind, "", freq)
+
+    train = [mk(it, it.freq) for it in design.train]
+    test = [mk(it, 0) for it in design.test]
+    return train, test, {"dim_factor": real.dim_factor, "pose": pose}
+
+
+def build_plan(design: Design, s: int):
+    """(train stimuli, test stimuli, info) of participant s for the distortion designs."""
+    train, test, info = (_plan_me88 if design.extra["kind"] == "me88" else _plan_categories)(design, s)
+    for st in train + test:
+        check_grid(st.spec)
+    return train, test, info
+
+
+def homa_vosburgh(cond: str) -> Design:
+    # Homa & Vosburgh (1976) Exp 1 as cobweb-psych runs it (base-rate-effect/exp_base_rate_continuous.py): categories
+    # of 3/6/9 (line 19), Uniform-Low vs Mixed (lines 65, 99-105), 36 participants per condition (line 71), training
+    # to 2 consecutive errorless epochs, max 30 (lines 123-150), test of 9 old + 3 prototypes + 27 new (L/M/H x 3 per
+    # category; lines 153-194), no feedback at test. Immediate test only (the delayed test needs forgetting; R9).
+    return Design(f"hv76_{cond}", 0, 2, [], [], CAT_LABELS, (), 36,
+                  {"distort": True, "kind": "hv76", "source": "hv76", "distortion": "mixed" if cond == "mixed" else "low",
+                   "max_epochs": 30, "criterion_runs": 2})
+
+
+def homa_cultice(feedback: bool, dist: str) -> Design:
+    # Homa & Cultice (1984) as cobweb-psych runs it (category-label-feedback-effect/
+    # exp_category_label_feedback_continuous.py): feedback x Low/Medium/High/Mixed (lines 93-94), categories of 3/6/9
+    # (line 96), 8 epochs (line 98), 24 participants per cell (line 90), transfer set of 80 (lines 217-266).
+    # No feedback = learner.study(photo, None): the learner self-labels.
+    fb = "feedback" if feedback else "nofeedback"
+    return Design(f"hc84_{fb}_{dist}", 0, 2, [], [], CAT_LABELS, (), 24,
+                  {"distort": True, "kind": "hc84", "source": "hc84", "distortion": dist, "feedback": feedback,
+                   "epochs": 8})
+
+
+ME_FACTORS = ("color", "shape", "size")
+
+
+def medin_edelson() -> Design:
+    # Medin & Edelson (1988) inverse base-rate effect. No cobweb-psych source; from docs/LIT_BASERATE_FEEDBACK.md
+    # sec. A, E(3): I+PC -> common (C), I+PR -> rare (R), 3:1 base rate; test the conflicting PC+PR item.
+    # Item codes (I, PC, PR); absent cue = value 0.
+    train = [Item("I+PC", (1, 1, 0), "C", 3, "I+PC"), Item("I+PR", (1, 0, 1), "R", 1, "I+PR")]
+    test = train + [Item("I", (1, 0, 0), "", 0, "I"), Item("PC", (0, 1, 0), "", 0, "PC"),
+                    Item("PR", (0, 0, 1), "", 0, "PR"), Item("PC+PR", (0, 1, 1), "", 0, "PC+PR")]
+    return Design("me88", 3, 2, train, test, ("C", "R"), ME_FACTORS, 32,  # N = 32 (verify)
+                  {"distort": True, "kind": "me88", "n_blocks": 15,  # 15 blocks of 3 I+PC + 1 I+PR (verify)
+                   "pose_jitter": True, "critical": "PC+PR", "ratio": (3, 1)})
 
 
 DESIGNS = {"ms78_exp1": medin_schaffer_exp1, "ms78_exp2": medin_schaffer_exp2, "hr77": hayes_roth,

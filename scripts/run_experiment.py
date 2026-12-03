@@ -42,6 +42,7 @@ p.add_argument("--smin", type=float, default=0.05)
 p.add_argument("--smax", type=float, default=10.0)
 p.add_argument("--n_draws", type=int, default=1)
 p.add_argument("--sigma_p", type=float, default=0.2, help="perceptual (glimpse) noise; registry R8")
+p.add_argument("--alpha_labels", type=float, default=1.0, help="Laplace smoothing of label counts; registry R10")
 p.add_argument("--band", default="", help="lo:hi noise band for band-limited readout")
 p.add_argument("--res", type=int, default=16)
 p.add_argument("--spec", type=float, default=20.0)
@@ -103,8 +104,10 @@ elif args.learner == "modes":
     print("levels", [round(s, 3) for s in sig.tolist()], "\nposterior var", [f"{v:.2e}" for v in var.tolist()],
           flush=True)
     band = tuple(float(b) for b in args.band.split(":")) if args.band else None
+    ref_idx = np.sort(np.random.default_rng(8).choice(np.flatnonzero(~data.holdout_mask()), 512, replace=False))
+    ref = modes.reference_prototypes(model, data.to_tensor_batch(imgs[ref_idx]), args.sigma_p, sig)
     make = lambda s: modes.ModeLearner(model, labels, sig, var, sigma_p=args.sigma_p, n_draws=args.n_draws,  # noqa: E731
-                                       band=band, seed=s)
+                                       band=band, seed=s, ref=ref, alpha=args.alpha_labels)
 else:
     from dpsych.baselines import BASELINES
 

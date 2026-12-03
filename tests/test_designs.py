@@ -98,7 +98,7 @@ def test_correlated_feature_and_gluck_bower_counts():
     e4 = designs.correlated_feature_exp4()
     assert len(e4.train) == 8 and sum(it.freq for it in e4.train) == 80 and len(e4.test) == 16
     gb = designs.gluck_bower()
-    assert gb.n_subjects == 20 and gb.extra["n_trials"] == 250 and len(gb.test) == 4
+    assert gb.n_subjects == 20 and gb.extra["n_trials"] == 250 and len(gb.test) == 15  # all patterns (R9)
     assert abs(gb.extra["true_p_rare"][0] - 0.5) < 1e-9 and abs(gb.extra["true_p_rare"][3] - 0.1) < 1e-9
 
 

@@ -36,7 +36,10 @@ dev_idx = np.sort(np.random.default_rng(7).choice(np.flatnonzero(~data.holdout_m
 var = modes.posterior_variance(model, data.to_tensor_batch(imgs[dev_idx]), sig)
 factors = ["color", "shape", "size", "horizontal", "vertical"]
 res = {"step": developed["step"], "acc": {}}
+ref_idx = np.sort(np.random.default_rng(8).choice(np.flatnonzero(~data.holdout_mask()), 512, replace=False))
+x_ref = data.to_tensor_batch(imgs[ref_idx])
 for sp in [float(c) for c in args.candidates.split(",")]:
+    ref = modes.reference_prototypes(model, x_ref, sp, sig)
     accs = {}
     for f in factors:
         d = designs.DESIGNS[f"rule1d_{f}"]()
@@ -54,7 +57,7 @@ for sp in [float(c) for c in args.candidates.split(",")]:
                 spec = dict(real.spec(it.code), **fixed)
                 spec = {k: (v[len(v) // 2] if isinstance(v, tuple) else v) for k, v in spec.items()}
                 photos[it.label] = imgs[data.factor_index(**spec)]
-            L = modes.ModeLearner(model, ["A", "B"], sig, var, sigma_p=sp, seed=s)
+            L = modes.ModeLearner(model, ["A", "B"], sig, var, sigma_p=sp, seed=s, ref=ref)
             for lab in ("A", "B"):
                 L.study(photos[lab], lab)
             correct = 0

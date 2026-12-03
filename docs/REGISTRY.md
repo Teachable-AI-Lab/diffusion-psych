@@ -67,3 +67,12 @@ symptom with the others unknown). hr77 canonical: hobby (background) and name (e
 band) are redrawn on every presentation, as in the original; everything else is fixed per participant.
 Deferred (each adds a free parameter): forgetting / trace decay for delays (MS78 distractor), HR77
 prototype-description condition, HR77 Either-feedback consistency.
+
+## R10 (2026-12-02): Cobweb's inference rule, faithfully (replaces R6's softmax level weights)
+Measured weakness: after R8, canonical SHJ type 6 still reached .90-.96 within 3 blocks (snapshot debug): in 12288
+dimensions log-densities differ by thousands of nats across levels, so softmax level weights are an argmax onto the
+finest matching level and one exposure gives a confident answer. Principle: CogSci-26 Cobweb inference, one to one:
+level weights = positive PMI normalised to sum to 1 (PMI_s = log p_s(x | studied) - log p_s(x | 512 reference
+development photos seen as glimpses)); label prediction per level = Laplace-smoothed kernel-weighted label counts,
+alpha = 1 fixed for every experiment (CogSci-26 retuned alpha per experiment; we do not). Recognition = PMI-weighted
+PMI. No other change.
