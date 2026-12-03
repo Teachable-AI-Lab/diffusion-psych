@@ -233,3 +233,8 @@ threshold fails in latent space (dccg variance hits its 1e-6 floor at low t: one
 to the scale-space criterion ||c_a - c_b|| <= 2 sqrt(1 - ab) (parameter-free); modes now saved per level so trees can
 be rebuilt offline. Open: the 2609.13047 Fig. 2 distinctiveness script is not in any repo we have (asked the user to
 request it from Zekun).
+T4b (same day, user approved installing timm + einops into the dpsych env): pretrained RCG representation diffusion
+(Li, Katabi & He 2024; unconditional RDM over 256-d MoCo v3 ViT-B representations, trained on ImageNet without labels;
+code + weights outside the repo, dpsych/rcg_adapter.py follows RCG's get_input exactly). Same 52 classes x 20 val photos
+at 256 px; dccg discovery unchanged; scale-space merge rule; modes clamped to the data range. Purpose: does a semantic
+representation space give the human basic level where pixels (improved-diffusion) and SD-VAE latents (EDM2) do not?
