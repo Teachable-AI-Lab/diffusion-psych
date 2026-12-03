@@ -90,3 +90,16 @@ taxonomy subset (dpsych/taxonomy_feasibility.json: 52 classes, train split only,
 flips, 30k steps (~2 x 4 h, docs/PLAN_TAXONOMY.md feasibility budget). Output runs/taxo_dev. Go criteria as in
 PLAN_TAXONOMY.md (superordinate >= .90, basic >= .75, subordinate above chance and below basic; peak noise level
 ordered superordinate >= basic >= subordinate).
+
+## R11 (2026-12-03): comparison learners get the same selection rule as the diffusion learner
+Gap: the GCM / Prototype specificity (20) and CobwebPhoto alpha (0.01) had never been chosen by a stated rule
+(only "draft" runs existed, before R8-R10). Principle: same budget and same selection rule for every learner.
+GCM and Prototype specificity is chosen ONCE by scripts/calib_baselines.py on rule1d (never a reported design), by the
+R8 rule: the broadest generalisation (smallest specificity on the grid 1-1000) at which one exposure to each of two
+canonical stimuli that differ in one object factor gives >= .90 Luce-correct choices on the median object factor
+(the same stimuli and participants as calib_sigma_p.py). Noise-free learners answer the same photograph
+deterministically, so the criterion is the choice probability, not argmax over fresh glimpses. One value serves both
+(with one exemplar per category, prototype = exemplar). CobwebPhoto: alpha 0.01 (the cobweb-psych continuous Smith &
+Minda setting), fixed for every design; cobweb-psych retuned alpha per experiment (1e-6 to 0.6), and we do not.
+Features: 16x16x3 area-averaged pixels, as in the drafts. If no specificity passes: stop and report.
+Reported runs: scripts/run_baselines.sbatch (tag main, both conditions, same design order as run_all.sbatch).
