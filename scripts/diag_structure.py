@@ -28,11 +28,12 @@ p.add_argument("--ckpt", default="/coc/flash10/ksingara3/diffusion-psych/runs/de
 p.add_argument("--subjects", type=int, default=4)
 p.add_argument("--n_draws", type=int, default=8)
 p.add_argument("--out", default="/coc/flash10/ksingara3/diffusion-psych/results/diag_structure.json")
+p.add_argument("--calib", default="/coc/flash10/ksingara3/diffusion-psych/results/calib_sigma_p.json")
 args = p.parse_args()
 
 dev = torch.device("cuda")
 model = build(load_developed(args.ckpt, dev), dev).requires_grad_(False)
-sp = json.load(open("/coc/flash10/ksingara3/diffusion-psych/results/calib_sigma_p.json"))["sigma_p"]
+sp = json.load(open(args.calib))["sigma_p"]
 sig = [s for s in modes.level_grid().tolist() if s > sp]
 imgs = data.images(mmap=True)
 OBJ = ["color", "shape", "size", "horizontal", "vertical"]
@@ -101,16 +102,22 @@ for s_id in range(args.subjects):
 dev_idx = np.sort(np.random.default_rng(7).choice(np.flatnonzero(~data.holdout_mask()), 64, replace=False))
 var = modes.posterior_variance(model, data.to_tensor_batch(imgs[dev_idx]), torch.tensor(sig)).tolist()
 res["var"] = var
+# R12 bandwidth: glimpse spread, per feature space (nats of an H-neighbour under each)
+spread = {k: modes.glimpse_spread(model, data.to_tensor_batch(imgs[dev_idx]), sp, torch.tensor(sig), k).tolist()
+          for k in ("pixel", "bottleneck")}
+res["spread"] = spread
 res["raw"] = {h: float(np.mean(v)) for h, v in raw.items()}
 print(f"raw pixels: d(H2)/d(H1)={res['raw'][2] / res['raw'][1]:.3f} d(H3)/d(H1)={res['raw'][3] / res['raw'][1]:.3f}")
 for k in ("pixel", "bottleneck"):
     for s in sig:
         m = {h: float(np.mean(acc[k][s][h])) for h in (1, 2, 3)}
         res[k][str(s)] = {"d": m, "r2": m[2] / m[1], "r3": m[3] / m[1]}
-        extra = ""
+        vs = spread[k][sig.index(s)]
+        res[k][str(s)]["nats_spread"] = {h: m[h] / (2 * vs) for h in (1, 2, 3)}
+        extra = f"  [spread kernel: H1 {m[1] / (2 * vs):.2f}, H2 {m[2] / (2 * vs):.2f}, H3 {m[3] / (2 * vs):.2f} nats]"
         if k == "pixel":  # the learner's log kernel: -d^2 / (2 v_s); nats by which an H-neighbour is down-weighted
             v = var[sig.index(s)]
             res[k][str(s)]["nats"] = {h: m[h] / (2 * v) for h in (1, 2, 3)}
-            extra = f"  kernel gap vs exact match: H1 {m[1] / (2 * v):.1f} nats, H3 {m[3] / (2 * v):.1f} nats"
+            extra += f"  MMSE kernel: H1 {m[1] / (2 * v):.1f} nats, H3 {m[3] / (2 * v):.1f} nats"
         print(f"{k:10s} sigma {s:6.3f}: d(H2)/d(H1)={m[2] / m[1]:.3f} d(H3)/d(H1)={m[3] / m[1]:.3f}{extra}", flush=True)
 json.dump(res, open(args.out, "w"), indent=1)
