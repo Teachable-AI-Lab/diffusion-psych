@@ -103,3 +103,11 @@ deterministically, so the criterion is the choice probability, not argmax over f
 Minda setting), fixed for every design; cobweb-psych retuned alpha per experiment (1e-6 to 0.6), and we do not.
 Features: 16x16x3 area-averaged pixels, as in the drafts. If no specificity passes: stop and report.
 Reported runs: scripts/run_baselines.sbatch (tag main, both conditions, same design order as run_all.sbatch).
+
+### T1 outcome (2026-12-03): NO-GO for pixel-space prototypes
+scripts/taxo_feasibility.py on runs/taxo_dev (30k steps), sigma_p 0.9 (the registered MPI3D value), 4 participants,
+20 study / 50 test photographs per core class: superordinate .583 (chance .50), basic .350 (.25), subordinate .219
+(.125); every noise level reads out about equally (no level structure). Go criteria: sup>=.90 FAIL, basic>=.75
+FAIL, chance<sub<basic PASS, peak ordering FAIL. As on MPI3D-varied, pixel-space prototypes do not generalise
+across natural photographic variation. Next step needs the user's decision (docs/ISSUES.md): kernels in the
+denoiser's bottleneck features.
