@@ -142,7 +142,7 @@ class ModeLearner:
         Level s is a concept layer: PMI_s(x) = log p_s(x | studied) - log p_s(x | everyday experience), the second
         term a kernel density over reference development photos. Level weights = positive PMI normalised to sum to
         1 (Cobweb: 'weighted by each node's PMI score ... normalized'); label prediction at level s = Laplace-smoothed
-        (alpha) kernel-weighted label counts, n_eff_c = sum_i counts_ic * exp(-||m_s(x) - m_s(i)||^2 / 2 v_s), so a
+        (alpha) label counts of the concept x falls into, n_eff_c = sigmoid(PMI_s) * sum_i counts_ic * K_i / max_j K_j, so a
         single exposure gives (1 + alpha) / (1 + L alpha) and exemplar knowledge sharpens with repetition.
         Returns p(c|x) (B,L), level weights (B,S), per-level p_s(c|x) (S,B,L), per-level PMI (S,B)."""
         B, L = len(photos), len(self.labels)
@@ -162,7 +162,11 @@ class ModeLearner:
         w = torch.where(keep, pmi.clamp(min=0), torch.zeros_like(pmi))
         tot = w.sum(0, keepdim=True)
         w = torch.where(tot > 0, w / tot.clamp(min=1e-30), keep.float() / keep.float().sum(0, keepdim=True))
-        n_eff = torch.einsum("sbn,nl->sbl", logK.exp(), C)
+        # the concept x falls into at level s: traces as close as the best-matching one (relative comparison, as Cobweb
+        # sorts an instance to its best child; absolute kernels vanish in 12288 dimensions), scaled by the probability
+        # that x belongs to the studied set rather than everyday experience (sigmoid of PMI, equal prior odds)
+        rel = (logK - logK.max(-1, keepdim=True).values).exp()
+        n_eff = torch.sigmoid(pmi)[..., None] * torch.einsum("sbn,nl->sbl", rel, C)
         p_sc = (n_eff + self.alpha) / (n_eff.sum(-1, keepdim=True) + L * self.alpha)
         post = (w[:, :, None] * p_sc).sum(0)
         return post.cpu(), w.T.cpu(), p_sc.cpu(), pmi.cpu()

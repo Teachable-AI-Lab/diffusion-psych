@@ -76,3 +76,10 @@ level weights = positive PMI normalised to sum to 1 (PMI_s = log p_s(x | studied
 development photos seen as glimpses)); label prediction per level = Laplace-smoothed kernel-weighted label counts,
 alpha = 1 fixed for every experiment (CogSci-26 retuned alpha per experiment; we do not). Recognition = PMI-weighted
 PMI. No other change.
+R10 detail (same day, before any reported run): absolute kernels exp(-d2/2v) are ~e^-6000 even for two glimpses of
+the same stimulus in 12288 dimensions (debug: every posterior exactly .5), so the concept x falls into at level s is
+defined relatively, as Cobweb sorts an instance to its best child: n_eff_c = sigmoid(PMI_s) * sum_i counts_ic *
+K_i / max_j K_j. Debug (rule1d, snapshot, canonical): Laplace-like curves (.67, .75, .8, .83, ... .94 for color; early
+confusions for size); varied stays at .5 for novel photos (pixel prototypes do not generalise across scene nuisance).
+sigma_p calibration (snapshot, 2 participants): 0.556 (median .98); the registered value is recomputed on the final
+model by scripts/run_all.sbatch.
