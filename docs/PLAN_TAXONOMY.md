@@ -207,3 +207,12 @@ rule out our pipeline. Same EDM U-Net recipe (ch 96, unconditional, 20k steps) o
 (28 -> 64 bilinear, 3 channels); scripts/basic_level.py unchanged on 50 test images per class. Expected if the
 pipeline is right: distinctiveness peak at an intermediate level (paper: DDPM t ~ 150, sigma ~ 0.5) where the
 extracted concepts align with the 10 classes (high ARI / nearest-mode agreement).
+
+### T3 outcome (2026-12-03): no human-aligned basic level in pixel-space ImageNet modes
+results/basic_level_{idiff,taxo_dev}_all.json (52 classes x 20 val photos). Pretrained ImageNet-64 model: merge-path
+tree ARI with superordinate / basic / subordinate <= .007 at every level (1040 singletons up to sigma .2; 296
+concepts at .5, 13 at .8, 2 at 1.26, 1 from 2); nearest-mode label agreement highest at the lowest noise (.65 / .17
+/ .07; chance .50 / .086 / .018) and falling to .48 / .12 / .02; distinctiveness bump near sigma .2, rising again at
+high noise where the variances degenerate. Own taxo_dev: ARI <= .015, same pattern. Concepts merge by global
+color/layout, never by category. S1 (MNIST / Fashion-MNIST, the paper's setting) decides whether the pipeline or
+pixel-space natural images is responsible.
