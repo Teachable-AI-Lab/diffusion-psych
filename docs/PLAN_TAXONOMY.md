@@ -174,3 +174,12 @@ ours; (2) EXPLORATION on a matched filler hierarchy disjoint from the T1 classes
 flamingo; fish: goldfish, great white shark}, vehicle{truck: fire engine, tow truck; bus: school bus, trolleybus},
 comparing readouts (pixel + glimpse spread; bottleneck + glimpse spread); (3) register the chosen readout;
 (4) ONE confirmation run of T1 on the 8 core classes with the registered go criteria.
+
+## T3 (2026-12-03, user: "follow the procedure presented here, notice how basic levels are apparent")
+The taxonomy track's primary analysis follows arXiv 2609.13047v2 Sec. 3.2/3.4/4.2 exactly (scripts/basic_level.py):
+mode paths by score ascent to the fixed point D(x*) = x* at each noise level, local diagonal Gaussians from the
+denoiser Jacobian (Hutchinson, exact JVPs), distinctiveness curve = mean held-out log p(x0 | c), basic level = its
+interior peak sigma*; modes at sigma* = basic-level prototypes. Added readouts: nearest-mode label agreement per
+level (superordinate/basic/subordinate) and the per-photograph argmax level (Eq. 13). Run on all 52 taxonomy classes
+(20 val photographs each) for the pretrained ImageNet-64 model (T2) and our own taxo_dev. T1 (labelled lab learning)
+stays as a secondary analysis.
