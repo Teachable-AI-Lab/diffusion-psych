@@ -4,7 +4,9 @@
 For every held-out photograph x0 and every noise level sigma (EDM convention x_sigma = x0 + sigma eps):
   mode path   x <- x_sigma; repeat x <- x + gamma (D(x; sigma) - x)   (score ascent, s = (D - x) / sigma^2, Eq. 6)
               until the fixed point D(x*) = x*: the concept c the photograph falls into at this level, prototype m_c = x*
-  local cov   Sigma_c = sigma^2 dD/dx at x*, diagonal by Hutchinson (Rademacher probes, exact JVPs) (Eq. 9)
+  local cov   Sigma_c = sigma^2 dD/dx at x* (Eq. 9), taken isotropic per concept, v_c I with v_c = sigma^2 tr(dD/dx) / d
+              (Hutchinson trace, exact JVPs), as Cobweb's node Gaussian N(mu_c, sigma_c^2 I) in 2609.13047 Sec. 2.1; a
+              Hutchinson DIAGONAL is too noisy (negative entries) in 12288 dimensions
   log p(x0 | c) = -1/2 sum_j (x0_j - m_j)^2 / v_j - 1/2 sum_j log(2 pi v_j)   (Eq. 15)
 Distinctiveness D(sigma) = mean over photographs of log p(x0 | c) (+ a constant, Eq. 14-16); the basic level is the
 interior peak sigma*. Not in the paper, added to read the taxonomy: at each sigma, the share of photographs whose
@@ -107,18 +109,20 @@ for li, s in enumerate(sig):
             for _ in range(args.steps):
                 x = x + args.gamma * (D(x, s) - x)
             resid.append(float(((D(x, s) - x) ** 2).mean()))
-        diag = torch.zeros_like(x)
+        tr = torch.zeros(x.shape[0], device=dev)
         for _ in range(args.probes):
             v = (torch.randint(0, 2, x.shape, device=dev, generator=gen) * 2 - 1).float()
             _, jv = torch.func.jvp(lambda z: D(z, s), (x,), (v,))
-            diag += v * jv
-        var = (s ** 2) * (diag / args.probes)
+            tr += (v * jv).flatten(1).sum(1)
+        vc = (s ** 2) * (tr / args.probes) / d  # isotropic variance per concept
         M[i:i + args.batch] = x
-        V[i:i + args.batch] = var.clamp(min=1e-6)
+        V[i:i + args.batch] = vc.clamp(min=1e-8)[:, None, None, None].expand_as(x)
     lp = (-0.5 * ((X - M) ** 2 / V).flatten(1).sum(1) - 0.5 * torch.log(2 * math.pi * V).flatten(1).sum(1)) / d
     logp_all[li] = lp.cpu().numpy()
     res["logp"].append(float(lp.mean()))
     res["resid"].append(float(np.mean(resid)))
+    res.setdefault("fit", []).append(float(((X - M) ** 2).mean()))  # mean squared distance photo -> mode
+    res.setdefault("vc", []).append(float(V[:, 0, 0, 0].mean()))  # mean concept variance
     # nearest other mode shares the label?
     Mf = M.flatten(1)
     dist = torch.cdist(Mf, Mf)
@@ -130,7 +134,7 @@ for li, s in enumerate(sig):
     modes_at[li] = M.cpu().numpy()
     D2_all.append((dist.masked_fill(torch.isinf(dist), 0.0) ** 2).cpu().numpy().astype(np.float32))
     trV_all.append(V.flatten(1).sum(1).cpu().numpy())
-    print(f"sigma {s:7.3f}: mean log p(x|c) {res['logp'][-1]:8.4f} nats/dim (resid {res['resid'][-1]:.2e}); "
+    print(f"sigma {s:7.3f}: mean log p(x|c) {res['logp'][-1]:8.4f} nats/dim (resid {res["resid"][-1]:.2e}; fit {res["fit"][-1]:.4f}, v_c {res["vc"][-1]:.4f}); "
           f"NN-mode same label: sup {res['nn_agree']['superordinate'][-1]:.2f} basic {res['nn_agree']['basic'][-1]:.2f} "
           f"sub {res['nn_agree']['subordinate'][-1]:.2f}", flush=True)
 peak = int(np.argmax(res["logp"]))
