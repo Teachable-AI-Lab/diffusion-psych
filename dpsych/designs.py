@@ -215,6 +215,85 @@ def shj(type_: int) -> Design:
     return Design(f"shj_type{type_}", 3, 2, tr, tr, ("A", "B"), SHJ_FACTORS, 32, {"blocks": 24, "block_reps": 2})
 
 
+# ---------------------------------------------------------------- Medin, Altom, Edelson & Freko (1982): correlated features
+# Source: cobweb-psych experiments/correlated-feature-effect/exp_correlated_feature_discrete.py. Abstract symptoms
+# S1..S4 (S5 in Exp 3) are binary dims; all object factors are eligible (background stays nuisance).
+# The script's Exp 2 calls the same function as Exp 1 (lines 437-447), so it is NOT a separate design here.
+OBJ5 = ("color", "shape", "size", "horizontal", "vertical")
+
+
+def _pair_design(name, n_dims, pairs, cond, n_subjects, extra):
+    """Unlabeled study of 9 cases of one category, then forced choice between two cases.
+    pairs: list of (type, code_a, code_b); a = the response predicted by the relation/typicality account."""
+    codes = {}
+    for typ, a, b in pairs:
+        codes.setdefault(a, "pair_a")
+        codes.setdefault(b, "pair_b")
+    test = [Item("".join(map(str, c)), c, "Burlosis", 0, k) for c, k in codes.items()]
+    # candidate training codes (the 9 cases are drawn per participant by procedures._cf_cases)
+    allc = [tuple(int(ch) for ch in f"{i:0{n_dims}b}") for i in range(2 ** n_dims)]
+    cand = allc if cond == "uncorrelated" else [c for c in allc if c[n_dims - 2] == c[n_dims - 1]]
+    train = [Item("".join(map(str, c)), c, "Burlosis", 0, "candidate") for c in cand]
+    return Design(name, n_dims, 2, train, test, ("Burlosis",), OBJ5, n_subjects,
+                  {"pairs": pairs, "cond": cond, "n_cases": 9, "epochs": 5, **extra})
+
+
+def correlated_feature_exp1(cond: str) -> Design:
+    # script lines 55-80 (pairs), 131-145 (30 seeds per condition, 5 shuffled epochs of the 9 cases).
+    # Test pairs listed as (type, consistent, inconsistent) with codes (S1,S2,S3,S4).
+    pairs = [("pair", (1, 0, 1, 1), (1, 1, 1, 0)), ("pair", (0, 1, 1, 1), (1, 1, 0, 1)),
+             ("pair", (1, 1, 0, 0), (0, 1, 1, 0)), ("pair", (1, 0, 0, 0), (0, 0, 0, 1))]
+    return _pair_design(f"cf82_exp1_{cond}", 4, pairs, cond, 30, {"exp": 1})
+
+
+def correlated_feature_exp3() -> Design:
+    # script lines 207-253 (control + conflict pairs; codes S1..S5), 284-287 (30 seeds), 169-197 (training).
+    pairs = [("control", (1, 1, 1, 1, 0), (0, 0, 0, 1, 0)), ("control", (1, 1, 1, 0, 1), (1, 0, 0, 0, 1)),
+             ("control", (1, 1, 0, 1, 0), (0, 0, 1, 1, 0)), ("control", (1, 0, 1, 0, 1), (0, 1, 0, 0, 1)),
+             ("conflict", (0, 0, 0, 1, 1), (1, 1, 1, 1, 0)), ("conflict", (0, 0, 1, 0, 0), (1, 1, 0, 0, 1)),
+             ("conflict", (0, 0, 0, 1, 1), (1, 1, 0, 1, 0)), ("conflict", (0, 1, 0, 0, 0), (1, 0, 1, 0, 1)),
+             ("conflict", (0, 0, 0, 0, 0), (1, 0, 0, 1, 0))]
+    return _pair_design("cf82_exp3", 5, pairs, "correlated", 30, {"exp": 3})
+
+
+def correlated_feature_exp4() -> Design:
+    # script lines 345-370 (Terrigitis / Midosis patterns, all 16 test patterns), 407-411 (10 shuffled epochs),
+    # 385-390 (30 seeds).
+    T = [(1, 1, 1, 1), (1, 1, 0, 0), (0, 1, 1, 1), (1, 0, 0, 0)]
+    M = [(0, 0, 1, 0), (0, 0, 0, 1), (1, 0, 1, 0), (0, 1, 0, 1)]
+
+    def nm(c):
+        return "".join(map(str, c))
+
+    train = [Item(nm(c), c, "Terrigitis", 10, "Terrigitis") for c in T] + \
+            [Item(nm(c), c, "Midosis", 10, "Midosis") for c in M]
+    lab = {it.code: it for it in train}
+    test = [Item(nm(c), c, lab[c].label if c in lab else "", 0, "Old" if c in lab else "New")
+            for c in [tuple(int(ch) for ch in f"{i:04b}") for i in range(16)]]
+    return Design("cf82_exp4", 4, 2, train, test, ("Terrigitis", "Midosis"), OBJ5, 30, {"epochs": 10})
+
+
+# ---------------------------------------------------------------- Gluck & Bower (1988): probability matching
+# Source: cobweb-psych experiments/probability-matching-effect/exp_probability_matching.py.
+GB_P_RARE = 0.25  # line 13
+GB_SYM_RARE = (0.6, 0.4, 0.3, 0.2)  # line 18, P(S_i = 1 | Rare); Common is the mirror image (line 20)
+GB_SYM_COMMON = (0.2, 0.3, 0.4, 0.6)
+
+
+def gluck_bower() -> Design:
+    # 250 trials (line 111), 20 seeds (line 110), null patients are resampled (lines 44-46); test = one symptom
+    # present alone (lines 138-143). A photograph always shows a value on every dim, so "absent" = value 0.
+    codes = [tuple(int(ch) for ch in f"{i:04b}") for i in range(1, 16)]
+    train = [Item("".join(map(str, c)), c, "", 0, "candidate") for c in codes]
+    test = [Item(f"S{i + 1}", tuple(int(j == i) for j in range(4)), "", 0, f"S{i + 1}") for i in range(4)]
+    post = []
+    for i in range(4):  # analytic P(Rare | S_i present), lines 85-106
+        r, c = GB_SYM_RARE[i] * GB_P_RARE, GB_SYM_COMMON[i] * (1 - GB_P_RARE)
+        post.append(r / (r + c))
+    return Design("gb88", 4, 2, train, test, ("Rare", "Common"), OBJ5, 20,
+                  {"n_trials": 250, "true_p_rare": post, "trials_per_block": 25})
+
+
 # ---------------------------------------------------------------- calibration / salience pilot (not reported as
 # an effect): a one-dimensional rule on one physical factor, everything else nuisance. Used to (a) measure each
 # factor's salience for the learner (trials to criterion) and (b) choose the learner's free parameters once.
@@ -228,4 +307,7 @@ def rule1d(factor: str) -> Design:
 
 DESIGNS = {"ms78_exp1": medin_schaffer_exp1, "ms78_exp2": medin_schaffer_exp2, "hr77": hayes_roth,
            "sm98": smith_minda, **{f"shj_type{t}": (lambda t=t: shj(t)) for t in range(1, 7)},
+           "cf82_exp1_correlated": lambda: correlated_feature_exp1("correlated"),
+           "cf82_exp1_uncorrelated": lambda: correlated_feature_exp1("uncorrelated"),
+           "cf82_exp3": correlated_feature_exp3, "cf82_exp4": correlated_feature_exp4, "gb88": gluck_bower,
            **{f"rule1d_{f}": (lambda f=f: rule1d(f)) for f in RULE_FACTORS}}

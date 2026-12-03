@@ -86,3 +86,34 @@ def test_background_never_abstract():
     for name, mk in designs.DESIGNS.items():
         if not name.startswith("rule1d"):
             assert "background" not in mk().factors
+
+
+def test_correlated_feature_and_gluck_bower_counts():
+    from dpsych import procedures  # noqa: F401
+    e1 = designs.correlated_feature_exp1("correlated")
+    assert e1.n_dims == 4 and len(e1.test) == 8 and e1.n_subjects == 30  # 4 pairs, all 8 codes distinct
+    e3 = designs.correlated_feature_exp3()
+    assert e3.n_dims == 5 and len(e3.extra["pairs"]) == 9
+    assert sum(p[0] == "control" for p in e3.extra["pairs"]) == 4
+    e4 = designs.correlated_feature_exp4()
+    assert len(e4.train) == 8 and sum(it.freq for it in e4.train) == 80 and len(e4.test) == 16
+    gb = designs.gluck_bower()
+    assert gb.n_subjects == 20 and gb.extra["n_trials"] == 250 and len(gb.test) == 4
+    assert abs(gb.extra["true_p_rare"][0] - 0.5) < 1e-9 and abs(gb.extra["true_p_rare"][3] - 0.1) < 1e-9
+
+
+def test_cf_cases_structure():
+    from dpsych import procedures
+    rng = np.random.default_rng(0)
+    for cond in ("correlated", "uncorrelated"):
+        d = designs.correlated_feature_exp1(cond)
+        cases = procedures._cf_cases(d, rng)
+        assert len(cases) == 9 and all(sum(c[k] for c in cases) == 6 for k in range(4))
+        codes = {it.code for it in d.train}
+        assert all(c in codes for c in cases)
+        if cond == "correlated":
+            assert all(c[2] == c[3] for c in cases)
+        else:
+            assert sorted((c[2], c[3]) for c in cases).count((1, 1)) == 4
+    c3 = procedures._cf_cases(designs.correlated_feature_exp3(), rng)
+    assert all(c[3] == c[4] for c in c3) and all(sum(c[k] for c in c3) == 6 for k in range(5))

@@ -28,7 +28,7 @@ p.add_argument("--condition", default="varied", choices=["varied", "canonical"])
 p.add_argument("--max_runs", type=int, default=0, help="override design max runs/blocks (pilots)")
 # diffusion learner
 p.add_argument("--lr", type=float, default=1e-3)
-p.add_argument("--optim", default="sgd")
+p.add_argument("--optim", default="adam_reset")
 p.add_argument("--n_noise", type=int, default=16)
 p.add_argument("--k", type=int, default=4)
 p.add_argument("--params", default="all")

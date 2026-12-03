@@ -51,6 +51,9 @@ class DiffusionLearner:
             ps = [self.model.net.label.weight]
         else:
             raise ValueError(params)
+        # sgd: raw gradient steps. adam_reset: Adam whose state is rebuilt every trial, so each trial moves each
+        # parameter by about lr (scale-free; no momentum across trials). adam: persistent Adam (not used).
+        self.ps, self.lr, self.optim = ps, lr, optim
         self.opt = torch.optim.SGD(ps, lr=lr) if optim == "sgd" else torch.optim.Adam(ps, lr=lr)
         self.k, self.n_noise = k_steps, n_noise
         self.sigmas = edm.sigma_grid(n_sigma)
@@ -66,6 +69,8 @@ class DiffusionLearner:
         self.model.eval()  # lab updates without dropout (gradients still flow in eval mode)
         xs = x.to(self.dev).expand(self.n_noise, -1, -1, -1)
         toks = ([self.tok[label]] if label is not None else []) + ([LAB] if lab_context else [])
+        if self.optim == "adam_reset":
+            self.opt = torch.optim.Adam(self.ps, lr=self.lr)
         for _ in range(self.k):
             loss = 0.0
             for t in toks:

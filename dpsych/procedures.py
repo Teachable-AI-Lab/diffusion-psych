@@ -15,6 +15,10 @@ Procedures follow the original studies and cobweb-psych:
   hr77         132 shuffled feedback trials (Either items get a random Club 1/2 label), then classification +
                recognition test.
   sm98         40 shuffled blocks of 14; segment curves are read from the trial responses (4 blocks/segment).
+  cf82_exp1_*/exp3  9 unlabeled cases drawn per participant (_cf_cases), 5 shuffled epochs, then forced-choice
+               pairs scored by recognize() familiarity (Cobweb-on-photos returns NaN there: choose_a = -1).
+  cf82_exp4    10 shuffled epochs of the 8 labeled patterns, then classification of all 16 patterns.
+  gb88         250 feedback trials from the probabilistic generator, then single-symptom classification tests.
   shj_typeN, rule1d_*   blocks of the items x block_reps; per-trial accuracy per block.
 Choices: argmax of the posterior with random tie-breaking (at chance the posterior is exactly uniform).
 """
@@ -107,6 +111,58 @@ def run_subject(design: designs.Design, learner, s: int, imgs, condition: str = 
             seq = [i for i in range(len(design.train)) for _ in range(design.extra["block_reps"])]
             for i in rng.permutation(seq):
                 trial(design.train[i], design.train[i].label, b)
+    elif design.name.startswith(("cf82_exp1", "cf82_exp3")):
+        # Medin et al. (1982) Exp 1/3 as cobweb-psych runs them: 9 unlabeled cases of one category, 5 shuffled
+        # epochs; test = forced choice between two cases, scored with the learner's familiarity (recognize).
+        by_code = {it.code: it for it in design.train + design.test}
+        cases = [by_code[c] for c in _cf_cases(design, rng)]
+        rec["cases"] = [it.name for it in cases]
+        for ep in range(design.extra["epochs"]):
+            for i in rng.permutation(len(cases)):
+                trial(cases[i], cases[i].label, ep)
+        rec["tests"]["pairs"] = test_items(design.test, recog=True)
+        fam = {r["item"]: np.asarray(r["fresh"]["fam"], dtype=float) for r in rec["tests"]["pairs"]}
+        rec["pair_choices"] = []
+        for typ, a, b in design.extra["pairs"]:
+            fa, fb = fam["".join(map(str, a))].mean(), fam["".join(map(str, b))].mean()
+            pick_a = -1 if np.isnan(fa) or np.isnan(fb) else (1 if fa > fb else 0 if fb > fa else int(rng.random() < 0.5))
+            rec["pair_choices"].append({"type": typ, "a": "".join(map(str, a)), "b": "".join(map(str, b)),
+                                        "fam_a": float(fa), "fam_b": float(fb), "choose_a": pick_a})
+    elif design.name == "cf82_exp4":
+        for ep in range(design.extra["epochs"]):
+            for i in rng.permutation(len(design.train)):
+                trial(design.train[i], design.train[i].label, ep)
+        rec["tests"]["final"] = test_items(design.test)
+    elif design.name == "gb88":
+        # Gluck & Bower (1988): 250 feedback trials from the probabilistic generator, null patients resampled.
+        by_code = {it.code: it for it in design.train}
+        for t in range(design.extra["n_trials"]):
+            while True:
+                rare = rng.random() < designs.GB_P_RARE
+                probs = designs.GB_SYM_RARE if rare else designs.GB_SYM_COMMON
+                code = tuple(int(rng.random() < p_) for p_ in probs)
+                if any(code):
+                    break
+            trial(by_code[code], "Rare" if rare else "Common", t // design.extra["trials_per_block"])
+        rec["tests"]["single_symptom"] = test_items(design.test)
+        rec["true_p_rare"] = design.extra["true_p_rare"]
     else:
         raise ValueError(design.name)
     return rec
+
+
+def _cf_cases(design, rng) -> list:
+    """The 9 learning cases of Medin et al. (1982) Exp 1 (4 dims) / Exp 3 (5 dims), as in cobweb-psych lines 12-45,
+    169-197: every symptom is present in 6 of 9 cases (independent shuffles); the last two symptoms are identical
+    (correlated condition) or independent with the same base rates (uncorrelated: pairs 4x(1,1), 2x(1,0), 2x(0,1),
+    1x(0,0) shuffled)."""
+    n = design.n_dims
+    base = np.array([1] * 6 + [0] * 3)
+    cols = [rng.permutation(base) for _ in range(n - 2)]
+    if design.extra["cond"] == "correlated":
+        cols += [base.copy(), base.copy()]
+    else:
+        pairs = [(1, 1)] * 4 + [(1, 0)] * 2 + [(0, 1)] * 2 + [(0, 0)]
+        pairs = [pairs[i] for i in rng.permutation(len(pairs))]
+        cols += [np.array([p_[0] for p_ in pairs]), np.array([p_[1] for p_ in pairs])]
+    return [tuple(int(c[i]) for c in cols) for i in range(9)]
