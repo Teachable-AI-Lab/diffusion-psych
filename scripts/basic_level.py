@@ -134,7 +134,7 @@ for li, s in enumerate(sig):
     modes_at[li] = M.cpu().numpy()
     D2_all.append((dist.masked_fill(torch.isinf(dist), 0.0) ** 2).cpu().numpy().astype(np.float32))
     trV_all.append(V.flatten(1).sum(1).cpu().numpy())
-    print(f"sigma {s:7.3f}: mean log p(x|c) {res['logp'][-1]:8.4f} nats/dim (resid {res["resid"][-1]:.2e}; fit {res["fit"][-1]:.4f}, v_c {res["vc"][-1]:.4f}); "
+    print(f"sigma {s:7.3f}: mean log p(x|c) {res['logp'][-1]:8.4f} nats/dim (resid {res['resid'][-1]:.2e}; fit {res['fit'][-1]:.4f}, v_c {res['vc'][-1]:.4f}); "
           f"NN-mode same label: sup {res['nn_agree']['superordinate'][-1]:.2f} basic {res['nn_agree']['basic'][-1]:.2f} "
           f"sub {res['nn_agree']['subordinate'][-1]:.2f}", flush=True)
 peak = int(np.argmax(res["logp"]))
