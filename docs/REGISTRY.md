@@ -83,3 +83,10 @@ K_i / max_j K_j. Debug (rule1d, snapshot, canonical): Laplace-like curves (.67, 
 confusions for size); varied stays at .5 for novel photos (pixel prototypes do not generalise across scene nuisance).
 sigma_p calibration (snapshot, 2 participants): 0.556 (median .98); the registered value is recomputed on the final
 model by scripts/run_all.sbatch.
+
+## T1 (2026-12-02, user request): taxonomy-track development model, feasibility run
+Same recipe as R1 (EDM U-Net ch=96, 64x64, unconditional, batch 128, lr 2e-4, EMA 0.9995) on the ImageNet-1k
+taxonomy subset (dpsych/taxonomy_feasibility.json: 52 classes, train split only, 66.8k images) with random horizontal
+flips, 30k steps (~2 x 4 h, docs/PLAN_TAXONOMY.md feasibility budget). Output runs/taxo_dev. Go criteria as in
+PLAN_TAXONOMY.md (superordinate >= .90, basic >= .75, subordinate above chance and below basic; peak noise level
+ordered superordinate >= basic >= subordinate).

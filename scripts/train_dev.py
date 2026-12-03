@@ -29,6 +29,8 @@ p.add_argument("--ch", type=int, default=128)
 p.add_argument("--ckpt_every", type=int, default=2000)
 p.add_argument("--max_minutes", type=float, default=225.0, help="exit cleanly before the job time limit")
 p.add_argument("--smoke", action="store_true", help="tiny run on a slice, for testing")
+p.add_argument("--dataset", default="mpi3d", choices=["mpi3d", "taxo64"], help="taxo64 = ImageNet taxonomy subset (train split)")
+p.add_argument("--flip", action="store_true", help="random horizontal flips (natural images only; never for MPI3D)")
 args = p.parse_args()
 
 if not torch.cuda.is_available():
@@ -43,8 +45,13 @@ if os.path.exists(done):
     sys.exit(0)
 
 t0 = time.time()
-imgs = data.images(mmap=True)
-dev_idx = np.flatnonzero(~data.holdout_mask())
+if args.dataset == "mpi3d":
+    imgs = data.images(mmap=True)
+    dev_idx = np.flatnonzero(~data.holdout_mask())
+else:  # ImageNet taxonomy subset: development = train split only; val split is the held-out pool
+    TAXO = "/coc/flash10/ksingara3/data/imagenet_taxo64"
+    imgs = np.load(os.path.join(TAXO, "images.npy"), mmap_mode="r")
+    dev_idx = np.flatnonzero(np.load(os.path.join(TAXO, "meta.npz"))["split"] == 0)
 if args.smoke:
     dev_idx = dev_idx[:20000]
     args.steps, args.ckpt_every = 200, 100
@@ -88,6 +95,9 @@ while step < args.steps:
     td = time.time()
     b = np.sort(rng.integers(0, len(X), args.batch))
     x = torch.from_numpy(X[b]).to(dev, non_blocking=True).permute(0, 3, 1, 2).float() / 127.5 - 1
+    if args.flip:
+        fl = torch.rand(x.shape[0], device=dev) < 0.5
+        x = torch.where(fl[:, None, None, None], x.flip(-1), x)
     tdata += time.time() - td
     # no flip augmentation: horizontal position is a category-relevant physical factor
     with torch.autocast("cuda", dtype=torch.bfloat16):
