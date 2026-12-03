@@ -139,3 +139,10 @@ pixel H1 24.6 (0.9), 9.7 (1.46), 4.6 (2.36), 1.6 (3.8), 0.17 (6.2), 0.03 (10): a
 (d) rule1d, 4 participants per factor x condition: training accuracy .49-.56 everywhere (chance): FAIL.
 (e) T1: sup .656, basic .515, sub .371 (pixel R10 .583/.350/.219); peak ordering passes (all peak at 0.9);
 thresholds fail. Ablation T1: .651/.422/.268. Taxonomy track stays NO-GO.
+
+## R14 (2026-12-03, user approved "your recommendations look good"): sensitivity sweep, not tuning
+Question (user): is there a knob like Cobweb's alpha that controls the prototype-to-exemplar transition? The learner
+has the same alpha (Laplace smoothing of label counts, R10, fixed 1). Sweep, reported as curves, never used to pick a
+per-experiment value: alpha in {0.5, 1, 2, 4} x bandwidth in {mmse (R10, sigma_p 0.9), spread with pixel features
+(R12 ablation, sigma_p 0.556 from results/calib_sigma_p_r12pix.json)}, canonical condition, human N, designs sm98,
+ms78_exp1, ms78_exp2, hr77. Tag sweep_a{alpha}_{bw}. alpha = 1 / mmse is tag main (already run).
