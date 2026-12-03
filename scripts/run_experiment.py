@@ -113,6 +113,25 @@ elif args.learner == "modes":
     ref = modes.reference_prototypes(model, data.to_tensor_batch(imgs[ref_idx]), args.sigma_p, sig, feature=args.feature)
     make = lambda s: modes.ModeLearner(model, labels, sig, var, sigma_p=args.sigma_p, n_draws=args.n_draws,  # noqa: E731
                                        band=band, seed=s, ref=ref, alpha=args.alpha_labels, feature=args.feature)
+elif args.learner == "basins":  # registry R15: mode-basin concepts (dccg ascent), Cobweb-style pooled labels
+    import torch
+
+    from dpsych import basins
+    from dpsych.learner import build, load_developed
+    from dpsych.zw_adapters import EdmEps
+
+    dev = torch.device("cuda")
+    developed = load_developed(args.ckpt, dev)
+    print(f"developed model step {developed['step']}", flush=True)
+    meps = EdmEps(build(developed, dev).eval().requires_grad_(False)).to(dev).eval()
+    refp = f"/coc/flash10/ksingara3/diffusion-psych/results/r15_ref_modes_step{developed['step']}.pt"
+    if os.path.exists(refp):
+        ref = torch.load(refp, map_location=dev)
+    else:
+        ref_idx = np.sort(np.random.default_rng(8).choice(np.flatnonzero(~data.holdout_mask()), 512, replace=False))
+        ref = basins.reference_modes(meps, data.to_tensor_batch(imgs[ref_idx]).to(dev))
+        torch.save(ref.cpu(), refp + ".tmp"); os.replace(refp + ".tmp", refp)
+    make = lambda s: basins.BasinLearner(meps, labels, ref, alpha=args.alpha_labels, seed=s)  # noqa: E731
 else:
     from dpsych.baselines import BASELINES
 

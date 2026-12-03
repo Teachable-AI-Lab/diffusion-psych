@@ -166,3 +166,15 @@ Diagnosis (same as SHJ, ISSUES 2026-12-03): the relative best-child rule gives a
 exception is labelled correctly from its first exposure. Proposed R15 (awaiting user approval): concepts = mode basins
 (dccg ascent, as in the taxonomy track); label counts pooled over stored traces whose modes share a basin at each level;
 levels weighted by PMI as now.
+
+## R15 (2026-12-03, user approved "Build and validate R15"): mode-basin concepts (dpsych/basins.py)
+Measured weakness: R10 answers each item from its own trace (relative best-child rule), so SM98 exceptions are right
+from the first exposure for every alpha and sigma_p (R14, R14b) and SHJ types tie. Principle: Cobweb sorts an instance
+into a concept and predicts from the concept's pooled labels; the diffusion concept at level t is the instance's mode
+basin. Mechanics: dccg ascent (zw_core, lr .3 (1 - ab), 150 iterations) from sqrt(ab) x + sqrt(1 - ab) eps (eps fixed per
+stimulus) at t in {25, 50, 100, 150, 200, 300, 400, 500, 600, 800} (DDPM linear); one concept = modes within
+2 sqrt(1 - ab) (taxonomy-track rule); p_t(c|x) = (n_c + 1) / (n + L); level weights = positive PMI vs 512 reference
+development photos (R10). No glimpse noise (concepts are basins; the transition comes from counts accruing in fine basins).
+No new free parameter. Validation before reported runs: rule1d canonical, 4 participants x 5 object factors; gate = mean
+training accuracy above .6 on the median factor (chance .5); if it fails, stop and report. Reported runs (tag r15,
+canonical): sm98, shj_type1-6, ms78_exp1, ms78_exp2, hr77, with R10 (tag main) as the ablation.
