@@ -129,3 +129,13 @@ tag-main participant; (b) R8 calibration passes; (c) diag_structure: kernel gaps
 threshold; descriptive); (d) rule1d canonical + varied learning curves, 4 participants (calibration task);
 (e) T1 on the taxonomy model with the R12 sigma_p. If (b) fails: stop and report. T1 decides only the taxonomy
 track; it does not gate the MPI3D reported runs. Reported runs: tag r12, all designs, both conditions, human N.
+
+### R12 validation outcome (2026-12-03): FAILS gate (d); no reported R12 runs
+(a) identity: R10 defaults reproduce tag-main participant 0 of shj_type2, 384/384 identical choices.
+(b) calibration passes: sigma_p 0.556 (median .92); ablation (pixel + spread) also 0.556 (median .98).
+(c) kernel gaps under glimpse spread (results/diag_structure_r12.json): bottleneck H1 neighbour 0.40 nats at
+sigma 0.9, <= 0.02 nats at sigma >= 3.8 (within-stimulus glimpse spread dwarfs between-stimulus differences);
+pixel H1 24.6 (0.9), 9.7 (1.46), 4.6 (2.36), 1.6 (3.8), 0.17 (6.2), 0.03 (10): a graded hierarchy.
+(d) rule1d, 4 participants per factor x condition: training accuracy .49-.56 everywhere (chance): FAIL.
+(e) T1: sup .656, basic .515, sub .371 (pixel R10 .583/.350/.219); peak ordering passes (all peak at 0.9);
+thresholds fail. Ablation T1: .651/.422/.268. Taxonomy track stays NO-GO.
