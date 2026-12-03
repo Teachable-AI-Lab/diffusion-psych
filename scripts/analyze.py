@@ -201,6 +201,15 @@ def an_ms(design, data, cond, tag):
     return res
 
 
+def headroom(ax, frac=0.42):
+    """Extend the y axis upward so a legend sits above the data (ticks stay within the data range)."""
+    lo, hi = ax.get_ylim()
+    ticks = [t for t in ax.get_yticks() if lo - 1e-9 <= t <= hi + 1e-9]
+    ax.set_ylim(lo, hi + frac * (hi - lo))
+    ax.set_yticks(ticks)
+    ax.spines["left"].set_bounds(lo, hi)
+
+
 def plot_ms(ax, design, items, pa, r, learner):
     x = {i: k for k, i in enumerate(items)}
     kinds = {it.name: it.kind for it in design.test}
@@ -212,7 +221,7 @@ def plot_ms(ax, design, items, pa, r, learner):
         xs = [x[i] for i in its]
         ax.plot(xs, [pa[i][0] for i in its], color="0.4", lw=0.7, zorder=1)
         for i in its:
-            errbar(ax, x[i], pa[i], fmt="none", ecolor="0.3", elinewidth=0.7, capsize=1.5, zorder=2)
+            errbar(ax, x[i], (pa[i][0], max(pa[i][1], 0.0), min(pa[i][2], 1.0)), fmt="none", ecolor="0.3", elinewidth=0.7, capsize=1.5, zorder=2)
         ax.scatter(xs, [pa[i][0] for i in its], marker=mk, s=22, facecolor=fill, edgecolor="black", zorder=3, lw=0.8)
         handles.append(Line2D([], [], marker=mk, ls="", mfc=fill, mec="black", ms=4.5, label=kind))
     ax.set_xticks(range(len(items)))
@@ -221,7 +230,8 @@ def plot_ms(ax, design, items, pa, r, learner):
     ax.set_xlabel("Items ordered by human Category A confidence")
     ax.set_ylabel("P(Category A)")
     ax.set_title(lname(learner))
-    ax.legend(handles=handles, title=f"Spearman $\\rho$ = {fmt(r, 2)}", loc="upper left", frameon=False, ncol=2,
+    headroom(ax)
+    ax.legend(handles=handles, title=f"Spearman $\\rho$ = {fmt(r, 2)}", loc="upper left", frameon=False, ncol=4,
               handlelength=1, columnspacing=0.8)
 
 
@@ -315,10 +325,15 @@ HR_STYLE = [("Prototype", "*", C_BLACK), ("1 Transform", "o", C_BLUE), ("2 Trans
 
 def plot_hr(ax, design, h, vals, hcol, sign, ylabel, r, kinds, lab, ylim):
     codes = [c for c in h.sort_values(hcol, ascending=(sign < 0)).index if c in vals and not math.isnan(vals[c][0])]
+    if not codes:
+        ax.axis("off")
+        ax.text(0.5, 0.5, "no recognition measure for this learner", ha="center", va="center", transform=ax.transAxes)
+        return
     for gname, mk, col in HR_STYLE:
         its = [c for c in codes if kinds[c].startswith(gname)]
         for c in its:
-            errbar(ax, codes.index(c), vals[c], fmt="none", ecolor=col, elinewidth=0.6, capsize=1)
+            e = vals[c] if not ylim else (vals[c][0], max(vals[c][1], ylim[0]), min(vals[c][2], ylim[1]))
+            errbar(ax, codes.index(c), e, fmt="none", ecolor=col, elinewidth=0.6, capsize=1)
         filled = [lab[c] == "1" for c in its]
         ax.scatter([codes.index(c) for c in its], [vals[c][0] for c in its], marker=mk, s=18,
                    facecolor=[col if f else "white" for f in filled], edgecolor=col, lw=0.8, zorder=3)
@@ -329,7 +344,8 @@ def plot_hr(ax, design, h, vals, hcol, sign, ylabel, r, kinds, lab, ylim):
     ax.set_xlabel("Items ordered by human " + ("classification" if "class" in hcol else "recognition") + " rating")
     ax.set_ylabel(ylabel)
     hs = [Line2D([], [], marker=mk, ls="", mfc="white", mec=col, ms=4, label=g) for g, mk, col in HR_STYLE]
-    ax.legend(handles=hs, title=f"Spearman $\\rho$ = {fmt(r, 2)}", frameon=False, loc="upper left", ncol=2,
+    headroom(ax, 0.38)
+    ax.legend(handles=hs, title=f"Spearman $\\rho$ = {fmt(r, 2)}", frameon=False, loc="upper left", ncol=3,
               handlelength=0.8, columnspacing=0.6)
 
 
