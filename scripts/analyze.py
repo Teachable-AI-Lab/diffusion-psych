@@ -846,8 +846,9 @@ def main():
             traceback.print_exc()
     summary = clean(summary)
     os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
-    json.dump(summary, open(os.path.join(ROOT, "results", f"summary_{a.tag}.json"), "w"), indent=1)
-    write_md(os.path.join(ROOT, "docs", f"RESULTS_{a.tag}.md"), a.tag, summary, learners, conds)
+    suffix = a.tag + ("_subset" if a.designs else "")  # a subset never overwrites the full summary
+    json.dump(summary, open(os.path.join(ROOT, "results", f"summary_{suffix}.json"), "w"), indent=1)
+    write_md(os.path.join(ROOT, "docs", f"RESULTS_{suffix}.md"), a.tag, summary, learners, conds)
     print("wrote summary and docs/RESULTS", a.tag, "; designs:", list(summary))
 
 
