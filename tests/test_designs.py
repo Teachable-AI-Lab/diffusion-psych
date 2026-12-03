@@ -37,6 +37,8 @@ def test_ms_and_sm_counts():
 @pytest.mark.parametrize("name", list(designs.DESIGNS))
 def test_realizations_have_photos(name):
     d = designs.DESIGNS[name]()
+    if not d.factors:  # hv76 / hc84: participant-specific plans, covered by the distortion tests below
+        pytest.skip("plan-based design")
     s = data.ItemSampler(pool="holdout", seed=0)
     for seed in range(6):
         r = designs.realize(d, seed)  # subject index
@@ -149,3 +151,171 @@ def test_canonical_items_differ_only_in_abstract_dims():
         other = [c for c in range(len(data.FACTORS)) if c not in abstract_cols]
         assert (f[:, other] == f[0, other]).all()
         assert len(set(photos.values())) == len(photos)
+
+
+# ---------------------------------------------------------------- distortion designs (hv76, hc84, me88)
+DISTORT_NAMES = [n for n in designs.DESIGNS if n.startswith(("hv76", "hc84", "me88"))]
+
+
+def test_distort_monotone_in_factor_space():
+    rng = np.random.default_rng(0)
+    for source in ("hv76", "hc84"):
+        arm, swaps, dist = [], [], []
+        for lv in designs.LEVELS:
+            a, w, d = [], [], []
+            for _ in range(3000):
+                proto = designs.make_prototypes(rng)[0][0]
+                sp = designs.distort(proto, lv, rng, source)
+                a.append(np.hypot(sp["horizontal"] - proto["horizontal"], sp["vertical"] - proto["vertical"]))
+                w.append(sum(sp[f] != proto[f] for f in designs.SWAP_VALUES))
+                d.append(designs.factor_distance(sp, proto))
+                assert set(sp) == set(proto) and "background" not in sp and "camera" not in sp
+                assert all(0 <= sp[f] < 40 for f in ("horizontal", "vertical"))
+            arm.append(np.mean(a)); swaps.append(np.mean(w)); dist.append(np.mean(d))
+        assert arm[0] == 0 and swaps[0] == 0
+        assert all(x < y for x, y in zip(arm, arm[1:])) and all(x < y for x, y in zip(dist, dist[1:])), (source, arm)
+        assert swaps[1] == 0 and swaps[2] == 1 and swaps[3] == 2  # Low none, Medium one, High two swaps
+        assert arm[3] < 40
+
+
+def test_distort_arm_matches_source_statistics():
+    rng = np.random.default_rng(1)
+    proto = {"color": 0, "shape": 0, "size": 0, "horizontal": 20, "vertical": 20}
+    for lv, ratio in zip(("Low", "Medium", "High"), (1.0, 1.6, 2.2)):
+        offs = np.array([designs.distort(proto, lv, rng, "hv76")["horizontal"] - 20 for _ in range(6000)])
+        assert abs(offs.std() / (3.0 * ratio) - 1) < 0.1  # hv76 sigma ratios 1.0 : 1.6 : 2.2
+    for lv, mean in zip(("Low", "Medium", "High"), (1.10, 2.90, 4.80)):
+        e = []
+        for _ in range(6000):
+            sp = designs.distort(proto, lv, rng, "hc84")
+            e.append(np.hypot(sp["horizontal"] - 20, sp["vertical"] - 20))
+        assert abs(np.mean(e) / (1.5 * mean) - 1) < 0.15  # hc84 mean displacement 1.10 : 2.90 : 4.80 (rounding)
+
+
+def test_every_prototype_level_has_photographs():
+    rng = np.random.default_rng(2)
+    for _ in range(300):
+        protos, unrel = designs.make_prototypes(rng, 3, 2)
+        for p in protos + unrel:
+            for lv in designs.LEVELS:
+                for src in ("hv76", "hc84"):
+                    assert designs.check_grid(designs.distort(p, lv, rng, src)) == 9
+    with pytest.raises(AssertionError):
+        designs.check_grid({"color": 0, "background": 1})
+
+
+def test_hv76_counts():
+    for name in ("hv76_uniform_low", "hv76_mixed"):
+        d = designs.DESIGNS[name]()
+        assert d.n_subjects == 36 and d.labels == ("A", "B", "C")
+        for s in range(6):
+            train, test, info = designs.build_plan(d, s)
+            assert sorted(info["sizes"]) == [3, 6, 9] and len(train) == 18
+            assert sum(t.kind == "Old" for t in test) == 9 and sum(t.kind == "Prototype" for t in test) == 3
+            assert {k: sum(t.kind == k for t in test) for k in ("Low", "Medium", "High")} == {"Low": 9, "Medium": 9, "High": 9}
+            assert len(test) == 39
+            lv = [t.level for t in train]
+            if name == "hv76_uniform_low":
+                assert set(lv) == {"Low"}
+            else:
+                assert lv.count("Low") == lv.count("Medium") == lv.count("High") == 6
+            specs = {tuple(sorted(t.spec.items())) for t in train}
+            assert len(specs) == len(train)  # no duplicate old items
+            news = {tuple(sorted(t.spec.items())) for t in test if t.kind in ("Low", "Medium", "High")}
+            assert not news & specs  # new items are not old items
+
+
+def test_hc84_counts_and_grid():
+    names = [n for n in DISTORT_NAMES if n.startswith("hc84")]
+    assert len(names) == 8
+    for name in names:
+        d = designs.DESIGNS[name]()
+        assert d.n_subjects == 24
+        train, test, info = designs.build_plan(d, 4)
+        assert len(train) == 18 and len(test) == 80
+        kinds = [t.kind for t in test]
+        assert kinds.count("Old") == 9 and kinds.count("Prototype") == 6 and kinds.count("Unrelated") == 20
+        assert sum(k.startswith("New_") for k in kinds) == 45 and all(kinds.count(f"New_{l}") == 15 for l in ("Low", "Medium", "High"))
+        assert sum(t.label == "" for t in test) == 20 and len(info["unrelated"]) == 2
+        pairs = {(p["color"], p["shape"]) for p in info["protos"] + info["unrelated"]}
+        assert len(pairs) == 5
+    assert designs.DESIGNS["hc84_feedback_low"]().extra["feedback"] is True
+    assert designs.DESIGNS["hc84_nofeedback_mixed"]().extra["feedback"] is False
+
+
+def test_me88_structure():
+    d = designs.medin_edelson()
+    assert d.labels == ("C", "R") and sum(it.freq for it in d.train if it.label == "C") == 3 * sum(
+        it.freq for it in d.train if it.label == "R")
+    cue_cols = set()
+    for s in range(6):
+        train, test, info = designs.build_plan(d, s)
+        by = {t.kind: t for t in test}
+        assert set(by) == {"I+PC", "I+PR", "I", "PC", "PR", "PC+PR"}
+        crit = by["PC+PR"]
+        assert len(data.factor_index(**crit.spec)) == 9  # the critical conflict item exists as real photographs
+        f = info["dim_factor"]
+        cue_cols.add(tuple(f))
+        assert crit.spec[f[1]] != by["I+PR"].spec[f[1]] and crit.spec[f[2]] == by["I+PR"].spec[f[2]]
+        assert crit.spec[f[0]] != by["I+PC"].spec[f[0]]  # shared cue absent
+    assert len(cue_cols) == 3  # cue-to-factor counterbalanced
+
+
+@pytest.mark.parametrize("name", DISTORT_NAMES)
+def test_distort_designs_no_abstract_background(name):
+    d = designs.DESIGNS[name]()
+    assert "background" not in d.factors and "camera" not in d.factors
+    for s in range(8):
+        train, test, _ = designs.build_plan(d, s)  # build_plan also runs check_grid on every stimulus
+        for st in train + test:
+            assert set(st.spec) >= {"color", "shape", "size", "horizontal", "vertical"}
+            assert "background" not in st.spec and "camera" not in st.spec
+
+
+class _Imgs:
+    def __getitem__(self, idx):
+        return np.zeros((len(np.atleast_1d(idx)), 64, 64, 3), dtype=np.uint8)
+
+
+class _Recorder(_Chance):
+    def __init__(self, labels):
+        super().__init__(labels)
+        self.studied = []
+
+    def study(self, photo, label):
+        self.studied.append(label)
+
+
+@pytest.mark.parametrize("condition", ["canonical", "varied"])
+def test_run_subject_distort_designs(condition):
+    from dpsych import procedures
+    for name, kw in (("hv76_mixed", {"max_runs": 2}), ("hc84_nofeedback_mixed", {"max_runs": 2}),
+                     ("hc84_feedback_high", {"max_runs": 2}), ("me88", {"max_runs": 2})):
+        d = designs.DESIGNS[name]()
+        L = _Recorder(d.labels)
+        rec = procedures.run_subject(d, L, 1, _Imgs(), condition=condition, n_test_photos=4, **kw)
+        (tests,) = rec["tests"].values()
+        if name.startswith("hc84_nofeedback"):
+            assert set(L.studied) == {None} and all(t["correct"] is None for t in rec["trials"])
+        else:
+            assert None not in L.studied
+        assert len(rec["trials"]) == len(L.studied)
+        if condition == "canonical":
+            f = data.factors_of(np.array([r["same"]["photos"][0] for r in tests]))
+            cam_bg = {(int(a), int(b)) for a, b in f[:, [3, 4]]}
+            assert len(cam_bg) == 1  # nuisance fixed per participant
+        else:
+            assert all(len(r["fresh"]["photos"]) >= 1 for r in tests)
+    d = designs.DESIGNS["hc84_feedback_low"]()
+    assert len(procedures.run_subject(d, _Chance(d.labels), 0, _Imgs(), "canonical", max_runs=1)["tests"]["transfer"]) == 80
+
+
+def test_baselines_self_label_on_none():
+    from dpsych import baselines
+    rng = np.random.default_rng(0)
+    for cls in (baselines.GCM, baselines.Prototype):
+        m = cls(["A", "B", "C"])
+        for _ in range(6):
+            m.study(rng.integers(0, 255, (1, 64, 64, 3), dtype=np.uint8), None)
+        assert len(m.y) == 6 and set(m.y) <= {0, 1, 2}
+        assert np.allclose(m.classify(rng.integers(0, 255, (2, 64, 64, 3), dtype=np.uint8), "test").sum(1), 1)

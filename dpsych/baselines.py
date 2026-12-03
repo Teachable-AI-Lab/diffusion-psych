@@ -19,6 +19,15 @@ def features(photos_uint8: np.ndarray, res: int = 16) -> np.ndarray:
     return x.reshape(B, res, f, res, f, 3).mean(axis=(2, 4)).reshape(B, -1)
 
 
+def _own_choice(learner, photo):
+    """label=None (no feedback, Homa & Cultice 1984): the learner's own response, sampled from its current posterior,
+    exactly as ModeLearner.study does."""
+    if not hasattr(learner, "_rng"):
+        learner._rng = np.random.default_rng(0)
+    p = np.asarray(learner.classify(photo, "train")[0], dtype=float)
+    return learner.labels[int(learner._rng.choice(len(p), p=p / p.sum()))]
+
+
 class CobwebPhoto:
     def __init__(self, labels, res=16, alpha=0.01, max_nodes=100, **_):
         from cobweb.cobweb_continuous import CobwebContinuousTree
@@ -41,6 +50,8 @@ class CobwebPhoto:
         return np.stack(out)
 
     def study(self, photo, label):
+        if label is None:
+            label = _own_choice(self, photo)
         y = np.zeros(len(self.labels))
         y[self.labels.index(label)] = 1.0
         self.tree.ifit(features(photo, self.res)[0].astype(float), y)
@@ -72,6 +83,8 @@ class GCM:
         return ev / ev.sum(1, keepdims=True)
 
     def study(self, photo, label):
+        if label is None:
+            label = _own_choice(self, photo)
         self.X.append(features(photo, self.res)[0])
         self.y.append(self.labels.index(label))
 

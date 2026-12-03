@@ -19,6 +19,8 @@ Procedures follow the original studies and cobweb-psych:
                pairs scored by recognize() familiarity (Cobweb-on-photos returns NaN there: choose_a = -1).
   cf82_exp4    10 shuffled epochs of the 8 labeled patterns, then classification of all 16 patterns.
   gb88         250 feedback trials from the probabilistic generator, then single-symptom classification tests.
+  hv76_*, hc84_*, me88  participant-specific plans (designs.build_plan); see _run_distort. hc84 no-feedback arms call
+               learner.study(photo, None) (the learner self-labels).
   shj_typeN, rule1d_*   blocks of the items x block_reps; per-trial accuracy per block.
 Choices: argmax of the posterior with random tie-breaking (at chance the posterior is exactly uniform).
 """
@@ -31,6 +33,8 @@ from . import data, designs
 
 def run_subject(design: designs.Design, learner, s: int, imgs, condition: str = "varied",
                 n_test_photos: int = 32, max_runs: int = 0) -> dict:
+    if design.extra.get("distort"):  # hv76 / hc84 / me88: participant-specific stimulus plans
+        return _run_distort(design, learner, s, imgs, condition, n_test_photos, max_runs)
     real = designs.realize(design, s)
     study_pool = data.ItemSampler(pool="study", seed=2000 + s)
     test_pool = data.ItemSampler(pool="test", seed=4000 + s)
@@ -198,3 +202,91 @@ def _cf_cases(design, rng) -> list:
         pairs = [pairs[i] for i in rng.permutation(len(pairs))]
         cols += [np.array([p_[0] for p_ in pairs]), np.array([p_[1] for p_ in pairs])]
     return [tuple(int(c[i]) for c in cols) for i in range(9)]
+
+
+def _run_distort(design, learner, s: int, imgs, condition: str, n_test_photos: int, max_runs: int) -> dict:
+    """hv76 / hc84 / me88. The plan (designs.build_plan) fixes every stimulus's object-factor spec per participant
+    (distortions are fixed per participant in both conditions). canonical: camera and background are fixed once per
+    participant, so each stimulus is exactly one photograph (old items are tested on their study photograph).
+    varied: camera/background are free per presentation (9 photographs per spec); me88 additionally jitters the
+    category-irrelevant arm pose with Low-level distort() on every presentation. Pools: these specs fix every object
+    factor, so the 20%-holdout study/test halves would often hold no photograph; photographs come from the full grid
+    (development never saw labels, as for the canonical draws of the other designs; registry R7)."""
+    if condition not in ("canonical", "varied"):
+        raise ValueError(condition)
+    canonical = condition == "canonical"
+    train, test, info = designs.build_plan(design, s)
+    kind = design.extra["kind"]
+    rng = np.random.default_rng(3000 + s)
+    jrng = np.random.default_rng(9000 + s)
+    study_pool = data.ItemSampler(pool="all", seed=2000 + s)
+    test_pool = data.ItemSampler(pool="all", seed=4000 + s)
+    labels = list(design.labels)
+    nuis = {}
+    if canonical:
+        nrng = np.random.default_rng(5000 + s)
+        nuis = {"camera": int(nrng.integers(3)), "background": int(nrng.integers(3))}
+    jitter = bool(design.extra.get("pose_jitter")) and not canonical
+    rec = {"subject": s, "design": design.name, "condition": condition, "canonical_fixed": nuis,
+           "plan": {k: v for k, v in info.items()}, "trials": [], "tests": {}}
+
+    def spec_of(st):
+        sp = designs.distort(st.spec, "Low", jrng, "hv76") if jitter else st.spec  # Low = arm offsets, 0 swaps
+        return {**sp, **nuis}
+
+    def choose(post):
+        p = np.clip(np.asarray(post, dtype=float), 0, None)
+        p = p / p.sum() if p.sum() > 0 else np.full(len(p), 1.0 / len(p))
+        return int(rng.choice(len(p), p=p))
+
+    def trial(st, label_given, block):
+        idx = study_pool.draw(spec_of(st), 1)
+        x = np.asarray(imgs[idx])
+        post = np.asarray(learner.classify(x, "train"))[0]
+        learner.study(x, label_given)  # label_given None = no feedback: the learner self-labels
+        c = choose(post)
+        correct = None if label_given is None else int(c == labels.index(label_given))
+        rec["trials"].append({"block": block, "item": st.name, "label": label_given, "true": st.label,
+                              "level": st.level, "post": post.tolist(), "choice": labels[c], "correct": correct,
+                              "photo": int(idx[0])})
+        return correct
+
+    def test_items(stims):
+        rows = []
+        for st in stims:
+            if canonical:
+                key, ix = "same", test_pool.draw(spec_of(st), 1)
+            elif jitter:
+                key, ix = "fresh", np.concatenate([test_pool.draw(spec_of(st), 1) for _ in range(n_test_photos)])
+            else:
+                key, ix = "fresh", np.sort(test_pool.candidates(spec_of(st)))
+            x = np.asarray(imgs[ix])
+            post = np.asarray(learner.classify(x, "test"))
+            rows.append({"item": st.name, "kind": st.kind, "label": st.label, "freq": st.freq, "level": st.level,
+                         key: {"photos": ix.tolist(), "post": post.tolist(),
+                               "choice": [labels[choose(p_)] for p_ in post]}})
+        return rows
+
+    if kind == "hv76":  # base-rate-effect script lines 123-150 (criterion: 2 consecutive errorless epochs)
+        n, streak = max_runs or design.extra["max_epochs"], 0
+        for ep in range(n):
+            errs = sum(1 - trial(train[i], train[i].label, ep) for i in rng.permutation(len(train)))
+            streak = streak + 1 if errs == 0 else 0
+            if streak >= design.extra["criterion_runs"]:
+                break
+        rec["n_runs"] = ep + 1
+        rec["tests"]["transfer"] = test_items(test)
+    elif kind == "hc84":  # category-label-feedback script lines 156-196: 8 shuffled epochs, feedback or None
+        for ep in range(max_runs or design.extra["epochs"]):
+            for i in rng.permutation(len(train)):
+                trial(train[i], train[i].label if design.extra["feedback"] else None, ep)
+        rec["tests"]["transfer"] = test_items(test)  # transfer without feedback in both arms (lines 279-298)
+    elif kind == "me88":  # per block: 3 I+PC (C) and 1 I+PR (R) shuffled; then the six test items without feedback
+        seq = [i for i, st in enumerate(train) for _ in range(st.freq)]
+        for b in range(max_runs or design.extra["n_blocks"]):
+            for i in rng.permutation(seq):
+                trial(train[i], train[i].label, b)
+        rec["tests"]["final"] = test_items(test)
+    else:
+        raise ValueError(design.name)
+    return rec

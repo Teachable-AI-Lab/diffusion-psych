@@ -21,7 +21,7 @@ SP=$($PY -c "import json;v=json.load(open('results/calib_sigma_p.json'))['sigma_
 [ "$SP" = NONE ] && { echo "R8: no sigma_p passes calibration; stopping"; exit 1; }
 echo "sigma_p = $SP"
 START=$(date +%s)
-DESIGNS="shj_type2 shj_type4 ms78_exp1 ms78_exp2 hr77 sm98 shj_type1 shj_type3 shj_type5 shj_type6 cf82_exp1_correlated cf82_exp1_uncorrelated cf82_exp3 cf82_exp4 gb88"
+DESIGNS="shj_type2 shj_type4 ms78_exp1 ms78_exp2 hr77 sm98 shj_type1 shj_type3 shj_type5 shj_type6 cf82_exp1_correlated cf82_exp1_uncorrelated cf82_exp3 cf82_exp4 gb88 hv76_uniform_low hv76_mixed hc84_feedback_low hc84_feedback_medium hc84_feedback_high hc84_feedback_mixed hc84_nofeedback_low hc84_nofeedback_medium hc84_nofeedback_high hc84_nofeedback_mixed me88"
 for cond in canonical varied; do
   for d in $DESIGNS; do
     if [ $(( $(date +%s) - START )) -gt 12600 ]; then echo "time budget; resubmitting"; sbatch $R/scripts/run_all.sbatch; exit 0; fi

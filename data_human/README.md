@@ -16,3 +16,10 @@ also Cobweb output only.
 
 Not available as numbers: Smith & Minda (1998) Exp 2 segment curves (only as a figure in Griffiths et al. 2007).
 Do NOT type human values into code; read them from these files. The UTF-8 BOM was stripped from the first line.
+
+Added 2026-12-02 (hv76_*, hc84_*, me88): NO human data files. Provenance check: cobweb-psych
+base-rate-effect/results/exp_base_rate_continuous.csv (Homa & Vosburgh 1976) and
+category-label-feedback-effect/results/exp_category_label_feedback_continuous.csv (Homa & Cultice 1984) are
+Cobweb model output (per-trial `correct` / `accuracy` by seed), and no human CSV exists for either; the Medin &
+Edelson (1988) design has no cobweb-psych source. Human reference values must come from the original papers
+(../cobweb-psych-src/experiments/*/paper/homa-cultice84.pdf for hc84) and be transcribed from a checked table, never typed from memory.

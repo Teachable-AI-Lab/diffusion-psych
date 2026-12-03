@@ -1,0 +1,62 @@
+{
+ "step": 20000,
+ "acc": {
+  "0.05": {
+   "color": 0.5,
+   "shape": 0.5,
+   "size": 0.5,
+   "horizontal": 0.5,
+   "vertical": 0.5
+  },
+  "0.081": {
+   "color": 0.5,
+   "shape": 0.5,
+   "size": 0.5,
+   "horizontal": 0.5,
+   "vertical": 0.5
+  },
+  "0.131": {
+   "color": 0.5,
+   "shape": 0.5,
+   "size": 0.5,
+   "horizontal": 0.5,
+   "vertical": 0.5
+  },
+  "0.212": {
+   "color": 0.5,
+   "shape": 0.5,
+   "size": 0.5,
+   "horizontal": 0.5,
+   "vertical": 0.5
+  },
+  "0.343": {
+   "color": 0.5,
+   "shape": 0.5,
+   "size": 0.5,
+   "horizontal": 0.5,
+   "vertical": 0.5
+  },
+  "0.556": {
+   "color": 0.5,
+   "shape": 0.5,
+   "size": 0.5,
+   "horizontal": 0.5,
+   "vertical": 0.5
+  },
+  "0.9": {
+   "color": 0.5,
+   "shape": 0.5,
+   "size": 0.5,
+   "horizontal": 0.5,
+   "vertical": 0.5
+  },
+  "1.456": {
+   "color": 0.5,
+   "shape": 0.5,
+   "size": 0.5,
+   "horizontal": 0.5,
+   "vertical": 0.5
+  }
+ },
+ "sigma_p": null
+}

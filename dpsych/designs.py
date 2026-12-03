@@ -378,30 +378,24 @@ def make_prototypes(rng, n_cat: int = 3, n_unrelated: int = 0):
     n_unrelated prototypes whose (color, shape) pair differs from every category's. Returns (protos, unrelated)."""
     cols = [int(c) for c in rng.permutation(COLORS4)]
     shs = [int(c) for c in rng.permutation(SHAPES4)]
-    out = []
-
-    def pose():
-        while True:
-            h, v = (int(x) for x in rng.integers(POSE_RANGE[0], POSE_RANGE[1], 2))
-            if all(max(abs(h - p["horizontal"]), abs(v - p["vertical"])) >= MIN_POSE_GAP for p in out):
-                return h, v
-
-    for i in range(n_cat):
-        h, v = pose()
-        out.append({"color": cols[i], "shape": shs[i], "size": int(rng.integers(2)), "horizontal": h, "vertical": v})
+    n = n_cat + n_unrelated
+    while True:  # joint rejection sampling (sequential placement can jam)
+        poses = rng.integers(POSE_RANGE[0], POSE_RANGE[1], (n, 2))
+        if all(np.abs(poses[i] - poses[j]).max() >= MIN_POSE_GAP for i in range(n) for j in range(i)):
+            break
+    out = [{"color": cols[i], "shape": shs[i], "size": int(rng.integers(2)),
+            "horizontal": int(poses[i, 0]), "vertical": int(poses[i, 1])} for i in range(n_cat)]
     used = {(p["color"], p["shape"]) for p in out}
     unrel = []
-    for _ in range(n_unrelated):
+    for k in range(n_unrelated):
         while True:
             c, sh = int(rng.choice(COLORS4)), int(rng.choice(SHAPES4))
             if (c, sh) not in used:
                 break
         used.add((c, sh))
-        h, v = pose()
-        p = {"color": c, "shape": sh, "size": int(rng.integers(2)), "horizontal": h, "vertical": v}
-        out.append(p)
-        unrel.append(p)
-    return out[:n_cat], unrel
+        unrel.append({"color": c, "shape": sh, "size": int(rng.integers(2)),
+                      "horizontal": int(poses[n_cat + k, 0]), "vertical": int(poses[n_cat + k, 1])})
+    return out, unrel
 
 
 @dataclass
@@ -549,4 +543,8 @@ DESIGNS = {"ms78_exp1": medin_schaffer_exp1, "ms78_exp2": medin_schaffer_exp2, "
            "cf82_exp1_correlated": lambda: correlated_feature_exp1("correlated"),
            "cf82_exp1_uncorrelated": lambda: correlated_feature_exp1("uncorrelated"),
            "cf82_exp3": correlated_feature_exp3, "cf82_exp4": correlated_feature_exp4, "gb88": gluck_bower,
-           **{f"rule1d_{f}": (lambda f=f: rule1d(f)) for f in RULE_FACTORS}}
+           **{f"rule1d_{f}": (lambda f=f: rule1d(f)) for f in RULE_FACTORS},
+           "hv76_uniform_low": lambda: homa_vosburgh("uniform_low"), "hv76_mixed": lambda: homa_vosburgh("mixed"),
+           **{f"hc84_{'feedback' if fb else 'nofeedback'}_{dist}": (lambda fb=fb, dist=dist: homa_cultice(fb, dist))
+              for fb in (True, False) for dist in ("low", "medium", "high", "mixed")},
+           "me88": medin_edelson}
