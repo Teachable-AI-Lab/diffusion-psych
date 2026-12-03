@@ -33,28 +33,58 @@ def level_grid(n: int = 12, smin: float = 0.05, smax: float = 10.0) -> torch.Ten
 
 @torch.no_grad()
 def prototypes_from_obs(model: EDMPrecond, obs: torch.Tensor, sigma_obs: torch.Tensor, sigmas: torch.Tensor,
-                        gen: torch.Generator, n_draws: int = 1, batch: int = 256):
+                        gen: torch.Generator, n_draws: int = 1, batch: int = 256, feature: str = "pixel"):
     """obs (B,3,64,64): noisy observations with per-item noise sigma_obs (B,). Returns prototypes (S,B,d) and a mask
-    (S,B) of usable levels (s > sigma_obs). Fresh noise is added to reach each level s."""
+    (S,B) of usable levels (s > sigma_obs). Fresh noise is added to reach each level s.
+    feature="pixel": the Tweedie mean D(x_s; s) (R6-R10). feature="bottleneck" (R12): the denoiser's own
+    representation of x_s at its 8x8 bottleneck (output of net.mid), computed in the same forward pass."""
     dev = next(model.parameters()).device
     obs, sigma_obs = obs.to(dev), sigma_obs.to(dev).float()
-    B, d = obs.shape[0], obs[0].numel()
-    out = torch.zeros(len(sigmas), B, d, device=dev)
-    mask = torch.zeros(len(sigmas), B, dtype=torch.bool, device=dev)
-    for si, s in enumerate(sigmas.tolist()):
-        ok = sigma_obs < s
-        mask[si] = ok
-        if not ok.any():
-            continue
-        add = torch.sqrt((s ** 2 - sigma_obs ** 2).clamp(min=0)).reshape(-1, 1, 1, 1)
-        for _ in range(n_draws):
-            for i in range(0, B, batch):
-                ob = obs[i:i + batch]
-                xs = ob + add[i:i + batch] * torch.randn(ob.shape, device=dev, generator=gen)
-                lab = torch.zeros(ob.shape[0], dtype=torch.long, device=dev)
-                D = model(xs, torch.full((ob.shape[0],), s, device=dev), lab)
-                out[si, i:i + batch] += D.float().reshape(ob.shape[0], -1)
+    B = obs.shape[0]
+    grab = {}
+    hook = model.net.mid[2].register_forward_hook(lambda m, i, o: grab.__setitem__("f", o)) \
+        if feature == "bottleneck" else None
+    out, mask = None, torch.zeros(len(sigmas), B, dtype=torch.bool, device=dev)
+    try:
+        for si, s in enumerate(sigmas.tolist()):
+            ok = sigma_obs < s
+            mask[si] = ok
+            if not ok.any():
+                continue
+            add = torch.sqrt((s ** 2 - sigma_obs ** 2).clamp(min=0)).reshape(-1, 1, 1, 1)
+            for _ in range(n_draws):
+                for i in range(0, B, batch):
+                    ob = obs[i:i + batch]
+                    xs = ob + add[i:i + batch] * torch.randn(ob.shape, device=dev, generator=gen)
+                    lab = torch.zeros(ob.shape[0], dtype=torch.long, device=dev)
+                    D = model(xs, torch.full((ob.shape[0],), s, device=dev), lab)
+                    f = (grab["f"] if feature == "bottleneck" else D).float().reshape(ob.shape[0], -1)
+                    if out is None:
+                        out = torch.zeros(len(sigmas), B, f.shape[1], device=dev)
+                    out[si, i:i + batch] += f
+    finally:
+        if hook is not None:
+            hook.remove()
     return out / n_draws, mask
+
+
+@torch.no_grad()
+def glimpse_spread(model: EDMPrecond, x: torch.Tensor, sigma_p: float, sigmas: torch.Tensor, feature: str,
+                   seed: int = 99) -> torch.Tensor:
+    """Registry R12 bandwidth: v_s = E||f(g1) - f(g2)||^2 / 2 over development photos, g1, g2 two independent
+    glimpses of the same photo. Used as exp(-||f - f'||^2 / (2 v_s)): two looks at one stimulus are ~1 nat apart,
+    so a neighbour's weight measures its distance in units of perceptual noise. Parameter-free. Returns (S,)."""
+    dev = next(model.parameters()).device
+    x = x.to(dev)
+    g = torch.Generator(device=dev).manual_seed(seed)
+    so = torch.full((x.shape[0],), sigma_p)
+    P1, _ = prototypes_from_obs(model, x + sigma_p * torch.randn(x.shape, device=dev, generator=g), so, sigmas, g,
+                                feature=feature)
+    P2, _ = prototypes_from_obs(model, x + sigma_p * torch.randn(x.shape, device=dev, generator=g), so, sigmas, g,
+                                feature=feature)
+    v = ((P1 - P2) ** 2).sum(-1).mean(-1) / 2  # (S,)
+    v[sigmas.to(dev) <= sigma_p] = 1.0  # unusable levels: masked out by the learner; finite to keep 0 * K finite
+    return v.cpu()
 
 
 @torch.no_grad()
@@ -82,13 +112,14 @@ class ModeLearner:
     """Learner interface for dpsych.procedures: classify / study / recognize (uint8 photos in, numpy out)."""
 
     def __init__(self, model: EDMPrecond, labels, sigmas: torch.Tensor, var: torch.Tensor, sigma_p: float,
-                 n_draws: int = 1, band=None, seed: int = 0, ref: torch.Tensor | None = None, alpha: float = 1.0):
+                 n_draws: int = 1, band=None, seed: int = 0, ref: torch.Tensor | None = None, alpha: float = 1.0,
+                 feature: str = "pixel"):
         self.model, self.labels = model, list(labels)
         self.dev = next(model.parameters()).device
         self.sigmas, self.var, self.n_draws = sigmas, var.to(self.dev), n_draws
         self.sigma_p, self.band = float(sigma_p), band
         assert ref is not None, "reference prototypes (everyday experience) are required for PMI"
-        self.ref, self.alpha = ref.to(self.dev), float(alpha)
+        self.ref, self.alpha, self.feature = ref.to(self.dev), float(alpha), feature
         self.gen = torch.Generator(device=self.dev).manual_seed(10007 + seed)
         self.rng = np.random.default_rng(20011 + seed)  # self-labelling choices (no-feedback learning)
         # memory: one trace per distinct stimulus (photo hash)
@@ -127,7 +158,7 @@ class ModeLearner:
         self.counts[i][self.labels.index(label)] += 1
         mean_obs = (self.obs_sum[i] / self.n[i])[None]
         so = torch.tensor([self.sigma_p / math.sqrt(self.n[i])])
-        P, M = prototypes_from_obs(self.model, mean_obs, so, self.sigmas, self.gen, self.n_draws)
+        P, M = prototypes_from_obs(self.model, mean_obs, so, self.sigmas, self.gen, self.n_draws, feature=self.feature)
         self.P[i], self.M[i] = P[:, 0], M[:, 0]
 
     def _usable(self):
@@ -149,7 +180,8 @@ class ModeLearner:
         if not self.n:
             return torch.full((B, L), 1.0 / L), None, None, None
         g = self._glimpse(photos)
-        P, _ = prototypes_from_obs(self.model, g, torch.full((B,), self.sigma_p), self.sigmas, self.gen, self.n_draws)
+        P, _ = prototypes_from_obs(self.model, g, torch.full((B,), self.sigma_p), self.sigmas, self.gen, self.n_draws,
+                                   feature=self.feature)
         T = torch.stack(self.P, 1)  # (S,N,d)
         v = self.var.reshape(-1, 1, 1)
         logK = -0.5 * torch.cdist(P, T) ** 2 / v  # (S,B,N) log kernel relative to an exact match
@@ -185,11 +217,11 @@ class ModeLearner:
 
 @torch.no_grad()
 def reference_prototypes(model: EDMPrecond, x_dev: torch.Tensor, sigma_p: float, sigmas: torch.Tensor,
-                         seed: int = 4242) -> torch.Tensor:
+                         seed: int = 4242, feature: str = "pixel") -> torch.Tensor:
     """Prototypes (S,R,d) of reference development photographs seen as glimpses: 'everyday experience' for PMI."""
     dev = next(model.parameters()).device
     gen = torch.Generator(device=dev).manual_seed(seed)
     x = x_dev.to(dev)
     obs = x + sigma_p * torch.randn(x.shape, device=dev, generator=gen)
-    P, _ = prototypes_from_obs(model, obs, torch.full((x.shape[0],), sigma_p), sigmas, gen)
+    P, _ = prototypes_from_obs(model, obs, torch.full((x.shape[0],), sigma_p), sigmas, gen, feature=feature)
     return P

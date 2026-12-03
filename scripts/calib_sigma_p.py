@@ -25,6 +25,8 @@ p.add_argument("--candidates", default="0.05,0.081,0.131,0.212,0.343,0.556,0.9,1
 p.add_argument("--subjects", type=int, default=4)
 p.add_argument("--n_test", type=int, default=16)
 p.add_argument("--out", default="/coc/flash10/ksingara3/diffusion-psych/results/calib_sigma_p.json")
+p.add_argument("--feature", default="pixel", choices=["pixel", "bottleneck"])
+p.add_argument("--bandwidth", default="mmse", choices=["mmse", "spread"])
 args = p.parse_args()
 
 dev = torch.device("cuda")
@@ -39,7 +41,9 @@ res = {"step": developed["step"], "acc": {}}
 ref_idx = np.sort(np.random.default_rng(8).choice(np.flatnonzero(~data.holdout_mask()), 512, replace=False))
 x_ref = data.to_tensor_batch(imgs[ref_idx])
 for sp in [float(c) for c in args.candidates.split(",")]:
-    ref = modes.reference_prototypes(model, x_ref, sp, sig)
+    ref = modes.reference_prototypes(model, x_ref, sp, sig, feature=args.feature)
+    if args.bandwidth == "spread":  # R12: bandwidth depends on sigma_p
+        var = modes.glimpse_spread(model, data.to_tensor_batch(imgs[dev_idx]), sp, sig, args.feature)
     accs = {}
     for f in factors:
         d = designs.DESIGNS[f"rule1d_{f}"]()
@@ -57,7 +61,7 @@ for sp in [float(c) for c in args.candidates.split(",")]:
                 spec = dict(real.spec(it.code), **fixed)
                 spec = {k: (v[len(v) // 2] if isinstance(v, tuple) else v) for k, v in spec.items()}
                 photos[it.label] = imgs[data.factor_index(**spec)]
-            L = modes.ModeLearner(model, ["A", "B"], sig, var, sigma_p=sp, seed=s, ref=ref)
+            L = modes.ModeLearner(model, ["A", "B"], sig, var, sigma_p=sp, seed=s, ref=ref, feature=args.feature)
             for lab in ("A", "B"):
                 L.study(photos[lab], lab)
             correct = 0

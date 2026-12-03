@@ -28,11 +28,14 @@ p.add_argument("--sigma_p", type=float, default=None)
 p.add_argument("--n_study", type=int, default=20)
 p.add_argument("--n_test", type=int, default=50)
 p.add_argument("--subjects", type=int, default=4)
+p.add_argument("--feature", default="pixel", choices=["pixel", "bottleneck"])
+p.add_argument("--bandwidth", default="mmse", choices=["mmse", "spread"])
+p.add_argument("--calib", default="/coc/flash10/ksingara3/diffusion-psych/results/calib_sigma_p.json")
 p.add_argument("--out", default="/coc/flash10/ksingara3/diffusion-psych/results/taxo_feasibility.json")
 args = p.parse_args()
 
 if args.sigma_p is None:
-    args.sigma_p = json.load(open("/coc/flash10/ksingara3/diffusion-psych/results/calib_sigma_p.json"))["sigma_p"]
+    args.sigma_p = json.load(open(args.calib))["sigma_p"]
 dev = torch.device("cuda")
 developed = load_developed(args.ckpt, dev)
 model = build(developed, dev).requires_grad_(False)
@@ -45,8 +48,10 @@ assert len(core) == 8, [c.get("name") for c in core]
 label_of = {"superordinate": lambda c: c["superordinate"], "basic": lambda c: c["basic"], "subordinate": lambda c: c["name"]}
 sig = modes.level_grid()
 train_all = np.flatnonzero(meta["split"] == 0)
-var = modes.posterior_variance(model, data.to_tensor_batch(imgs[np.sort(np.random.default_rng(7).choice(train_all, 64, replace=False))]), sig)
-ref = modes.reference_prototypes(model, data.to_tensor_batch(imgs[np.sort(np.random.default_rng(8).choice(train_all, 512, replace=False))]), args.sigma_p, sig)
+x_var = data.to_tensor_batch(imgs[np.sort(np.random.default_rng(7).choice(train_all, 64, replace=False))])
+var = modes.glimpse_spread(model, x_var, args.sigma_p, sig, args.feature) if args.bandwidth == "spread" else \
+    modes.posterior_variance(model, x_var, sig)
+ref = modes.reference_prototypes(model, data.to_tensor_batch(imgs[np.sort(np.random.default_rng(8).choice(train_all, 512, replace=False))]), args.sigma_p, sig, feature=args.feature)
 usable = [i for i, s in enumerate(sig.tolist()) if s > args.sigma_p]
 res = {"step": developed["step"], "sigma_p": args.sigma_p, "levels": sig.tolist(), "acc": {}, "band_acc": {}}
 for level in ("superordinate", "basic", "subordinate"):
@@ -54,7 +59,7 @@ for level in ("superordinate", "basic", "subordinate"):
     accs, band = [], np.zeros((args.subjects, len(sig)))
     for s in range(args.subjects):
         rng = np.random.default_rng(100 + s)
-        L = modes.ModeLearner(model, labs, sig, var, sigma_p=args.sigma_p, seed=s, ref=ref)
+        L = modes.ModeLearner(model, labs, sig, var, sigma_p=args.sigma_p, seed=s, ref=ref, feature=args.feature)
         study = []
         for c in core:
             ci = c["index"]

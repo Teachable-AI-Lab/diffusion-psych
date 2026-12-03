@@ -44,6 +44,8 @@ p.add_argument("--n_draws", type=int, default=1)
 p.add_argument("--sigma_p", type=float, default=0.2, help="perceptual (glimpse) noise; registry R8")
 p.add_argument("--alpha_labels", type=float, default=1.0, help="Laplace smoothing of label counts; registry R10")
 p.add_argument("--band", default="", help="lo:hi noise band for band-limited readout")
+p.add_argument("--feature", default="pixel", choices=["pixel", "bottleneck"], help="R12: bottleneck")
+p.add_argument("--bandwidth", default="mmse", choices=["mmse", "spread"], help="R12: spread (glimpse spread)")
 p.add_argument("--res", type=int, default=16)
 p.add_argument("--spec", type=float, default=20.0)
 p.add_argument("--alpha", type=float, default=0.01)
@@ -100,14 +102,17 @@ elif args.learner == "modes":
     model = build(developed, dev).requires_grad_(False)
     sig = modes.level_grid(args.n_levels, args.smin, args.smax)
     dev_idx = np.sort(np.random.default_rng(7).choice(np.flatnonzero(~data.holdout_mask()), 64, replace=False))
-    var = modes.posterior_variance(model, data.to_tensor_batch(imgs[dev_idx]), sig)
+    if args.bandwidth == "spread":  # registry R12
+        var = modes.glimpse_spread(model, data.to_tensor_batch(imgs[dev_idx]), args.sigma_p, sig, args.feature)
+    else:
+        var = modes.posterior_variance(model, data.to_tensor_batch(imgs[dev_idx]), sig)
     print("levels", [round(s, 3) for s in sig.tolist()], "\nposterior var", [f"{v:.2e}" for v in var.tolist()],
           flush=True)
     band = tuple(float(b) for b in args.band.split(":")) if args.band else None
     ref_idx = np.sort(np.random.default_rng(8).choice(np.flatnonzero(~data.holdout_mask()), 512, replace=False))
-    ref = modes.reference_prototypes(model, data.to_tensor_batch(imgs[ref_idx]), args.sigma_p, sig)
+    ref = modes.reference_prototypes(model, data.to_tensor_batch(imgs[ref_idx]), args.sigma_p, sig, feature=args.feature)
     make = lambda s: modes.ModeLearner(model, labels, sig, var, sigma_p=args.sigma_p, n_draws=args.n_draws,  # noqa: E731
-                                       band=band, seed=s, ref=ref, alpha=args.alpha_labels)
+                                       band=band, seed=s, ref=ref, alpha=args.alpha_labels, feature=args.feature)
 else:
     from dpsych.baselines import BASELINES
 

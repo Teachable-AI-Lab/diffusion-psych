@@ -111,3 +111,21 @@ scripts/taxo_feasibility.py on runs/taxo_dev (30k steps), sigma_p 0.9 (the regis
 FAIL, chance<sub<basic PASS, peak ordering FAIL. As on MPI3D-varied, pixel-space prototypes do not generalise
 across natural photographic variation. Next step needs the user's decision (docs/ISSUES.md): kernels in the
 denoiser's bottleneck features.
+
+## R12 (2026-12-03, user approved "go for your recommendations"): bottleneck features + glimpse-spread bandwidth
+Measured weakness (docs/ISSUES.md 2026-12-03 diagnosis): with v_s = per-pixel MMSE variance, a one-dimension
+neighbour is down-weighted by 10^2-10^5 nats, so the R10 learner is a nearest-trace lookup (flat SHJ, base-rate and
+unseen-prototype failures) and pixel prototypes fail T1. Principle (one, two parts that share it): a concept layer
+compares instances in the developed model's own representation at that level, measured in units of perceptual noise.
+(1) feature = the denoiser's bottleneck activation of x_s (net.mid output, 8x8x192), computed in the same forward
+pass as the Tweedie mean; (2) bandwidth v_s = E||f(g1) - f(g2)||^2 / 2 for two independent glimpses of the same
+development photo (dpsych/modes.glimpse_spread), so two looks at one stimulus are ~1 nat apart. No new free
+parameter; everything else in R6-R10 (glimpses, PMI level weights, alpha = 1, relative best-child counts, Luce
+choice) is unchanged. sigma_p is recalibrated under R12 by the R8 rule (results/calib_sigma_p_r12.json).
+Ablation (registered now): pixel features + glimpse-spread bandwidth (isolates the bandwidth). The R10 runs
+(tag main) are reported as the nearest-trace ablation.
+Validation before any reported R12 run (non-reported tasks only): (a) identity: R10 defaults reproduce a
+tag-main participant; (b) R8 calibration passes; (c) diag_structure: kernel gaps under R12 are reported (no
+threshold; descriptive); (d) rule1d canonical + varied learning curves, 4 participants (calibration task);
+(e) T1 on the taxonomy model with the R12 sigma_p. If (b) fails: stop and report. T1 decides only the taxonomy
+track; it does not gate the MPI3D reported runs. Reported runs: tag r12, all designs, both conditions, human N.
