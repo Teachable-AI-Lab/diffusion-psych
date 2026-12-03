@@ -807,12 +807,265 @@ def write_md(path, tag, summary, learners, conds):
     open(path, "w", encoding="utf-8").write("\n".join(L) + "\n")
 
 
+# ------------------------------------------------------------------ paper-style figures (--paper)
+PAPER = os.path.join(FIGS, "paper")
+
+
+def psave(fig, name):
+    os.makedirs(PAPER, exist_ok=True)
+    for ext in ("pdf", "png"):
+        fig.savefig(os.path.join(PAPER, f"{name}.{ext}"), dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
+def _hr_type(kind, lab):
+    return kind if lab in ("Either", "Neither") else f"{kind}|Club {lab}"
+
+
+def paper_hr77(cond, tag, learner="modes"):
+    design = D.DESIGNS["hr77"]()
+    recs = load("hr77", learner, cond, tag)
+    if not recs:
+        print("paper hr77: no results")
+        return
+    h = pd.read_csv(os.path.join(HUMAN, "hr77_human.csv"), dtype={"code": str}).set_index("code")
+    kinds = {it.name: it.kind for it in design.test}
+    lab = {it.name: it.label for it in design.test}
+    hcls = {c: -h.loc[c, "classification_rating"] for c in h.index}  # positive = Club 1 (negative rating = Club 1)
+    hrec = {c: h.loc[c, "recog_rating"] for c in h.index}
+
+    def st_c(row, rec, r):
+        c = r["choice"]
+        return sum(x == "1" for x in c), sum(x in ("1", "2") for x in c)
+
+    def st_f(row, rec, r):
+        f = np.asarray(r.get("fam", [np.nan]), dtype=float)
+        f = f[np.isfinite(f)]
+        return float(f.sum()), len(f)
+
+    grp = lambda row, rec: row["item"]  # noqa: E731
+    sp = {c: subj_p(a) for c, a in collect(recs, "final", grp, st_c).items()}
+    sf = {c: subj_p(a) for c, a in collect(recs, "final", grp, st_f).items()}
+    types = {}
+    for c in kinds:
+        types.setdefault(_hr_type(kinds[c], lab[c]), []).append(c)
+    cols = {"1": C_BLUE, "2": C_ORANGE, "E": C_GREEN}
+    mk = {"1": "o", "2": "s", "E": "D"}
+    light = {"1": "#9DC3E6", "2": "#F6D58A", "E": "#8FD3BE"}
+
+    def style(t):
+        kind = t.split("|")[0]
+        g = t.split("|")[1][-1] if "|" in t else "E"
+        fr = int(kind.split("Freq=")[1].rstrip(")")) if "Freq=" in kind else 0
+        return g, fr
+
+    def short(t):
+        k = t.split("|")[0].replace("Transforms", "Transf.").replace("Transform", "Transf.")
+        k = k.replace("(Freq=", "(F=")
+        return k + (" C" + t.split("|")[1][-1] if "|" in t else "")
+
+    fig, axs = plt.subplots(1, 2, figsize=(6.8, 2.9))
+    out = {}
+    for ax, (panel, sub, hum, ylab, ylim) in zip(axs, [("class", sp, hcls, "P(Club 1 | Club 1 or 2)", (0, 1)),
+                                                    ("recog", sf, hrec, "Familiarity (model units)", None)]):
+        stats_t = {}
+        for t, its in types.items():
+            its = [c for c in its if c in sub]
+            if not its:
+                continue
+            per = np.nanmean([sub[c] for c in its], axis=0)
+            stats_t[t] = (ci_mean(per), float(np.mean([hum[c] for c in its if c in hum])))
+        stats_t = {t: v for t, v in stats_t.items() if not math.isnan(v[0][0])}
+        if not stats_t:
+            ax.axis("off")
+            ax.text(0.5, 0.5, "no values", ha="center", va="center", transform=ax.transAxes)
+            continue
+        order = sorted(stats_t, key=lambda t: stats_t[t][1])
+        r = rho([stats_t[t][0][0] for t in order], [stats_t[t][1] for t in order])
+        out[panel] = r
+        for x, t in enumerate(order):
+            m, lo, hi = stats_t[t][0]
+            g, fr = style(t)
+            col = cols[g]
+            fc = "white" if fr == 0 else (col if fr == 10 else light[g])
+            if not math.isnan(lo):
+                ax.errorbar([x], [m], yerr=[[m - lo], [hi - m]], fmt="none", ecolor=col, elinewidth=0.7, capsize=1.5)
+            ax.scatter([x], [m], marker=mk[g], s=26, facecolor=fc, edgecolor=col, lw=0.9, zorder=3)
+        ax.set_xticks(range(len(order)))
+        ax.set_xticklabels([short(t) for t in order], rotation=55, ha="right", fontsize=5.5)
+        ax.set_ylabel(ylab)
+        ax.set_xlabel("Item types ordered by mean human " + ("classification" if panel == "class" else "recognition") +
+                      " rating")
+        if ylim:
+            ax.set_ylim(*ylim)
+        ax.set_xlim(-0.6, len(order) - 0.4)
+        hs = [Line2D([], [], marker="o", ls="", mfc="white", mec=C_BLUE, ms=4, label="Club 1 (C1)"),
+              Line2D([], [], marker="s", ls="", mfc="white", mec=C_ORANGE, ms=4, label="Club 2 (C2)"),
+              Line2D([], [], marker="D", ls="", mfc="white", mec=C_GREEN, ms=4, label="Either/Neither"),
+              Line2D([], [], marker="o", ls="", mfc="white", mec="0.2", ms=4, label="never seen"),
+              Line2D([], [], marker="o", ls="", mfc="0.7", mec="0.2", ms=4, label="seen once"),
+              Line2D([], [], marker="o", ls="", mfc="0.2", mec="0.2", ms=4, label="seen 10x")]
+        ax.legend(handles=hs, title=f"Spearman $\\rho$ = {fmt(r, 2)}", loc="lower center", bbox_to_anchor=(0.5, 1.0),
+                  ncol=3, frameon=False, handlelength=1, columnspacing=1.0, borderaxespad=0.2)
+    fig.tight_layout()
+    fig.subplots_adjust(wspace=0.28)
+    psave(fig, "hr77_paper")
+    print(f"paper hr77: n={len(recs)} rho={out}")
+
+
+def _ms_series(ax, items, kinds, x, pa, lo=None, hi=None):
+    for kind in ("A-Old", "A-New", "B-Old", "B-New"):
+        its = [i for i in items if kinds[i] == kind and i in pa]
+        fill = "white" if kind[0] == "A" else "black"
+        mk = "o" if kind.endswith("Old") else "^"
+        xs = [x[i] for i in its]
+        ax.plot(xs, [pa[i] for i in its], color="0.45", lw=0.7, zorder=1)
+        if lo is not None:
+            for i in its:
+                if not math.isnan(lo[i]):
+                    ax.errorbar([x[i]], [pa[i]], yerr=[[pa[i] - max(lo[i], 0)], [min(hi[i], 1) - pa[i]]], fmt="none",
+                                ecolor="0.3", elinewidth=0.7, capsize=1.5, zorder=2)
+        ax.scatter(xs, [pa[i] for i in its], marker=mk, s=24, facecolor=fill, edgecolor="black", zorder=3, lw=0.8)
+
+
+def paper_ms78(exp, cond, tag, learner="modes"):
+    design = D.DESIGNS[exp]()
+    recs = load(exp, learner, cond, tag)
+    if not recs:
+        print(f"paper {exp}: no results")
+        return
+    h = pd.read_csv(os.path.join(HUMAN, f"{exp}_human.csv"), dtype={"Item": str}).set_index("Item")
+    aconf = {i: (r.Rating if r.Category == "A" else 7 - r.Rating) for i, r in h.iterrows()}
+    order = [i for i in design.extra["human_order"] if i in aconf]
+    kinds = {it.name: it.kind for it in design.test}
+    pc = collect(recs, "transfer", lambda row, rec: row["item"], st_choice("A"))
+    est_ = {i: est(a) for i, a in pc.items()}
+    items = [i for i in order if i in est_]
+    x = {i: k for k, i in enumerate(items)}
+    pm = {i: est_[i][0] for i in items}
+    lo = {i: est_[i][1] for i in items}
+    hi = {i: est_[i][2] for i in items}
+    if exp == "ms78_exp1":
+        comp = {i: float(h.loc[i, "Prediction"]) for i in items}
+        cname = "RMC (Anderson, 1991)"
+    else:
+        comp = {i: float(h.loc[i, "Prediction"]) if h.loc[i, "Category"] == "A" else 1 - float(h.loc[i, "Prediction"])
+                for i in items}
+        cname = "Context model (M&S, 1978)"
+    ckinds = {i: f"{h.loc[i, 'Category']}-{h.loc[i, 'Type']}" for i in items}
+    r_m = rho([pm[i] for i in items], [aconf[i] for i in items])
+    r_c = rho([comp[i] for i in items], [aconf[i] for i in items])
+    fig, axs = plt.subplots(1, 2, figsize=(6.8, 2.6), sharey=True)
+    _ms_series(axs[0], items, kinds, x, pm, lo, hi)
+    _ms_series(axs[1], items, ckinds, x, comp)
+    for ax, ttl, r in zip(axs, ("Diffusion (modes)", cname), (r_m, r_c)):
+        ax.set_xticks(range(len(items)))
+        ax.set_xticklabels(items)
+        ax.set_xlabel("Items ordered by human Category A confidence")
+        ax.set_title(f"{ttl}, Spearman $\\rho$ = {fmt(r, 2)} vs human", fontsize=6.5)
+    axs[0].set_ylabel("P(Category A)")
+    axs[0].set_ylim(0, 1)
+    hs = [Line2D([], [], marker=m, ls="", mfc=f, mec="black", ms=4.5, label=l)
+          for l, m, f in (("Category A, training", "o", "white"), ("Category A, novel", "^", "white"),
+                          ("Category B, training", "o", "black"), ("Category B, novel", "^", "black"))]
+    fig.legend(handles=hs, loc="lower center", bbox_to_anchor=(0.5, 0.99), ncol=4, frameon=False, handlelength=1,
+               columnspacing=1.2)
+    fig.tight_layout()
+    psave(fig, f"{exp}_paper")
+    print(f"paper {exp}: n={len(recs)} rho_model={fmt(r_m, 3)} rho_comparator={fmt(r_c, 3)}")
+
+
+def paper_sm98(cond, tag, learner="modes"):
+    design = D.DESIGNS["sm98"]()
+    recs = load("sm98", learner, cond, tag)
+    if not recs:
+        print("paper sm98: no results")
+        return
+    bps = design.extra["blocks_per_segment"]
+    kinds = {it.name: it.kind for it in design.train}
+    nseg = max(t["block"] for r in recs for t in r["trials"]) // bps + 1
+    acc = {}
+    for rec in recs:
+        for t in rec["trials"]:
+            a = acc.setdefault(t["item"], np.zeros((nseg, 2)))
+            a[t["block"] // bps] += (t["choice"] == "A", 1)
+    fig, ax = plt.subplots(figsize=(3.4, 2.7))
+    xs = np.arange(1, nseg + 1)
+    for it, a in sorted(acc.items()):
+        k = kinds[it]
+        ca = k[0] == "A"
+        exc = k.endswith("exception")
+        y = a[:, 0] / np.maximum(a[:, 1], 1)
+        ax.plot(xs, y, color="0.5", lw=0.6, zorder=1)
+        ax.plot(xs, y, ls="", marker="^" if exc else "o", ms=3.2, mfc="white" if ca else "black", mec="black",
+                mew=0.6, zorder=2)
+    ax.axhline(0.5, color="0.7", lw=0.5, ls=":")
+    ax.set_ylim(0, 1)
+    ax.set_xlabel(f"Segment ({bps} blocks)")
+    ax.set_ylabel("P(Category A)")
+    hs = [Line2D([], [], marker=m, ls="", mfc=f, mec="black", ms=4.5, label=l)
+          for l, m, f in (("Category A", "o", "white"), ("Category B", "o", "black"),
+                          ("exception stimuli", "^", "0.6"))]
+    ax.legend(handles=hs, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False, handlelength=1,
+              columnspacing=1.0)
+    fig.tight_layout()
+    psave(fig, "sm98_paper")
+    print(f"paper sm98: n={len(recs)} segments={nseg} stimuli={len(acc)}")
+
+
+def paper_shj(cond, tag, learner="modes"):
+    h = shj_human()
+    hb = h[h.block != "all"].copy()
+    hb["b"] = hb.block.astype(int)
+    cols = {1: C_BLACK, 2: C_ORANGE, 3: C_SKY, 4: C_GREEN, 5: C_VERM, 6: C_BLUE}
+    mks = {1: "o", 2: "s", 3: "^", 4: "D", 5: "v", 6: "P"}
+    rom = ["I", "II", "III", "IV", "V", "VI"]
+    fig, axs = plt.subplots(1, 2, figsize=(6.8, 2.6), sharey=True)
+    n = 0
+    for T in range(1, 7):
+        axs[0].plot(hb.b, hb[f"type{T}"], color=cols[T], marker=mks[T], ms=3, label=f"Type {rom[T - 1]}")
+        recs = load(f"shj_type{T}", learner, cond, tag)
+        if not recs:
+            continue
+        n = len(recs)
+        nb = max(t["block"] for r in recs for t in r["trials"]) + 1
+        a = np.zeros((len(recs), (nb + 1) // 2, 2))
+        for si, rec in enumerate(recs):
+            for t in rec["trials"]:
+                a[si, t["block"] // 2] += (t["correct"], 1)
+        labs = [2 * k + 1 for k in range(a.shape[1])]
+        axs[1].plot(labs, [100 * est(a[:, k])[0] for k in range(len(labs))], color=cols[T], marker=mks[T], ms=3)
+    for ax, ttl in zip(axs, ("Human (Smith et al., 2004)", f"Diffusion (modes), n = {n}")):
+        ax.set_ylim(35, 100)
+        ax.set_xlabel("Block (pairs of blocks)")
+        ax.set_title(ttl, fontsize=6.5)
+        ax.axhline(50, color="0.7", lw=0.5, ls=":")
+    axs[0].set_ylabel("Percent correct")
+    h_, l_ = axs[0].get_legend_handles_labels()
+    fig.legend(h_, l_, loc="lower center", bbox_to_anchor=(0.5, 0.99), ncol=6, frameon=False, handlelength=1.5,
+               columnspacing=1.2)
+    fig.tight_layout()
+    psave(fig, "shj_paper")
+    print(f"paper shj: n={n}")
+
+
+def run_paper(conds, tag):
+    cond = "canonical" if "canonical" in conds else conds[0]
+    for f, args in ((paper_hr77, ()), (paper_ms78, ("ms78_exp1",)), (paper_ms78, ("ms78_exp2",)),
+                    (paper_sm98, ()), (paper_shj, ())):
+        try:
+            f(*args, cond, tag)
+        except Exception:
+            traceback.print_exc()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", default="main")
     ap.add_argument("--learners", default="modes,gcm,prototype,cobweb_photo")
     ap.add_argument("--conditions", default="canonical,varied")
     ap.add_argument("--designs", default="", help="comma list; default every design with results")
+    ap.add_argument("--paper", action="store_true", help="additionally write paper-style figures to figures/paper/")
     a = ap.parse_args()
     learners, conds = a.learners.split(","), a.conditions.split(",")
     names = a.designs.split(",") if a.designs else [n for n in D.DESIGNS if not n.startswith("rule1d")]
@@ -850,6 +1103,8 @@ def main():
     json.dump(summary, open(os.path.join(ROOT, "results", f"summary_{suffix}.json"), "w"), indent=1)
     write_md(os.path.join(ROOT, "docs", f"RESULTS_{suffix}.md"), a.tag, summary, learners, conds)
     print("wrote summary and docs/RESULTS", a.tag, "; designs:", list(summary))
+    if a.paper:
+        run_paper(conds, a.tag)
 
 
 if __name__ == "__main__":
