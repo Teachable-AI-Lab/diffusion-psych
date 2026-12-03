@@ -146,3 +146,15 @@ has the same alpha (Laplace smoothing of label counts, R10, fixed 1). Sweep, rep
 per-experiment value: alpha in {0.5, 1, 2, 4} x bandwidth in {mmse (R10, sigma_p 0.9), spread with pixel features
 (R12 ablation, sigma_p 0.556 from results/calib_sigma_p_r12pix.json)}, canonical condition, human N, designs sm98,
 ms78_exp1, ms78_exp2, hr77. Tag sweep_a{alpha}_{bw}. alpha = 1 / mmse is tag main (already run).
+
+### R14 outcome (SM98, MS78 exp1 complete; exp2 / HR77 running)
+alpha acts as a uniform learning-rate knob: SM98 early exception accuracy .78 / .75 / .73 / .64 (alpha .5 / 1 / 2 / 4,
+mmse; spread .78 / .75 / .69 / .64), but early prototype accuracy falls in step (.83 -> .65); exceptions never go below
+.5 early (the human signature). MS78 exp1 rho .86-.93 at every setting. Unlike Cobweb (larger alpha favours larger
+categories), here alpha only smooths each trace's label counts toward uniform. Bandwidth matters little at fixed alpha.
+
+## R14b (2026-12-03): sensitivity sweep of the perceptual noise sigma_p (the diffusion counterpart of "favour larger
+## categories": coarser glimpses leave only coarse, prototype-like levels usable; repetition sharpens traces as
+## sigma_p / sqrt(n), opening fine, exemplar-like levels)
+sigma_p in {0.556, 0.9 (= main), 1.456, 2.357}, alpha 1, mmse bandwidth, canonical, human N; sm98 and ms78_exp1.
+Reported as curves only; never used to pick a per-experiment value. Tag sweep_sp{sigma_p}.
