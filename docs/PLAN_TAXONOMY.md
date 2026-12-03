@@ -183,3 +183,11 @@ interior peak sigma*; modes at sigma* = basic-level prototypes. Added readouts: 
 level (superordinate/basic/subordinate) and the per-photograph argmax level (Eq. 13). Run on all 52 taxonomy classes
 (20 val photographs each) for the pretrained ImageNet-64 model (T2) and our own taxo_dev. T1 (labelled lab learning)
 stays as a secondary analysis.
+T3 addendum (same day, before any result; user pointed to Teachable-AI-Lab/diffusion-concept-decomposition and the
+taxonomy extraction of 2609.13047 Sec. 4.1): the diffusion taxonomy is extracted bottom-up by the merge path:
+modes within the variance threshold d^2 < tr Sigma_i + tr Sigma_j are one concept, merges persist upward (parents
+contain children). Per level: number of concepts and ARI with the superordinate / basic / subordinate partitions.
+Conclusion sought: the extracted tree's best match moves sub -> basic -> sup as sigma rises, and at the
+distinctiveness peak sigma* the concepts match the human BASIC partition best (the Rosch basic level). Mode ascent
+here is the fixed-point form of score ascent (x <- x + gamma (D - x) = x + gamma sigma^2 s); 2605.07078 and the repo
+use Adam on the same objective; convergence is logged per level.

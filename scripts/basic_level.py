@@ -94,7 +94,8 @@ for k, v in lab.items():
     res["nn_agree"][k] = []
 logp_all = np.zeros((len(sig), N))
 modes_at = {}
-gen = torch.Generator(device=dev).manual_seed(2)
+D2_all, trV_all = [], []
+gen =torch.Generator(device=dev).manual_seed(2)
 for li, s in enumerate(sig):
     M = torch.empty_like(X)
     V = torch.empty_like(X)
@@ -127,6 +128,8 @@ for li, s in enumerate(sig):
         a = np.array(v)
         res["nn_agree"][k].append(float((a[nn_] == a).mean()))
     modes_at[li] = M.cpu().numpy()
+    D2_all.append((dist.masked_fill(torch.isinf(dist), 0.0) ** 2).cpu().numpy().astype(np.float32))
+    trV_all.append(V.flatten(1).sum(1).cpu().numpy())
     print(f"sigma {s:7.3f}: mean log p(x|c) {res['logp'][-1]:8.4f} nats/dim (resid {res['resid'][-1]:.2e}); "
           f"NN-mode same label: sup {res['nn_agree']['superordinate'][-1]:.2f} basic {res['nn_agree']['basic'][-1]:.2f} "
           f"sub {res['nn_agree']['subordinate'][-1]:.2f}", flush=True)
@@ -136,7 +139,61 @@ res["entry_level_hist"] = np.bincount(logp_all.argmax(0), minlength=len(sig)).to
 print(f"chance (same label, random other photo): {res['chance']}")
 print(f"BASIC LEVEL (peak of mean log p): sigma* = {sig[peak]:.3f} (index {peak}); per-photo argmax histogram "
       f"{res['entry_level_hist']}", flush=True)
+
+
+# ---- taxonomy extraction by the merge path (2609.13047v2 Sec. 4.1) --------------------------------------------
+# Bottom-up: at the lowest level every photograph's mode is its own concept; at each level, two concepts merge when
+# any of their members' modes lie within the variance threshold d^2(m_i, m_j) < tr Sigma_i + tr Sigma_j (the two
+# modes are within the spread of one local Gaussian); merges persist to coarser levels, so parents contain children.
+def ari(a, b):
+    from math import comb
+    _, ai = np.unique(a, return_inverse=True)
+    _, bi = np.unique(b, return_inverse=True)
+    C = np.zeros((ai.max() + 1, bi.max() + 1), dtype=np.int64)
+    np.add.at(C, (ai, bi), 1)
+    sc = sum(comb(int(n), 2) for n in C.ravel())
+    sa = sum(comb(int(n), 2) for n in C.sum(1))
+    sb = sum(comb(int(n), 2) for n in C.sum(0))
+    tot = comb(len(a), 2)
+    exp = sa * sb / tot
+    mx = (sa + sb) / 2
+    return float((sc - exp) / (mx - exp)) if mx != exp else 0.0
+
+
+parent = np.arange(N)
+
+
+def find(i):
+    while parent[i] != i:
+        parent[i] = parent[parent[i]]
+        i = parent[i]
+    return i
+
+
+res["tree"] = {"n_concepts": [], "ari": {k: [] for k in lab}}
+groups_at = []
+for li in range(len(sig)):
+    thr = trV_all[li][:, None] + trV_all[li][None, :]
+    ii, jj = np.nonzero(np.triu(D2_all[li] < thr, 1))
+    for i, j in zip(ii, jj):
+        ri, rj = find(i), find(j)
+        if ri != rj:
+            parent[rj] = ri
+    g = np.array([find(i) for i in range(N)])
+    groups_at.append(g)
+    res["tree"]["n_concepts"].append(int(len(np.unique(g))))
+    for k, v in lab.items():
+        res["tree"]["ari"][k].append(ari(g, np.array(v)))
+    print(f"tree sigma {sig[li]:7.3f}: {res['tree']['n_concepts'][-1]:5d} concepts; ARI sup "
+          f"{res['tree']['ari']['superordinate'][-1]:.3f} basic {res['tree']['ari']['basic'][-1]:.3f} "
+          f"sub {res['tree']['ari']['subordinate'][-1]:.3f}", flush=True)
+res["tree"]["best_sigma"] = {k: sig[int(np.argmax(v))] for k, v in res["tree"]["ari"].items()}
+res["tree"]["level_at_peak"] = {k: res["tree"]["ari"][k][peak] for k in lab}
+print("TREE: sigma of best match per human level", res["tree"]["best_sigma"], "; ARI at the basic level sigma*:",
+      res["tree"]["level_at_peak"], flush=True)
 json.dump(res, open(out, "w"), indent=1)
+np.savez_compressed(out.replace(".json", "_tree.npz"), groups=np.stack(groups_at), D2=np.stack(D2_all),
+                    trV=np.stack(trV_all), logp=logp_all)
 np.savez_compressed(out.replace(".json", "_modes.npz"), modes_peak=modes_at[peak], labels_sub=np.array(lab["subordinate"]),
                     labels_basic=np.array(lab["basic"]), levels=np.array(sig),
                     modes_all=np.stack([modes_at[i][::args.per_class] for i in range(len(sig))]))

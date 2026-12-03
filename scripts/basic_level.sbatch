@@ -10,4 +10,4 @@
 #SBATCH -o /coc/flash10/ksingara3/diffusion-psych/slurm/basic_%j.out
 # Usage: sbatch scripts/diag.sbatch <script.py> [args]  (diagnostics only; never a reported run)
 cd /coc/flash10/ksingara3/diffusion-psych
-/coc/flash10/ksingara3/miniconda3/envs/dpsych/bin/python scripts/"$@" 2>&1 | grep -v Warning
+/coc/flash10/ksingara3/miniconda3/envs/dpsych/bin/python scripts/"$@" 2>&1 | grep --line-buffered -v Warning
