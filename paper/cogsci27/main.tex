@@ -1,0 +1,306 @@
+%%% CogSci 2027 submission draft (diffusion-psych). Template: cogsci.sty from the CogSci-26 Rational Account
+%%% source (arXiv 2603.29895). DRAFT FOR AUDIT: \pending{...} marks text that waits on a result or a decision;
+%%% every reference added for this draft is UNVERIFIED (see references.bib).
+
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage{cogsci}
+% \cogscifinalcopy % anonymous for review
+
+\usepackage{graphicx}
+\usepackage[natbibapa]{apacite}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\newcommand{\pending}[1]{\textcolor{red}{[PENDING: #1]}}
+\graphicspath{{figures/}}
+
+\title{Diffusion Models as Models of Human Category Learning\\ \pending{title to be decided}}
+
+\author{
+  {\large\bfseries Karthik Singaravadivelan$^1$, Zekun Wang$^1$, and Christopher J. MacLellan (cmaclell@gatech.edu)$^1$} \\
+  {\normalsize\normalfont $^1$School of Interactive Computing, Georgia Institute of Technology} \\
+  \pending{author list and order to be confirmed}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Classic categorization experiments used small artificial stimuli, which leaves open whether the theories they
+support scale to the photographs people actually see. We test whether a diffusion model, a generative model that
+learns images by removing noise, can serve as a model of human category learning at that scale. Recent work shows
+that the noise levels of a diffusion model form a concept hierarchy that corresponds to a Cobweb tree, with broad
+prototypes at high noise and individual instances at low noise. We use this correspondence to turn a diffusion model
+trained without labels into a category learner and re-create classic experiments with real photographs of
+physical objects that vary along exactly the dimensions of the original stimuli. The learner reproduces the item-level
+gradients of \citet{hayesroth1977role} and \citet{medin1978context}, the distortion effects of
+\citet{homa1976category}, and the correlated-feature preference of \citet{medin1982correlated}, with rank
+correlations of .82 to .91 with human ratings. It fails to reproduce the type ordering of
+\citet{shepard1961learning} and base-rate effects, which we trace to a single property of its similarity kernel.
+\pending{basic-level result on everyday photographs.} These results position diffusion models as candidate process
+models of categorization whose concepts come from perceptual experience.
+
+\textbf{Keywords:}
+categorization; concept formation; diffusion models; prototypes and exemplars; basic level
+\end{abstract}
+
+\section{Introduction}
+
+People learn categories from experience with real objects, yet most experiments that shaped theories of
+categorization used stimuli with a handful of discrete features: geometric forms on cards
+\citep{medin1978context}, descriptions of club members \citep{hayesroth1977role}, or dot patterns
+\citep{posner1968genesis}. Computational accounts inherited this format. Exemplar models compare feature vectors
+\citep{medin1978context,nosofsky1986attention}, rational models cluster them \citep{anderson1991human}, and Cobweb
+builds a concept hierarchy over them \citep{fisher1987knowledge,maclellan2026rational}. Each account explains the
+classic effects, but each needs the experimenter to hand it the features. A model of human categorization should
+also explain where those features come from, because people perceive photographs.
+
+Diffusion models offer a route from perception to categories. A diffusion model learns an image distribution by
+learning to remove Gaussian noise at every noise level \citep{ho2020denoising,song2021score}. The noisy marginals it
+learns are progressively smoothed versions of the data, and their modes form a hierarchy: at low noise the modes are
+individual images, and at high noise they merge into broad prototypes \citep{wang2026testtime,sclocchi2025phase}.
+\citet{wang2026concept} show that this hierarchy corresponds to a Cobweb tree in four formal respects and that a
+basic level emerges at an intermediate noise level. A diffusion model trained on everyday images is therefore a
+concept hierarchy built from perception, which is exactly the object a categorization theory needs.
+
+We ask whether this hierarchy, once labels are attached to it, behaves like a human category learner. To answer, we
+need stimuli that keep the logical structure of the classic designs while being real photographs. We re-create the
+designs with MPI3D-real \citep{gondal2019transfer}, a set of one million photographs of physical objects whose color,
+shape, size, and position are controlled, the same physical dimensions the original experiments varied. A diffusion
+model learns this world without labels, and a lab phase then teaches it the categories of each experiment trial by
+trial, with the same items, orders, and feedback the human participants received.
+
+\textbf{Contributions.} We introduce a regime that instantiates classic categorization designs in physically defined
+photographs, with matched training procedures. We show that a diffusion model, read through its correspondence with
+Cobweb, reproduces the item-level results of several classic experiments, and we identify the property of the model
+that prevents it from reproducing the others. \pending{We show that the basic level of a diffusion model trained on
+everyday photographs coincides with the basic level of human taxonomies \citep{rosch1976basic}.}
+
+\section{Diffusion Models as Category Learners}
+
+\paragraph{Development.} A developed model stands in for a lifetime of perception. We train a pixel-space denoiser
+$D(x;\sigma)$ \citep{karras2022elucidating} on 80\% of MPI3D-real without labels, so it has seen every combination of
+object factors before any experiment begins, as adults have seen colored shapes before entering the lab. The
+remaining 20\% supply every photograph shown during the experiments. \pending{model size and training steps: 22.3M
+parameters, 60k steps.}
+
+\paragraph{A concept hierarchy in the noise levels.} Adding noise of scale $\sigma$ to a photograph $x$ and denoising
+it gives the posterior mean $m_\sigma(x)=D(x+\sigma\varepsilon;\sigma)$, a prototype of $x$ at abstraction level
+$\sigma$ \citep{wang2026concept}. Small $\sigma$ returns a near copy of the photograph, and large $\sigma$ returns a
+prototype shared by many photographs. We read the model at twelve levels between $\sigma=0.05$ and $\sigma=10$.
+
+\paragraph{Perception.} A participant sees a stimulus briefly and encodes it imperfectly. We model one exposure as a
+glimpse, the photograph observed at perceptual noise $\sigma_p$ with fresh noise, and repeated exposures of the same
+stimulus average their glimpses, which lowers the noise to $\sigma_p/\sqrt{n}$. Only levels coarser than the glimpse
+noise are available. We choose $\sigma_p$ once, on a calibration task that is never reported: the coarsest value at
+which one glimpse of each of two stimuli differing in one object factor supports 90\% discrimination. This gives
+$\sigma_p=0.9$. \pending{if R13 is adopted, $\sigma_p=0.556$.}
+
+\paragraph{Learning and choice.} Lab learning attaches labels to the model's own prototypes and never changes the
+network. Each studied stimulus leaves a trace, its prototypes at every level with label counts. A test photograph
+is categorized as Cobweb categorizes an instance \citep{maclellan2026rational}: each level is weighted by its
+pointwise mutual information with the studied set, measured against the model's everyday experience, and each level
+predicts the label counts of the traces closest to the test prototype, smoothed with a fixed Laplace prior. The
+response is sampled from the resulting posterior, because people probability-match \citep{gluck1988evaluating}.
+Recognition is the same weighted mutual information. All settings are fixed once for every experiment.
+\pending{kernel bandwidth: the learner choice (current nearest-trace R10 vs. glimpse-spread R13) changes this
+paragraph.}
+
+\paragraph{Faithful stimuli.} Each experiment assigns its abstract dimensions to object factors (color, shape, size,
+horizontal and vertical position) with a counterbalanced assignment per simulated participant; every other factor
+stays fixed for that participant, so items differ only in the abstract dimensions, as in the originals. We simulate
+as many participants as each original study tested. Comparison learners (an exemplar model,
+a prototype model, and Cobweb on downsampled pixels) receive the same photographs and procedures, with their one free
+parameter chosen by the same calibration rule (Appendix).
+
+\section{Central Tendencies of Categories}
+
+As a first test we simulate \citet{hayesroth1977role}, whose experiment shows that classification accuracy rises as
+an item approaches its category prototype, even for prototypes never seen during training.
+
+\subsubsection{Human Study Design}
+Participants classified 132 descriptions of fictional club members into Club 1, Club 2, or Neither, with feedback.
+Three relevant features took one of four values; a name and a hobby varied as distractors. Training items differed
+from their prototype by one or two features and appeared once or ten times; ``Either'' items were equally close to
+both prototypes. At test, participants rated 28 items, including the never-seen prototypes, for category confidence
+and for recognition. Prototypes received the highest classification ratings, and frequency raised recognition of
+one-transform items but left their classification unchanged.
+
+\subsubsection{Simulation Methodology}
+We map the three relevant features to three object factors and the hobby to the scene background, which we redraw
+on every presentation, as the original redrew the distractors. We simulate the 54 participants of the condition
+without prototype descriptions, with the original training list, frequencies, and feedback.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\linewidth]{hr77_paper.pdf}
+  \caption{Hayes-Roth and Hayes-Roth (1977) simulated with photographs. (a) Probability of choosing Club 1 and
+  (b) recognition familiarity of the test items, aggregated by item type (C1/C2 = Club 1/2; F = training frequency)
+  and ordered by mean human rating. Error bars are 95\% confidence intervals over 54 simulated participants; the
+  legend gives the Spearman correlation between model and human type means.}
+  \label{fig:hr77}
+\end{figure*}
+
+\subsubsection{Results and Discussion}
+Figure~\ref{fig:hr77} shows that the model orders the item types as people do, with Spearman correlations of .88 for
+classification and .82 for recognition. Frequency raises recognition of one-transform items and leaves their
+classification nearly unchanged, as in the human data. The model classifies the unseen Club 1 prototype as well as
+the best studied items, while people classified it best. \pending{R13 rerun may change the prototype result.}
+
+\section{Exemplar Effects}
+
+\citet{medin1978context} designed categories in which an exemplar model and a prototype model predict different
+orderings of the items, and people followed the exemplar model.
+
+\subsubsection{Human Study Design}
+Participants learned two categories of geometric forms that varied in four binary dimensions (form, size, color, and
+position), with six training items in Experiment 1 and nine in Experiment 2, until a
+learning criterion; they then classified old and new items with confidence ratings. In Experiment 2 the categories
+are linearly separable for a prototype account but favor items that are close to many exemplars.
+
+\subsubsection{Simulation Methodology}
+Form, size, and color map to the shape, size, and color of the photographed object, and position to its horizontal
+position. We simulate 32 participants per experiment with the original runs and learning criteria, then test every
+item without feedback.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{ms78_exp2_paper.pdf}
+  \caption{Medin and Schaffer (1978) Experiment 2. Probability of Category A per item for the diffusion learner (left)
+  and the published context model (right), items ordered by human Category A confidence. Circles are training items,
+  triangles novel items; white = Category A, black = Category B. Error bars are 95\% confidence intervals over 32
+  simulated participants. \pending{Experiment 1 panel with Anderson's RMC in the same format: one figure* or the appendix.}}
+  \label{fig:ms78}
+\end{figure}
+
+\subsubsection{Results and Discussion}
+The model's item probabilities correlate with human confidence at $\rho=.91$ in both experiments
+(Figure~\ref{fig:ms78}), close to the rational model of categorization in Experiment 1 ($\rho=.90$) and slightly below
+the context model in Experiment 2 ($\rho=.96$), which \citet{medin1978context} fit to these data. Training items close
+to several same-category exemplars receive the highest probabilities, the signature of exemplar-based
+classification.
+
+\section{The Prototype-to-Exemplar Transition}
+
+\citet{smith1998prototypes} found that early in learning people classify by similarity to prototypes, missing the
+exception items, and later learn the exceptions.
+
+\subsubsection{Human Study Design}
+Sixteen participants learned two categories of six-letter nonsense words over 40 blocks of 14 items with feedback.
+Each category contained one exception that resembled the other category's prototype. Exception items were
+classified below chance in early segments and correctly by the end.
+
+\subsubsection{Simulation Methodology}
+Six binary dimensions map to object factors and camera elevation, and we read each item's probability of Category
+A from the trial responses in ten segments of four blocks, as the original analysis did.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{sm98_paper.pdf}
+  \caption{Smith and Minda (1998) Experiment 2 simulated with photographs: probability of Category A for each
+  stimulus across ten segments of four blocks (white = Category A, black = Category B, triangles = exceptions), 16
+  simulated participants. \pending{human panel reproduced from Griffiths et al. (2007), with permission/citation.}}
+  \label{fig:sm98}
+\end{figure}
+
+\subsubsection{Results and Discussion}
+Exceptions improve across segments (from .75 to .86 correct), but they are classified correctly from the first
+segment, while people misclassified them early (Figure~\ref{fig:sm98}). The model therefore shows exemplar learning
+without the early prototype phase. \pending{R13 may change this.}
+
+\section{Category Structure}
+
+\citet{shepard1961learning} taught six category structures over the same eight stimuli and found a robust ordering of
+difficulty, I $<$ II $<$ III, IV, V $<$ VI, which has become a benchmark for models of selective attention
+\citep{nosofsky1994comparing}.
+
+\subsubsection{Human Study Design}
+Stimuli varied in three binary dimensions; each structure assigned four stimuli to each category. We compare with the
+learning curves of \citet{smith2004category}.
+
+\subsubsection{Simulation Methodology}
+The three dimensions map to three object factors per participant, counterbalanced, and we simulate 32 participants
+per structure over 24 blocks of 16 trials with feedback.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{shj_paper.pdf}
+  \caption{Learning curves for the six Shepard, Hovland, and Jenkins (1961) structures: human data from Smith et al.
+  (2004) (left) and the diffusion learner (right), proportion correct by pairs of blocks.}
+  \label{fig:shj}
+\end{figure}
+
+\subsubsection{Results and Discussion}
+The model learns all six structures at nearly the same rate (Figure~\ref{fig:shj}). People find Type I far easier
+and Type VI far harder. An analysis of the learner explains the failure. The model's prototypes carry some
+dimensional structure: stimuli that differ in three dimensions lie 1.4 to 1.9 times as far apart as stimuli that
+differ in one. The similarity kernel discards it, because a stimulus one dimension away from a stored trace is
+down-weighted by $10^2$ to $10^5$ nats at every usable level. Each test item is therefore classified by its nearest
+trace alone, the structure of the category does not matter, and the learner behaves as a nearest-exemplar model.
+The same property explains the base-rate failures (Table~\ref{tab:other}). \pending{R13 (bandwidth = perceptual
+noise spread) is designed to fix this; rerun pending decision.}
+
+\section{Further Effects}
+
+Table~\ref{tab:other} summarizes four further experiments, each re-created with the same procedure.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Further effects (canonical photographs, simulated N = original N). P = prototype; L, M, H = low,
+  medium, high distortion. \pending{HC84 numbers from the final analysis.}}
+  \label{tab:other}
+  \begin{tabular}{@{}p{0.34\linewidth}p{0.4\linewidth}p{0.14\linewidth}@{}}
+    \toprule
+    Effect (study) & Model & Human pattern \\
+    \midrule
+    Distortion gradient \citep{homa1976category} & P .85, L .74, M .50, H .36 & reproduced \\
+    Category size \citep{homa1976category} & size 3: .46, size 9: .61 & reproduced \\
+    Correlated features \citep{medin1982correlated} & prefers correlated case .72 vs .48 & reproduced \\
+    Base-rate neglect \citep{gluck1988evaluating} & normative pattern & not reproduced \\
+    Inverse base rate \citep{medin1988problem} & $P(R)=.47$ & not reproduced \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{A Basic Level in Everyday Photographs}
+
+\pending{Section waits on the taxonomy results (scripts/basic\_level.py). Planned content, following
+\citet{wang2026concept}: a diffusion model trained without labels on ImageNet photographs \citep{nichol2021improved};
+held-out photographs of a Rosch-style taxonomy (animal: dog, cat; vehicle: car, boat; two subordinates each, plus
+filler classes); mode paths by score ascent at each noise level; the distinctiveness curve and its peak; the concepts
+at the peak compared with the superordinate, basic, and subordinate partitions; one hierarchy figure here, the rest
+in the appendix.}
+
+\section{General Discussion}
+
+A diffusion model trained without labels on photographs of physical objects, and read through its correspondence
+with Cobweb, reproduces the item-level results of several classic categorization experiments with the original
+designs and procedures. Its concepts come from perception: the model was never given the features the
+experimenters defined, yet the gradients of typicality, frequency, and distortion that people show emerge from the
+prototypes it learned on its own. This makes diffusion models candidate process models of categorization at the
+scale of real images, a scale that feature-based models cannot reach without hand-coded features.
+
+The failures are as informative. The learner reproduces effects that depend on similarity to individual items and
+misses effects that depend on the structure of a category, the Shepard ordering and the base-rate effects. Our
+analysis locates the cause in the bandwidth of the similarity kernel; the developed representation
+does carry dimensional structure. \pending{Discussion of R13 outcome.} Human participants in these experiments also
+bring selective attention to dimensions \citep{nosofsky1986attention}, which neither the kernel nor the developed
+model provides.
+
+\paragraph{Limitations.} Several originals used verbal stimuli (club members, nonsense words, symptoms); our
+photographs keep their logical structure and replace their content. The developed model's world is narrow, so the
+salience of dimensions reflects pixel statistics of one dataset. With varied, naturalistic photographs (fresh scene
+and pose on every trial) the learner stays near chance, so it generalizes only within a fixed viewing context.
+\pending{varied-condition numbers, appendix.} We compare with published human data and collected none.
+
+\section{Conclusion}
+\pending{One paragraph after the R13 and taxonomy results.}
+
+\bibliographystyle{apacite}
+\bibliography{references}
+
+\end{document}
