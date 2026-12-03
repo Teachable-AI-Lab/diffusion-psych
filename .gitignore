@@ -11,3 +11,5 @@ docs/RESULTS_draft.md
 results/summary_draft.json
 results/**/*draft*/
 results/**/*debugsnap*/
+results/calib_sigma_p_debugsnap*.json
+results/taxo_feasibility_smoke.json
