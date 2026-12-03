@@ -199,3 +199,11 @@ ascent also leaves the data range at high noise (mean squared photo-to-mode dist
 concept variance = isotropic Tweedie posterior variance of the observation, v_c = sigma^2 tr(dD/dx)(x_sigma) / d;
 modes clamped to [-1, 1] (modes of the smoothed data density lie in the data's convex hull; the decomposition repo
 clamps likewise).
+
+## S1 sanity check (2026-12-03): does our basic_level.py reproduce 2609.13047 in the paper's own setting?
+Reason: on ImageNet (pretrained and own model) the extracted concepts never align with human levels (tree ARI ~0;
+nearest-mode label agreement highest at the lowest noise and falling). Before blaming pixel-space natural images,
+rule out our pipeline. Same EDM U-Net recipe (ch 96, unconditional, 20k steps) on MNIST and Fashion-MNIST train
+(28 -> 64 bilinear, 3 channels); scripts/basic_level.py unchanged on 50 test images per class. Expected if the
+pipeline is right: distinctiveness peak at an intermediate level (paper: DDPM t ~ 150, sigma ~ 0.5) where the
+extracted concepts align with the 10 classes (high ARI / nearest-mode agreement).

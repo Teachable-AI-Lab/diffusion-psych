@@ -32,7 +32,7 @@ from dpsych import data  # noqa: E402
 
 TAXO = "/coc/flash10/ksingara3/data/imagenet_taxo64"
 p = argparse.ArgumentParser()
-p.add_argument("--model", default="idiff", choices=["idiff", "taxo_dev"])
+p.add_argument("--model", default="idiff", choices=["idiff", "taxo_dev", "mnist_dev", "fmnist_dev"])
 p.add_argument("--classes", default="all", choices=["all", "core", "filler"])
 p.add_argument("--per_class", type=int, default=20)
 p.add_argument("--n_levels", type=int, default=16)
@@ -44,6 +44,7 @@ p.add_argument("--probes", type=int, default=8)
 p.add_argument("--batch", type=int, default=128)
 p.add_argument("--out", default="")
 args = p.parse_args()
+dataset = {"mnist_dev": "mnist", "fmnist_dev": "fmnist"}.get(args.model, "taxo")
 out = args.out or f"/coc/flash10/ksingara3/diffusion-psych/results/basic_level_{args.model}_{args.classes}.json"
 
 dev = torch.device("cuda")
@@ -54,7 +55,7 @@ if args.model == "idiff":
     model = load_idiff(dev)
 else:
     from dpsych.learner import build, load_developed
-    model = build(load_developed("/coc/flash10/ksingara3/diffusion-psych/runs/taxo_dev/ckpt.pt", dev), dev)
+    model = build(load_developed(f"/coc/flash10/ksingara3/diffusion-psych/runs/{args.model}/ckpt.pt", dev), dev)
     model = model.eval().requires_grad_(False)
 
 
@@ -62,23 +63,34 @@ def D(x, s):
     return model(x, torch.full((x.shape[0],), s, device=dev), torch.zeros(x.shape[0], dtype=torch.long, device=dev)).float()
 
 
-imgs = np.load(os.path.join(TAXO, "images.npy"), mmap_mode="r")
-meta = np.load(os.path.join(TAXO, "meta.npz"))
-classes = json.load(open(os.path.join(TAXO, "classes.json")))
-classes = classes["classes"] if isinstance(classes, dict) and "classes" in classes else classes
-use = [c for c in classes if args.classes == "all" or c["role"] == args.classes]
 rng = np.random.default_rng(0)
 idx, lab = [], {"superordinate": [], "basic": [], "subordinate": []}
-for c in use:
-    pool = np.flatnonzero((meta["class_idx"] == c["index"]) & (meta["split"] == 1))
-    pick = np.sort(rng.choice(pool, min(args.per_class, len(pool)), replace=False))
-    idx += pick.tolist()
-    for _ in pick:
-        lab["superordinate"].append(c["superordinate"]); lab["basic"].append(c["basic"]); lab["subordinate"].append(c["name"])
+if dataset == "taxo":
+    imgs = np.load(os.path.join(TAXO, "images.npy"), mmap_mode="r")
+    meta = np.load(os.path.join(TAXO, "meta.npz"))
+    classes = json.load(open(os.path.join(TAXO, "classes.json")))
+    classes = classes["classes"] if isinstance(classes, dict) and "classes" in classes else classes
+    use = [c for c in classes if args.classes == "all" or c["role"] == args.classes]
+    for c in use:
+        pool = np.flatnonzero((meta["class_idx"] == c["index"]) & (meta["split"] == 1))
+        pick = np.sort(rng.choice(pool, min(args.per_class, len(pool)), replace=False))
+        idx += pick.tolist()
+        for _ in pick:
+            lab["superordinate"].append(c["superordinate"]); lab["basic"].append(c["basic"]); lab["subordinate"].append(c["name"])
+else:  # MNIST / Fashion-MNIST test split (the paper's setting): one label level, copied into all three slots
+    from dpsych import mnistlike
+    imgs, y = mnistlike.load(dataset, "test")
+    use = mnistlike.CLASSES[dataset]
+    for ci, name in enumerate(use):
+        pick = np.sort(rng.choice(np.flatnonzero(y == ci), args.per_class, replace=False))
+        idx += pick.tolist()
+        for _ in pick:
+            for k in lab:
+                lab[k].append(name)
 idx = np.array(idx)
 X = data.to_tensor_batch(np.asarray(imgs[idx])).to(dev)
 N, d = X.shape[0], X[0].numel()
-print(f"model {args.model}; {len(use)} classes, {N} val photographs", flush=True)
+print(f"model {args.model}; {len(use)} classes, {N} held-out images", flush=True)
 
 # sanity: denoising MSE per pixel (should be << sigma^2 at small sigma, ~data variance at large sigma)
 with torch.no_grad():

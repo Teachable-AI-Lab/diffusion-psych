@@ -29,7 +29,8 @@ p.add_argument("--ch", type=int, default=128)
 p.add_argument("--ckpt_every", type=int, default=2000)
 p.add_argument("--max_minutes", type=float, default=225.0, help="exit cleanly before the job time limit")
 p.add_argument("--smoke", action="store_true", help="tiny run on a slice, for testing")
-p.add_argument("--dataset", default="mpi3d", choices=["mpi3d", "taxo64"], help="taxo64 = ImageNet taxonomy subset (train split)")
+p.add_argument("--dataset", default="mpi3d", choices=["mpi3d", "taxo64", "mnist", "fmnist"],
+               help="taxo64 = ImageNet taxonomy subset (train split); mnist/fmnist = sanity check of 2609.13047")
 p.add_argument("--flip", action="store_true", help="random horizontal flips (natural images only; never for MPI3D)")
 args = p.parse_args()
 
@@ -48,6 +49,10 @@ t0 = time.time()
 if args.dataset == "mpi3d":
     imgs = data.images(mmap=True)
     dev_idx = np.flatnonzero(~data.holdout_mask())
+elif args.dataset in ("mnist", "fmnist"):  # basic-level sanity check: train split only, test split held out
+    from dpsych import mnistlike
+    imgs, _ = mnistlike.load(args.dataset, "train")
+    dev_idx = np.arange(len(imgs))
 else:  # ImageNet taxonomy subset: development = train split only; val split is the held-out pool
     TAXO = "/coc/flash10/ksingara3/data/imagenet_taxo64"
     imgs = np.load(os.path.join(TAXO, "images.npy"), mmap_mode="r")
