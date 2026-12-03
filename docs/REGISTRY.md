@@ -178,3 +178,6 @@ development photos (R10). No glimpse noise (concepts are basins; the transition 
 No new free parameter. Validation before reported runs: rule1d canonical, 4 participants x 5 object factors; gate = mean
 training accuracy above .6 on the median factor (chance .5); if it fails, stop and report. Reported runs (tag r15,
 canonical): sm98, shj_type1-6, ms78_exp1, ms78_exp2, hr77, with R10 (tag main) as the ablation.
+R15 validation (2026-12-03): rule1d canonical training accuracy .86-.99 for all 20 participants (5 factors x 4); gate
+(> .6 median factor) PASSES. Reported runs (tag r15, canonical): the registered designs first, then every remaining
+design (cheap: ~7 s per participant thanks to the mode cache), all reported.
