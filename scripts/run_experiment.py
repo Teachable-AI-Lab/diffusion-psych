@@ -40,7 +40,8 @@ p.add_argument("--train_n_sigma", type=int, default=12, help="cheaper estimate f
 p.add_argument("--n_levels", type=int, default=12)
 p.add_argument("--smin", type=float, default=0.05)
 p.add_argument("--smax", type=float, default=10.0)
-p.add_argument("--n_draws", type=int, default=2)
+p.add_argument("--n_draws", type=int, default=1)
+p.add_argument("--sigma_p", type=float, default=0.2, help="perceptual (glimpse) noise; registry R8")
 p.add_argument("--band", default="", help="lo:hi noise band for band-limited readout")
 p.add_argument("--res", type=int, default=16)
 p.add_argument("--spec", type=float, default=20.0)
@@ -102,7 +103,8 @@ elif args.learner == "modes":
     print("levels", [round(s, 3) for s in sig.tolist()], "\nposterior var", [f"{v:.2e}" for v in var.tolist()],
           flush=True)
     band = tuple(float(b) for b in args.band.split(":")) if args.band else None
-    make = lambda s: modes.ModeLearner(model, labels, sig, var, n_draws=args.n_draws, band=band)  # noqa: E731
+    make = lambda s: modes.ModeLearner(model, labels, sig, var, sigma_p=args.sigma_p, n_draws=args.n_draws,  # noqa: E731
+                                       band=band, seed=s)
 else:
     from dpsych.baselines import BASELINES
 

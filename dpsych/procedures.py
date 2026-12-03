@@ -40,15 +40,20 @@ def run_subject(design: designs.Design, learner, s: int, imgs, condition: str = 
            "values": [[list(v) if isinstance(v, tuple) else v for v in vals] for vals in real.values],
            "trials": [], "tests": {}}
     canon = {}
+    canon_draw = data.ItemSampler(pool="all", seed=6000 + s)
     if condition == "canonical":
         # Faithful lab stimuli: every factor that is not an abstract dimension is fixed once per participant, so
         # items differ ONLY in the abstract dimensions (as in the originals). Position bands are represented by
-        # their middle value. Each item is then exactly one photograph (drawn from the full set: the unique photo
-        # of a full factor setting may fall in the development split; development never saw labels).
+        # their middle value, so each item is exactly one photograph (drawn from the full set: the unique photo of a
+        # full factor setting may fall in the development split; development never saw labels). Exception: a design's
+        # distractor factors (extra["canon_free"], e.g. HR77 hobby = background) and, if extra["canon_free_within_band"],
+        # the exact position within an abstract band (HR77 name) are redrawn on every presentation, as in the original.
         nrng = np.random.default_rng(5000 + s)
+        free = set(design.extra.get("canon_free", []))
+        within_band = design.extra.get("canon_free_within_band", False)
         fixed = {}
         for f in data.FACTORS:
-            if f in real.dim_factor:
+            if f in real.dim_factor or f in free:
                 continue
             if f in ("horizontal", "vertical"):
                 fixed[f] = int(nrng.integers(10, 30))
@@ -63,19 +68,22 @@ def run_subject(design: designs.Design, learner, s: int, imgs, condition: str = 
         rec["canonical_fixed"] = fixed
         for it in design.train + design.test:
             spec = dict(real.spec(it.code), **fixed)
-            spec = {k: (v[len(v) // 2] if isinstance(v, tuple) else v) for k, v in spec.items()}
-            idx = data.factor_index(**spec)
-            assert len(idx) == 1, (spec, len(idx))
-            canon[it.name] = int(idx[0])
+            if not within_band:
+                spec = {k: (v[len(v) // 2] if isinstance(v, tuple) else v) for k, v in spec.items()}
+            if not free and not within_band:
+                assert len(data.factor_index(**spec)) == 1, spec
+            canon[it.name] = spec
     elif condition != "varied":
         raise ValueError(condition)
 
     def choose(post):
-        m = post.max()
-        return int(rng.choice(np.flatnonzero(post >= m - 1e-12)))
+        """Luce choice: sample the response from the posterior (no temperature; humans probability-match)."""
+        p = np.clip(np.asarray(post, dtype=float), 0, None)
+        p = p / p.sum() if p.sum() > 0 else np.full(len(p), 1.0 / len(p))
+        return int(rng.choice(len(p), p=p))
 
     def study_photo(it):
-        idx = np.array([canon[it.name]]) if condition == "canonical" else study_pool.draw(real.spec(it.code), 1)
+        idx = canon_draw.draw(canon[it.name], 1) if condition == "canonical" else study_pool.draw(real.spec(it.code), 1)
         return np.asarray(imgs[idx]), idx
 
     def trial(it, label_given, block):
@@ -92,7 +100,7 @@ def run_subject(design: designs.Design, learner, s: int, imgs, condition: str = 
         rows = []
         for it in items:
             if condition == "canonical":  # the one lab stimulus per item (old and new items alike)
-                sets = {"same": np.array([canon[it.name]])}
+                sets = {"same": canon_draw.draw(canon[it.name], 1)}
             else:
                 sets = {"fresh": np.sort(test_pool.draw(real.spec(it.code), n_test_photos))}
             row = {"item": it.name, "kind": it.kind, "label": it.label, "freq": it.freq}

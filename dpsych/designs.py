@@ -178,7 +178,7 @@ def hayes_roth() -> Design:
     train = [it for it in items if it.freq > 0]
     test = [it for it in items if it.label in ("1", "2", "Either") or it.name == "444"]
     return Design("hr77", 3, 4, train, test, ("1", "2", "Neither"), HR_FACTORS, 54,
-                  {"hobby_factor": "background"})
+                  {"hobby_factor": "background", "canon_free": ["background"], "canon_free_within_band": True})
 
 
 # ---------------------------------------------------------------- Smith & Minda (1998) Exp 2, NLS
@@ -285,13 +285,24 @@ def gluck_bower() -> Design:
     # present alone (lines 138-143). A photograph always shows a value on every dim, so "absent" = value 0.
     codes = [tuple(int(ch) for ch in f"{i:04b}") for i in range(1, 16)]
     train = [Item("".join(map(str, c)), c, "", 0, "candidate") for c in codes]
-    test = [Item(f"S{i + 1}", tuple(int(j == i) for j in range(4)), "", 0, f"S{i + 1}") for i in range(4)]
+    # Humans judged "a patient with symptom S_i" with the other symptoms UNKNOWN. A photograph cannot show "unknown",
+    # so the test presents all 15 studied patterns and the analysis marginalises: model P(Rare | S_i) =
+    # sum over patterns with S_i present of P(pattern | S_i) * p_model(Rare | pattern) (procedure review, item 2).
+    test = [Item("".join(map(str, c)), c, "", 0, "pattern") for c in codes]
+
+    def p_pat(c, sym):  # P(pattern | disease), null pattern resampled (renormalised over the 15 non-null patterns)
+        p = np.prod([s if b else 1 - s for b, s in zip(c, sym)])
+        z = 1 - np.prod([1 - s for s in sym])
+        return float(p / z)
+
+    pat = {"".join(map(str, c)): {"rare": p_pat(c, GB_SYM_RARE), "common": p_pat(c, GB_SYM_COMMON)} for c in codes}
     post = []
-    for i in range(4):  # analytic P(Rare | S_i present), lines 85-106
+    for i in range(4):  # analytic P(Rare | S_i present), lines 85-106 (the human judgement's normative target)
         r, c = GB_SYM_RARE[i] * GB_P_RARE, GB_SYM_COMMON[i] * (1 - GB_P_RARE)
         post.append(r / (r + c))
     return Design("gb88", 4, 2, train, test, ("Rare", "Common"), OBJ5, 20,
-                  {"n_trials": 250, "true_p_rare": post, "trials_per_block": 25})
+                  {"n_trials": 250, "true_p_rare": post, "trials_per_block": 25, "pattern_prob": pat,
+                   "p_rare": GB_P_RARE})
 
 
 # ---------------------------------------------------------------- calibration / salience pilot (not reported as

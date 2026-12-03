@@ -46,3 +46,24 @@ canonical = faithful replication: all non-abstract factors fixed per participant
 differ only in the abstract dimensions (primary condition for comparisons with human data).
 varied = naturalistic regime: fresh photographs with free nuisance on every trial (secondary; debug pilot on rule1d
 shows object factors near chance, background ~.6: pixel-space prototypes are organised by scene-level nuisance).
+
+## R8 (2026-12-02): imperfect perception (glimpse encoding), from the procedure-fidelity review
+Measured weakness (docs/PROCEDURE_MAPPING.md sec. 0): with deterministic prototypes, a re-presented canonical photo
+matches its own trace exactly, so the mode learner is a lookup table (SHJ types tie, no SM98 transition, all old
+MS78 items at p = 1). Principle: perception is noisy; one exposure = the photo observed at perceptual noise sigma_p
+with fresh noise (the diffusion forward process); repeated exposures of the same stimulus average to
+sigma_p / sqrt(n); only levels above the probe's own noise are usable (dpsych/modes.py).
+sigma_p is chosen ONCE by scripts/calib_sigma_p.py on rule1d (never a reported design): the coarsest candidate
+(grid levels 0.05-1.456) at which one glimpse of each of two canonical stimuli differing in one object factor
+supports >= 90% discrimination of fresh glimpses on the median object factor (4 participants, 16 test glimpses).
+Rationale: the originals' stimulus values were chosen to be clearly discriminable. If none passes: stop and report.
+
+## R2 amendment (2026-12-02): choices are sampled from the posterior (Luce rule, no temperature), replacing argmax.
+Humans probability-match (Gluck & Bower); proportions over participants estimate the same quantity.
+
+## R9 (2026-12-02): other procedure fixes (no new parameters)
+gb88: the test presents all 15 patterns and the analysis marginalises over patterns containing S_i (humans judged a
+symptom with the others unknown). hr77 canonical: hobby (background) and name (exact position within the quarter
+band) are redrawn on every presentation, as in the original; everything else is fixed per participant.
+Deferred (each adds a free parameter): forgetting / trace decay for delays (MS78 distractor), HR77
+prototype-description condition, HR77 Either-feedback consistency.
