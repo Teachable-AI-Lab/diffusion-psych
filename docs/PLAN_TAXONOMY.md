@@ -238,3 +238,13 @@ T4b (same day, user approved installing timm + einops into the dpsych env): pret
 code + weights outside the repo, dpsych/rcg_adapter.py follows RCG's get_input exactly). Same 52 classes x 20 val photos
 at 256 px; dccg discovery unchanged; scale-space merge rule; modes clamped to the data range. Purpose: does a semantic
 representation space give the human basic level where pixels (improved-diffusion) and SD-VAE latents (EDM2) do not?
+
+### T4b outcome (2026-12-03): a human-aligned taxonomy in a pretrained representation diffusion model
+results/zw_basic_rcg.json (RCG RDM, unconditional, MoCo v3 ViT-B reps; 52 classes x 20 val photos; dccg ascent; scale-
+space merge). Nearest-mode same basic label .89-.92 through t 400 (chance .086; pixels .15, SD-VAE latents .19). Tree
+ARI with subordinate rises .03 (t 10) -> .62 (t 400), basic .006 -> .40 (t 500), superordinate <= .054: the best-matching
+human level moves sub -> basic as noise rises. At t 500 the 95 concepts are basic-level categories (cars 92% car, boats
+100%, cats 98%, trucks 100%, aircraft 100%, buses, steam trains; figures/taxonomy_rcg_t500.png). Everything merges at
+t 500-600 (95 -> 39 -> 1) without an animal/vehicle stage; fine grid running (zw_basic_rcg_fine). Distinctiveness: LL0
+has an interior local maximum at t ~100 but its global maximum is at t 10; MI is monotone (open, see the Fig. 2 script
+request). Comparison table: pixels (improved-diffusion) and SD-VAE latents (EDM2-S) show no category structure.
