@@ -160,3 +160,17 @@ Mervis-Crisafi checkpoints.
 
 Go criteria (register first): sup >= .90, basic >= .75, sub above .5 and below basic; peak sigma ordered
 sup >= basic >= sub. On failure: train longer or move to 128px; failing that, option C.
+
+## T2 plan (2026-12-03, proposed; awaiting user approval of the outside model)
+User: the taxonomy track is essential. Measured weakness: our own taxonomy model (22M params, 30k steps, 67k photos)
+gives near-chance basic/subordinate readouts with every learner tried (T1: R10 .58/.35/.22; R12 .66/.52/.37;
+pixel+spread .65/.42/.27); its representation does not carry category structure across natural variation.
+Principle: development = a lifetime of everyday visual experience, so the developed model is a strong
+UNCONDITIONAL diffusion model trained on ImageNet-1k train images without labels: OpenAI improved-diffusion
+imagenet64_uncond_100M_1500K (Nichol & Dhariwal 2021; cosine schedule, 4000 steps, learned sigma; MIT license).
+No labels enter development; test photographs are ImageNet val (never trained on).
+Protocol: (1) wrap the model in the EDM interface (D(x; sigma), bottleneck hook) and check denoising MSE against
+ours; (2) EXPLORATION on a matched filler hierarchy disjoint from the T1 classes: animal{bird: bald eagle,
+flamingo; fish: goldfish, great white shark}, vehicle{truck: fire engine, tow truck; bus: school bus, trolleybus},
+comparing readouts (pixel + glimpse spread; bottleneck + glimpse spread); (3) register the chosen readout;
+(4) ONE confirmation run of T1 on the 8 core classes with the registered go criteria.
