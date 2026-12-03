@@ -118,7 +118,11 @@ def ari(a, b):
     return float((sc - e) / (mx - e)) if mx != e else 0.0
 
 
-def agglomerate(groups, modes_flat, vsum):
+def agglomerate(groups, modes_flat, vsum, kernel_var=None):
+    """Merge groups (persisting from finer levels) by centroid distance. Default (2026-12-03, registered in PLAN_TAXONOMY
+    T4): scale-space rule, two concepts are one mode of the smoothed density when their centroids are within twice the
+    kernel width, ||c_a - c_b|| <= 2 sqrt(1 - ab) (a two-component Gaussian mixture is unimodal along the line joining
+    its means iff their separation <= 2 sd). kernel_var=None: the earlier Laplace-variance threshold (V_a + V_b) / 2."""
     """Merge groups (persisting from finer levels) by centroid distance vs. mean variance threshold."""
     ids = sorted(set(groups.tolist()))
     mem = {g: np.flatnonzero(groups == g) for g in ids}
@@ -128,7 +132,7 @@ def agglomerate(groups, modes_flat, vsum):
         Cm = torch.stack([cen[g] for g in ids])
         d2 = torch.cdist(Cm, Cm) ** 2
         Vt = torch.tensor([V[g] for g in ids], device=Cm.device)
-        ratio = d2 / ((Vt[:, None] + Vt[None, :]) / 2)
+        ratio = d2 / (4 * kernel_var) if kernel_var is not None else d2 / ((Vt[:, None] + Vt[None, :]) / 2)
         ratio.fill_diagonal_(float("inf"))
         r = float(ratio.min())
         if r > 1.0:
@@ -150,6 +154,7 @@ res = {"model": args.model, "N": N, "t_ref": t_ref, "ab": [], "sigma": [], "t_mo
        "nn_agree": {k: [] for k in L}, "ari": {k: [] for k in L}, "n_concepts": [], "grad_norm_end": []}
 groups = np.arange(N)
 dec_reps, ll_all, mi_all, groups_all = [], [], [], []
+modes_save, vsum_save = [], []
 for tr in t_ref:
     ab_target = float(ab_lin[tr])
     tm = tr if args.model != "idiff" else nearest_step(sched.alphas_cumprod, ab_target)
@@ -181,7 +186,8 @@ for tr in t_ref:
             dec = torch.zeros(N, 3, 128, 128, device=dev)
             dec[reps] = torch.nn.functional.interpolate(pix, size=(128, 128), mode="area") / 127.5 - 1
     mf = modes.reshape(N, D)
-    groups = agglomerate(groups.copy(), mf, var.sum(1))
+    groups = agglomerate(groups.copy(), mf, var.sum(1), kernel_var=1 - ab)
+    modes_save.append(mf.half().cpu().numpy()); vsum_save.append(var.sum(1).cpu().numpy())
     d2 = torch.cdist(mf, mf); d2.fill_diagonal_(float("inf")); nn_ = d2.argmin(1).cpu().numpy()
     res["ab"].append(ab); res["sigma"].append(math.sqrt((1 - ab) / ab)); res["t_model"].append(tm)
     res["ll"].append(float(ll.mean()) / D); res["mi"].append(float(mi.mean()) / D)
@@ -204,6 +210,7 @@ res["peak_mi_t"] = t_ref[int(np.argmax(res["mi"]))]
 res["peak_ll0_t"] = t_ref[int(np.argmax(res["ll0"]))]
 print("chance", res["chance"], "\nPEAK LL at t", res["peak_ll_t"], "; PEAK MI at t", res["peak_mi_t"], flush=True)
 json.dump(res, open(out + ".json", "w"), indent=1)
+np.save(out + "_modes.npy", np.stack(modes_save)); np.save(out + "_vsum.npy", np.stack(vsum_save))
 np.savez_compressed(out + ".npz", dec_reps=np.stack(dec_reps), groups=np.stack(groups_all), ll=np.stack(ll_all),
                     mi=np.stack(mi_all), idx=idx, labels_sub=L["subordinate"], labels_basic=L["basic"],
                     labels_sup=L["superordinate"])

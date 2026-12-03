@@ -226,3 +226,10 @@ LL0 added afterwards). Pixel-space ImageNet-64 (pretrained improved-diffusion): 
 ARI <= .017. Latent model: EDM2-S unconditional ImageNet-512 (Karras et al. 2024, edm2-img512-s-uncond-2147483-0.070,
 trained without labels on SD-VAE latents 4x64x64; EDM2 code kept outside the repo, CC BY-NC-SA), same 52 classes x 10
 val photos re-read at 512 px; modes clamped to the encoded data range (dccg's [-1, 1] is the pixel range).
+T4 results + merge rule (2026-12-03): MNIST final model: nearest-mode same digit .83-.86 through t 200 (chance .10);
+Fashion-MNIST .71 through t 100; EDM2-S latent ImageNet: basic .19 -> .08 by t 75 (chance .086), i.e. SD-VAE latents
+carry no more category structure than pixels. No interior LL / LL0 / MI peak in any model. The Laplace-variance merge
+threshold fails in latent space (dccg variance hits its 1e-6 floor at low t: one concept at t 10). Merge rule changed
+to the scale-space criterion ||c_a - c_b|| <= 2 sqrt(1 - ab) (parameter-free); modes now saved per level so trees can
+be rebuilt offline. Open: the 2609.13047 Fig. 2 distinctiveness script is not in any repo we have (asked the user to
+request it from Zekun).
