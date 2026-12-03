@@ -4,7 +4,8 @@ Everything here is fixed BEFORE any reported design is run. A change needs a mea
 a new entry with a date, and validation on held-out participants.
 
 ## R1 (2026-12-02): development model
-EDM U-Net, ch=96, pixel space 64x64, unconditional (null token), 100k steps, batch 128, lr 2e-4, EMA 0.9995,
+EDM U-Net, ch=96, pixel space 64x64, unconditional (null token), 60k steps (cut from 100k on 2026-12-02 before any
+reported run: loss flattening, .0198 at 3k -> .0119 at 18.6k; saves ~1 day of queued segments), batch 128, lr 2e-4, EMA 0.9995,
 on the 80% development split of MPI3D-real (data.HOLDOUT_FRAC = 0.20, SPLIT_SEED 20261202).
 
 ## R2 (2026-12-02): response estimator (not tuned)
