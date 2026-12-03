@@ -158,3 +158,11 @@ categories), here alpha only smooths each trace's label counts toward uniform. B
 ## sigma_p / sqrt(n), opening fine, exemplar-like levels)
 sigma_p in {0.556, 0.9 (= main), 1.456, 2.357}, alpha 1, mmse bandwidth, canonical, human N; sm98 and ms78_exp1.
 Reported as curves only; never used to pick a per-experiment value. Tag sweep_sp{sigma_p}.
+
+### R14b outcome: sigma_p is not the knob either
+SM98 early exception accuracy .81 / .75 / .76 / .64 for sigma_p .556 / .9 / 1.456 / 2.357 with early prototype accuracy
+.81 / .78 / .78 / .69 (exceptions and prototypes fall together; never below .5 early); MS78 exp1 rho .90-.91 throughout.
+Diagnosis (same as SHJ, ISSUES 2026-12-03): the relative best-child rule gives an item's own trace full weight, so an
+exception is labelled correctly from its first exposure. Proposed R15 (awaiting user approval): concepts = mode basins
+(dccg ascent, as in the taxonomy track); label counts pooled over stored traces whose modes share a basin at each level;
+levels weighted by PMI as now.
