@@ -36,6 +36,12 @@ p.add_argument("--n_sigma", type=int, default=24)
 p.add_argument("--n_eps", type=int, default=1)
 p.add_argument("--train_n_sigma", type=int, default=12, help="cheaper estimate for responses during training")
 # baselines
+# modes learner (labels attached to the developed model's own prototypes; dpsych/modes.py)
+p.add_argument("--n_levels", type=int, default=12)
+p.add_argument("--smin", type=float, default=0.05)
+p.add_argument("--smax", type=float, default=10.0)
+p.add_argument("--n_draws", type=int, default=2)
+p.add_argument("--band", default="", help="lo:hi noise band for band-limited readout")
 p.add_argument("--res", type=int, default=16)
 p.add_argument("--spec", type=float, default=20.0)
 p.add_argument("--alpha", type=float, default=0.01)
@@ -80,6 +86,23 @@ if args.learner == "diffusion":
             return self.L.recognize(data.to_tensor_batch(photos)).cpu().numpy()
 
     make = Adapter
+elif args.learner == "modes":
+    import torch
+
+    from dpsych import modes
+    from dpsych.learner import build, load_developed
+
+    dev = torch.device("cuda")
+    developed = load_developed(args.ckpt, dev)
+    print(f"developed model step {developed['step']}", flush=True)
+    model = build(developed, dev).requires_grad_(False)
+    sig = modes.level_grid(args.n_levels, args.smin, args.smax)
+    dev_idx = np.sort(np.random.default_rng(7).choice(np.flatnonzero(~data.holdout_mask()), 64, replace=False))
+    var = modes.posterior_variance(model, data.to_tensor_batch(imgs[dev_idx]), sig)
+    print("levels", [round(s, 3) for s in sig.tolist()], "\nposterior var", [f"{v:.2e}" for v in var.tolist()],
+          flush=True)
+    band = tuple(float(b) for b in args.band.split(":")) if args.band else None
+    make = lambda s: modes.ModeLearner(model, labels, sig, var, n_draws=args.n_draws, band=band)  # noqa: E731
 else:
     from dpsych.baselines import BASELINES
 

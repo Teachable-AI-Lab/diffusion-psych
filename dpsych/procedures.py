@@ -41,8 +41,32 @@ def run_subject(design: designs.Design, learner, s: int, imgs, condition: str = 
            "trials": [], "tests": {}}
     canon = {}
     if condition == "canonical":
-        for it in design.train:
-            canon[it.name] = int(study_pool.draw(real.spec(it.code), 1)[0])
+        # Faithful lab stimuli: every factor that is not an abstract dimension is fixed once per participant, so
+        # items differ ONLY in the abstract dimensions (as in the originals). Position bands are represented by
+        # their middle value. Each item is then exactly one photograph (drawn from the full set: the unique photo
+        # of a full factor setting may fall in the development split; development never saw labels).
+        nrng = np.random.default_rng(5000 + s)
+        fixed = {}
+        for f in data.FACTORS:
+            if f in real.dim_factor:
+                continue
+            if f in ("horizontal", "vertical"):
+                fixed[f] = int(nrng.integers(10, 30))
+            elif f == "color":
+                fixed[f] = int(nrng.choice(designs.COLORS4))
+            elif f == "shape":
+                fixed[f] = int(nrng.choice(designs.SHAPES4))
+            elif f == "size":
+                fixed[f] = int(nrng.integers(2))
+            else:  # camera, background
+                fixed[f] = int(nrng.integers(3))
+        rec["canonical_fixed"] = fixed
+        for it in design.train + design.test:
+            spec = dict(real.spec(it.code), **fixed)
+            spec = {k: (v[len(v) // 2] if isinstance(v, tuple) else v) for k, v in spec.items()}
+            idx = data.factor_index(**spec)
+            assert len(idx) == 1, (spec, len(idx))
+            canon[it.name] = int(idx[0])
     elif condition != "varied":
         raise ValueError(condition)
 
@@ -67,10 +91,10 @@ def run_subject(design: designs.Design, learner, s: int, imgs, condition: str = 
     def test_items(items, recog=False):
         rows = []
         for it in items:
-            idx = np.sort(test_pool.draw(real.spec(it.code), n_test_photos))
-            sets = {"fresh": idx}
-            if it.name in canon:
-                sets["same"] = np.array([canon[it.name]])
+            if condition == "canonical":  # the one lab stimulus per item (old and new items alike)
+                sets = {"same": np.array([canon[it.name]])}
+            else:
+                sets = {"fresh": np.sort(test_pool.draw(real.spec(it.code), n_test_photos))}
             row = {"item": it.name, "kind": it.kind, "label": it.label, "freq": it.freq}
             for k, ix in sets.items():
                 x = np.asarray(imgs[ix])

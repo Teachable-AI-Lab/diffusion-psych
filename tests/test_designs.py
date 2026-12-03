@@ -117,3 +117,35 @@ def test_cf_cases_structure():
             assert sorted((c[2], c[3]) for c in cases).count((1, 1)) == 4
     c3 = procedures._cf_cases(designs.correlated_feature_exp3(), rng)
     assert all(c[3] == c[4] for c in c3) and all(sum(c[k] for c in c3) == 6 for k in range(5))
+
+
+class _Chance:
+    def __init__(self, labels):
+        self.L = len(labels)
+
+    def classify(self, photos, phase):
+        return np.full((len(photos), self.L), 1.0 / self.L)
+
+    def study(self, photo, label):
+        pass
+
+    def recognize(self, photos):
+        return np.zeros(len(photos))
+
+
+def test_canonical_items_differ_only_in_abstract_dims():
+    from dpsych import procedures
+
+    class _Imgs:  # avoid loading photographs: index -> zeros
+        def __getitem__(self, idx):
+            return np.zeros((len(np.atleast_1d(idx)), 64, 64, 3), dtype=np.uint8)
+
+    d = designs.medin_schaffer_exp1()
+    for s in range(3):
+        rec = procedures.run_subject(d, _Chance(d.labels), s, _Imgs(), condition="canonical", max_runs=1)
+        photos = {r["item"]: r["same"]["photos"][0] for r in rec["tests"]["transfer"]}
+        f = data.factors_of(np.array(list(photos.values())))
+        abstract_cols = [data.FACTORS.index(x) for x in rec["dim_factor"]]
+        other = [c for c in range(len(data.FACTORS)) if c not in abstract_cols]
+        assert (f[:, other] == f[0, other]).all()
+        assert len(set(photos.values())) == len(photos)

@@ -30,3 +30,18 @@ designs run. Camera stays in sm98 only if it passes.
 SHJ types II and IV first (the most likely failure), then MS78 exp1/exp2, HR77, SM98, then the remaining SHJ types.
 Each design: simulated N = human N, both conditions (canonical = faithful replication, varied = naturalistic);
 every participant reported.
+
+## R6 (2026-12-02, user decision): lab learner = labels attached to the developed model's own prototypes
+Measured weakness: gradient learning of new label tokens fails (debug pilots on rule1d, snapshot 12-16k: chance at
+every lr; sigma diagnostic shows ~0 class evidence at high noise, i.e. the never-trained label pathway does not learn
+from ~30 single-photo steps). Principle: 2609.13047 correspondence + CogSci-26 Cobweb inference, one to one
+(dpsych/modes.py). Fixed, parameter-free settings: 12 noise levels log-spaced 0.05-10; prototypes = Tweedie means
+averaged over 2 fixed shared noise draws; kernel bandwidth per level = MMSE of the developed model on 64 development
+photos; level weights = softmax over levels of log p_s(x | studied); base rates enter through category counts.
+R3 (gradient calibration) is retired for this learner; the token learner remains as a documented negative result.
+
+## R7 (2026-12-02): conditions
+canonical = faithful replication: all non-abstract factors fixed per participant, one photograph per item, items
+differ only in the abstract dimensions (primary condition for comparisons with human data).
+varied = naturalistic regime: fresh photographs with free nuisance on every trial (secondary; debug pilot on rule1d
+shows object factors near chance, background ~.6: pixel-space prototypes are organised by scene-level nuisance).
