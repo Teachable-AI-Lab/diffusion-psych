@@ -67,3 +67,13 @@ The developed model has seen every factor combination (unlabeled), just as adult
 before. Only the labels are new. Test photographs are drawn from a 10% split that was held out of
 development. Lab learning = k gradient steps per trial. The learning rate and k are fixed once across all
 experiments; CogSci-26 retuned alpha per experiment, and a reviewer may flag that.
+
+## 2026-12-03: DECISION NEEDED: taxonomy track failed T1 with pixel-space prototypes
+The ImageNet-subset model (runs/taxo_dev, 30k steps) read out by the same mode learner gives superordinate .58,
+basic .35, subordinate .22 (chance .50/.25/.125), flat across noise levels (REGISTRY T1 outcome). The same
+limitation shows on MPI3D-varied: prototypes compared in pixel space do not generalise across photographic
+variation. Proposed change (one principle; needs approval before any run): compute the kernel distances in the
+denoiser's bottleneck features at each noise level (the 8x8 U-Net activations), where 2609.13047 locates the
+abstraction; everything else in R6-R10 unchanged; validate on rule1d-varied and T1 before any reported design.
+Alternatives: (a) a pretrained ImageNet diffusion model's features (larger, stronger; adds an outside model);
+(b) drop the everyday-objects track and keep MPI3D canonical only.
