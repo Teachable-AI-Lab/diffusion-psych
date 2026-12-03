@@ -32,7 +32,7 @@ from dpsych.zw_adapters import EdmEps, IdiffEps, ddpm_linear_alphas_cumprod, nea
 
 TAXO = "/coc/flash10/ksingara3/data/imagenet_taxo64"
 p = argparse.ArgumentParser()
-p.add_argument("--model", default="mnist_dev", choices=["idiff", "taxo_dev", "mnist_dev", "fmnist_dev"])
+p.add_argument("--model", default="mnist_dev", choices=["idiff", "edm2", "taxo_dev", "mnist_dev", "fmnist_dev"])
 p.add_argument("--per_class", type=int, default=50)
 p.add_argument("--t_grid", default="10,25,50,75,100,150,200,250,300,400,500,600,800")
 p.add_argument("--n_iters", type=int, default=150)
@@ -46,7 +46,12 @@ dataset = {"mnist_dev": "mnist", "fmnist_dev": "fmnist"}.get(args.model, "taxo")
 out = args.out or f"/coc/flash10/ksingara3/diffusion-psych/results/zw_basic_{args.model}"
 dev = torch.device("cuda")
 
-if args.model == "idiff":
+enc = None
+if args.model == "edm2":  # pretrained unconditional latent model (EDM2-S, ImageNet-512, SD-VAE latents)
+    from dpsych.zw_adapters import load_edm2
+    den, enc = load_edm2(dev)
+    model = EdmEps(den).to(dev).eval()
+elif args.model == "idiff":
     from dpsych.pretrained import load_idiff
     model = IdiffEps(load_idiff(dev)).to(dev).eval()
 else:
@@ -79,7 +84,20 @@ else:
             for k in lab:
                 lab[k].append(name)
 idx = np.array(idx)
-X = data.to_tensor_batch(np.asarray(imgs[idx])).to(dev)
+if args.model == "edm2":  # the same val photographs, re-read at 512 px (resize shorter side, centre crop) and encoded
+    from PIL import Image
+    from dpsych.zw_adapters import edm2_latents
+    fn = meta["filename"][idx]
+    def load512(name):
+        im = Image.open(os.path.join("/coc/dataset/ImageNet/ILSVRC2012/val", str(name))).convert("RGB")
+        s = 512 / min(im.size)
+        im = im.resize((max(512, round(im.size[0] * s)), max(512, round(im.size[1] * s))), Image.BICUBIC)
+        l, t = (im.size[0] - 512) // 2, (im.size[1] - 512) // 2
+        return np.asarray(im.crop((l, t, l + 512, t + 512)))
+    X = edm2_latents(enc, np.stack([load512(n) for n in fn]), dev)
+else:
+    X = data.to_tensor_batch(np.asarray(imgs[idx])).to(dev)
+clamp = (float(X.min()), float(X.max())) if args.model == "edm2" else (-1.0, 1.0)  # modes lie in the data hull
 N, D = X.shape[0], X[0].numel()
 L = {k: np.array(v) for k, v in lab.items()}
 reps = np.array([np.flatnonzero(L["subordinate"] == n)[0] for n in dict.fromkeys(L["subordinate"])])
@@ -142,7 +160,7 @@ for tr in t_ref:
         x_starts = math.sqrt(ab) * X + math.sqrt(1 - ab) * torch.randn(X.shape, device=dev, generator=g)
         modes, gtr, _ = zw_core.batched_adam_ascent(model, sched, x_starts, t_labels,
                                                     zw_core.make_lr_fn("adaptive", args.lr_base, sched), args.n_iters,
-                                                    batch_size=args.batch, return_trace=True)
+                                                    batch_size=args.batch, return_trace=True, clamp_range=clamp)
         djx = zw_core.batched_diag_jx0(model, sched, modes, t_labels, n_probes=args.n_probes, fd_step=args.fd_step,
                                        batch_size=args.batch, seed=7 + tr)
         var = zw_core.batched_cluster_var_xt(djx, t_labels, sched)            # (N, D) in x_t space
@@ -154,7 +172,14 @@ for tr in t_ref:
         # Eq. 15 scores held-out x0 under it, without the convolution, so fit and log-variance trade off over levels
         v0 = var / ab
         ll0 = -0.5 * (((X.reshape(N, D) - modes.reshape(N, D) / math.sqrt(ab)) ** 2) / v0 + torch.log(2 * math.pi * v0)).sum(1)
-        dec = zw_core.decode_tweedie(model, sched, modes, t_labels, batch_size=args.batch)
+        if enc is None:
+            dec = zw_core.decode_tweedie(model, sched, modes, t_labels, batch_size=args.batch)
+        else:  # Tweedie x0 in latent space (no pixel clamp), shown for the class representatives only, via the VAE
+            eps_r = model(modes[reps], t_labels[reps]).sample
+            x0r = (modes[reps] - math.sqrt(1 - ab) * eps_r) / math.sqrt(ab)
+            pix = enc.decode(x0r).float()
+            dec = torch.zeros(N, 3, 128, 128, device=dev)
+            dec[reps] = torch.nn.functional.interpolate(pix, size=(128, 128), mode="area") / 127.5 - 1
     mf = modes.reshape(N, D)
     groups = agglomerate(groups.copy(), mf, var.sum(1))
     d2 = torch.cdist(mf, mf); d2.fill_diagonal_(float("inf")); nn_ = d2.argmin(1).cpu().numpy()

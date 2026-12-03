@@ -60,3 +60,48 @@ class EdmEps(nn.Module):
 def nearest_step(alphas_cumprod: torch.Tensor, ab_target: float) -> int:
     """Timestep of a schedule whose alpha_bar is closest to ab_target (to compare models on equal noise levels)."""
     return int(torch.argmin((alphas_cumprod.double() - ab_target).abs()).item())
+
+
+EDM2_CODE = "/coc/flash10/ksingara3/data/pretrained/edm2_code"
+EDM2_PKL = "/coc/flash10/ksingara3/data/pretrained/edm2-img512-s-uncond-2147483-0.070.pkl"
+
+
+class Edm2Den(nn.Module):
+    """EDM2-S unconditional ImageNet-512 (Karras et al. 2024; trained without labels on SD-VAE latents, 4x64x64) as a
+    denoiser D(x; sigma, labels) with the repo's call signature; labels are ignored (unconditional)."""
+
+    def __init__(self, net):
+        super().__init__()
+        self.net = net
+
+    def forward(self, x, sigma, labels=None):
+        return self.net(x, sigma.reshape(-1), None).float()
+
+
+def load_edm2(device):
+    """Returns (Edm2Den, encoder). The encoder is EDM2's StabilityVAEEncoder (stabilityai/sd-vae-ft-mse), used exactly
+    as in EDM2: encode_pixels(uint8 NCHW) -> raw latents (mean, std); final latent = mean * scale + bias (we take the
+    posterior mean, deterministic); decode(final latents) -> uint8 pixels."""
+    import os
+    import pickle
+    import sys
+    os.environ.setdefault("DNNLIB_CACHE_DIR", "/coc/flash10/ksingara3/data/pretrained/dnnlib_cache")
+    if EDM2_CODE not in sys.path:
+        sys.path.insert(0, EDM2_CODE)
+    with open(EDM2_PKL, "rb") as f:
+        data = pickle.load(f)
+    net = data["ema"].to(device).eval().requires_grad_(False)
+    enc = data["encoder"]
+    enc.init(device)
+    return Edm2Den(net).to(device).eval(), enc
+
+
+def edm2_latents(enc, photos_uint8_nhwc, device, batch=8):
+    x = torch.from_numpy(np.ascontiguousarray(photos_uint8_nhwc)).permute(0, 3, 1, 2).to(device)
+    out = []
+    for i in range(0, len(x), batch):
+        raw = enc.encode_pixels(x[i:i + batch])
+        mean, _ = raw.chunk(2, dim=1)
+        out.append(mean * torch.as_tensor(enc.scale, device=device).reshape(1, -1, 1, 1)
+                   + torch.as_tensor(enc.bias, device=device).reshape(1, -1, 1, 1))
+    return torch.cat(out)

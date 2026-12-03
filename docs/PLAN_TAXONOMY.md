@@ -216,3 +216,13 @@ concepts at .5, 13 at .8, 2 at 1.26, 1 from 2); nearest-mode label agreement hig
 high noise where the variances degenerate. Own taxo_dev: ARI <= .015, same pattern. Concepts merge by global
 color/layout, never by category. S1 (MNIST / Fashion-MNIST, the paper's setting) decides whether the pipeline or
 pixel-space natural images is responsible.
+
+## T4 (2026-12-03, user: "find and replicate Zekun's methods precisely"; "if we're able to find pretrained models we
+## absolutely should use them")
+Procedure = Zekun Wang's dccg discovery code, vendored verbatim (dpsych/zw_core.py), driven by scripts/zw_basic_level.py.
+S1 (MNIST / Fashion-MNIST, our EDM models, step-5k checkpoints): class-level modes (nearest-mode same class .81-.90 /
+.59-.72, chance .10), tree ARI .10 / .25 at t 100-150, no interior LL/MI peak in dccg's convolved x_t-space LL (x0-space
+LL0 added afterwards). Pixel-space ImageNet-64 (pretrained improved-diffusion): nearest-mode basic .10-.15 (chance .086),
+ARI <= .017. Latent model: EDM2-S unconditional ImageNet-512 (Karras et al. 2024, edm2-img512-s-uncond-2147483-0.070,
+trained without labels on SD-VAE latents 4x64x64; EDM2 code kept outside the repo, CC BY-NC-SA), same 52 classes x 10
+val photos re-read at 512 px; modes clamped to the encoded data range (dccg's [-1, 1] is the pixel range).
