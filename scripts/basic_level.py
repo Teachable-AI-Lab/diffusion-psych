@@ -4,9 +4,12 @@
 For every held-out photograph x0 and every noise level sigma (EDM convention x_sigma = x0 + sigma eps):
   mode path   x <- x_sigma; repeat x <- x + gamma (D(x; sigma) - x)   (score ascent, s = (D - x) / sigma^2, Eq. 6)
               until the fixed point D(x*) = x*: the concept c the photograph falls into at this level, prototype m_c = x*
-  local cov   Sigma_c = sigma^2 dD/dx at x* (Eq. 9), taken isotropic per concept, v_c I with v_c = sigma^2 tr(dD/dx) / d
-              (Hutchinson trace, exact JVPs), as Cobweb's node Gaussian N(mu_c, sigma_c^2 I) in 2609.13047 Sec. 2.1; a
-              Hutchinson DIAGONAL is too noisy (negative entries) in 12288 dimensions
+  local cov   isotropic per concept, v_c I (Cobweb's node Gaussian N(mu_c, sigma_c^2 I), 2609.13047 Sec. 2.1), with
+              v_c = sigma^2 tr(dD/dx) / d at the NOISY OBSERVATION: the Tweedie posterior variance Cov[x0 | x_sigma] of the
+              photograph (Hutchinson trace, exact JVPs). Eq. 9 evaluates the Jacobian at the mode instead; for both
+              trained networks its trace there is NEGATIVE at every level (scripts/debug_modevar.py, -0.29 to -0.02 per
+              dim), not a covariance, so it cannot be used. Modes are clamped to [-1, 1] (the data range): true modes
+              of the smoothed data density lie in its convex hull, and unclamped ascent drifts outside at high noise.
   log p(x0 | c) = -1/2 sum_j (x0_j - m_j)^2 / v_j - 1/2 sum_j log(2 pi v_j)   (Eq. 15)
 Distinctiveness D(sigma) = mean over photographs of log p(x0 | c) (+ a constant, Eq. 14-16); the basic level is the
 interior peak sigma*. Not in the paper, added to read the taxonomy: at each sigma, the share of photographs whose
@@ -106,13 +109,14 @@ for li, s in enumerate(sig):
         x0 = X[i:i + args.batch]
         with torch.no_grad():
             x = x0 + s * torch.randn(x0.shape, device=dev, generator=gen)
+            xobs = x.clone()  # the noisy observation (the glimpse at this level)
             for _ in range(args.steps):
-                x = x + args.gamma * (D(x, s) - x)
+                x = (x + args.gamma * (D(x, s) - x)).clamp(-1, 1)  # modes lie in the convex hull of the data
             resid.append(float(((D(x, s) - x) ** 2).mean()))
         tr = torch.zeros(x.shape[0], device=dev)
         for _ in range(args.probes):
             v = (torch.randint(0, 2, x.shape, device=dev, generator=gen) * 2 - 1).float()
-            _, jv = torch.func.jvp(lambda z: D(z, s), (x,), (v,))
+            _, jv = torch.func.jvp(lambda z: D(z, s), (xobs,), (v,))
             tr += (v * jv).flatten(1).sum(1)
         vc = (s ** 2) * (tr / args.probes) / d  # isotropic variance per concept
         M[i:i + args.batch] = x

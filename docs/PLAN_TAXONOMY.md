@@ -191,3 +191,11 @@ Conclusion sought: the extracted tree's best match moves sub -> basic -> sup as 
 distinctiveness peak sigma* the concepts match the human BASIC partition best (the Rosch basic level). Mode ascent
 here is the fixed-point form of score ascent (x <- x + gamma (D - x) = x + gamma sigma^2 s); 2605.07078 and the repo
 use Adam on the same objective; convergence is logged per level.
+T3 deviation (2026-12-03, measured, before any taxonomy result): Eq. 9's Laplace covariance sigma^2 dD/dx at the
+mode is unusable with trained networks: scripts/debug_modevar.py (pretrained ImageNet-64, 64 val photos, 16 levels)
+finds tr(dD/dx)/d at the converged fixed points NEGATIVE at every level (-0.29 at sigma .02 to -0.02 at sigma 20),
+while at the noisy observation it is positive (.44 to .0008; JVP = finite differences to 4 decimals). Unclamped
+ascent also leaves the data range at high noise (mean squared photo-to-mode distance 20.8 at sigma 20). Changes:
+concept variance = isotropic Tweedie posterior variance of the observation, v_c = sigma^2 tr(dD/dx)(x_sigma) / d;
+modes clamped to [-1, 1] (modes of the smoothed data density lie in the data's convex hull; the decomposition repo
+clamps likewise).
