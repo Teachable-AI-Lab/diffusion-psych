@@ -150,12 +150,17 @@ for tr in t_ref:
         marg = var + (1 - ab)
         ll = -0.5 * ((diff * diff / marg) + torch.log(marg)).sum(1)          # score_clusters, per own image
         mi = ll - 0.5 * torch.log(var).sum(1)
+        # x0-space concept Gaussian (dccg README, PoE section: mu = m / sqrt(ab), sigma0^2 = sigma_c^2 / ab); 2609.13047
+        # Eq. 15 scores held-out x0 under it, without the convolution, so fit and log-variance trade off over levels
+        v0 = var / ab
+        ll0 = -0.5 * (((X.reshape(N, D) - modes.reshape(N, D) / math.sqrt(ab)) ** 2) / v0 + torch.log(2 * math.pi * v0)).sum(1)
         dec = zw_core.decode_tweedie(model, sched, modes, t_labels, batch_size=args.batch)
     mf = modes.reshape(N, D)
     groups = agglomerate(groups.copy(), mf, var.sum(1))
     d2 = torch.cdist(mf, mf); d2.fill_diagonal_(float("inf")); nn_ = d2.argmin(1).cpu().numpy()
     res["ab"].append(ab); res["sigma"].append(math.sqrt((1 - ab) / ab)); res["t_model"].append(tm)
     res["ll"].append(float(ll.mean()) / D); res["mi"].append(float(mi.mean()) / D)
+    res.setdefault("ll0", []).append(float(ll0.mean()) / D)
     res["grad_norm_end"].append(float(gtr[-1]))
     res["n_concepts"].append(int(len(np.unique(groups))))
     for k, v in L.items():
@@ -163,7 +168,7 @@ for tr in t_ref:
         res["ari"][k].append(ari(groups, v))
     dec_reps.append(dec[reps].cpu().numpy()); ll_all.append(ll.cpu().numpy()); mi_all.append(mi.cpu().numpy())
     groups_all.append(groups.copy())
-    print(f"t {tr:4d} (model t {tm}, sigma {res['sigma'][-1]:.3f}): LL/D {res['ll'][-1]:.4f} MI/D {res['mi'][-1]:.4f} "
+    print(f"t {tr:4d} (model t {tm}, sigma {res['sigma'][-1]:.3f}): LL/D {res['ll'][-1]:.4f} LL0/D {res['ll0'][-1]:.4f} MI/D {res['mi'][-1]:.4f} "
           f"|score| end {gtr[-1]:.1f}; {res['n_concepts'][-1]} concepts; ARI sup {res['ari']['superordinate'][-1]:.3f} "
           f"basic {res['ari']['basic'][-1]:.3f} sub {res['ari']['subordinate'][-1]:.3f}; NN-mode same "
           f"{res['nn_agree']['basic'][-1]:.2f} (basic)", flush=True)
@@ -171,6 +176,7 @@ for k, v in L.items():
     res.setdefault("chance", {})[k] = float(np.mean([(v == v[i]).sum() - 1 for i in range(N)]) / (N - 1))
 res["peak_ll_t"] = t_ref[int(np.argmax(res["ll"]))]
 res["peak_mi_t"] = t_ref[int(np.argmax(res["mi"]))]
+res["peak_ll0_t"] = t_ref[int(np.argmax(res["ll0"]))]
 print("chance", res["chance"], "\nPEAK LL at t", res["peak_ll_t"], "; PEAK MI at t", res["peak_mi_t"], flush=True)
 json.dump(res, open(out + ".json", "w"), indent=1)
 np.savez_compressed(out + ".npz", dec_reps=np.stack(dec_reps), groups=np.stack(groups_all), ll=np.stack(ll_all),
