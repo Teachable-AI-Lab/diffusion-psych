@@ -33,7 +33,7 @@ p.add_argument("--n_noise", type=int, default=16)
 p.add_argument("--k", type=int, default=4)
 p.add_argument("--params", default="all")
 p.add_argument("--n_sigma", type=int, default=24)
-p.add_argument("--n_eps", type=int, default=2)
+p.add_argument("--n_eps", type=int, default=1)
 p.add_argument("--train_n_sigma", type=int, default=12, help="cheaper estimate for responses during training")
 # baselines
 p.add_argument("--res", type=int, default=16)

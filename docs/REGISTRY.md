@@ -9,7 +9,8 @@ on the 80% development split of MPI3D-real (data.HOLDOUT_FRAC = 0.20, SPLIT_SEED
 
 ## R2 (2026-12-02): response estimator (not tuned)
 ELBO with weights dlog(sigma)/sigma^2 on a log grid sigma in [0.01, 20]: 24 points at test, 12 for responses during
-training; n_eps 2; shared noise across labels; scored in fp32. Primary response = proportion of 32 fresh test
+training; n_eps 1 (changed from 2 on 2026-12-02 before any result: averaging over 32 photographs dominates the
+estimator noise and halves the cost); shared noise across labels; scored in fp32. Primary response = proportion of 32 fresh test
 photographs classified as each category (argmax, random tie-break); the softmax posterior is secondary.
 
 ## R3 (2026-12-02): lab-learner calibration on rule1d only (scripts/calibrate.sbatch)
