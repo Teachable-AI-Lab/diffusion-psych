@@ -77,3 +77,21 @@ denoiser's bottleneck features at each noise level (the 8x8 U-Net activations), 
 abstraction; everything else in R6-R10 unchanged; validate on rule1d-varied and T1 before any reported design.
 Alternatives: (a) a pretrained ImageNet diffusion model's features (larger, stronger; adds an outside model);
 (b) drop the everyday-objects track and keep MPI3D canonical only.
+
+## 2026-12-03: DIAGNOSIS: the reported learner is a nearest-trace lookup (explains flat SHJ, base-rate failures)
+Interim canonical results (docs/RESULTS_main.md): item-level gradients replicate (MS78 exp1/exp2 rho .91/.91, HR77
+classification .73 / recognition .78, HV76 3/3, CF82 5/5), but SHJ types I-VI learn at almost the same rate
+(errors 17.5-20.1; II < IV fails as predicted, and even I vs VI is small), GB88 and ME88 base-rate effects fail,
+the never-seen HR77 prototype is not classified best, SM98 exceptions are above .5 early.
+scripts/diag_structure.py (results/diag_structure.json; 8 stimuli from 3 binary object factors, 4 participants x
+10 factor triples): (1) the representation carries weak dimensional structure: d^2(H=3)/d^2(H=1) = 1.4-1.85 across
+usable levels (additive code: 3); bottleneck features 1.6-1.8. (2) The kernel discards it: a one-dimension
+neighbour is down-weighted by 102 (sigma 10) to 65,000 (sigma 1.46) nats relative to the best-matching trace,
+because the bandwidth is the per-pixel MMSE variance while distances sum over 12288 dimensions. Every usable level
+therefore gives all weight to the nearest stored trace; types differ only through which items get confused.
+Decision for the user (no change made; each option is one principle):
+(a) per-dimension bandwidth (kernel on mean squared distance, d^2 / (D v)): parameter-free, makes neighbours
+    count; equivalent to an effective dimensionality of 1, needs justification;
+(b) bottleneck-feature kernels (same option as the taxonomy track), with the bandwidth from the feature-space MMSE;
+(c) keep the learner and report it honestly as a nearest-exemplar model that captures item gradients but not
+    structure-driven effects (SHJ, base rates), alongside the baselines that fail the same checks.

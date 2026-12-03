@@ -7,168 +7,108 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 
 | design | condition | learner | N | Spearman rho | signatures passed |
 |---|---|---|---|---|---|
+| ms78_exp1 | canonical | Diffusion (modes) | 32 | human_aconf_choice=0.91 | 0/4 |
 | ms78_exp1 | canonical | GCM | 32 | human_aconf_choice=0.94 | 1/4 |
 | ms78_exp1 | canonical | Prototype | 32 | human_aconf_choice=0.75 | 1/4 |
 | ms78_exp1 | canonical | Cobweb (photo) | 32 | human_aconf_choice=0.87 | 2/4 |
-| ms78_exp1 | varied | GCM | 32 | human_aconf_choice=0.26 | 1/4 |
-| ms78_exp1 | varied | Prototype | 32 | human_aconf_choice=-0.13 | 3/4 |
-| ms78_exp1 | varied | Cobweb (photo) | 32 | human_aconf_choice=0.76 | 3/4 |
+| ms78_exp2 | canonical | Diffusion (modes) | 32 | human_aconf_choice=0.91 | 1/1 |
 | ms78_exp2 | canonical | GCM | 32 | human_aconf_choice=0.92 | 1/1 |
 | ms78_exp2 | canonical | Prototype | 32 | human_aconf_choice=0.72 | 0/1 |
 | ms78_exp2 | canonical | Cobweb (photo) | 32 | human_aconf_choice=0.91 | 0/1 |
-| ms78_exp2 | varied | GCM | 32 | human_aconf_choice=0.67 | 0/1 |
-| ms78_exp2 | varied | Prototype | 32 | human_aconf_choice=0.54 | 1/1 |
-| ms78_exp2 | varied | Cobweb (photo) | 32 | human_aconf_choice=0.95 | 1/1 |
+| hr77 | canonical | Diffusion (modes) | 54 | classification=0.73, recognition=0.78 | 2/3 |
 | hr77 | canonical | GCM | 54 | classification=0.69, recognition=0.74 | 2/3 |
 | hr77 | canonical | Prototype | 54 | classification=0.28, recognition=0.49 | 2/3 |
 | hr77 | canonical | Cobweb (photo) | 54 | classification=0.94, recognition=n.a. | 2/2 |
-| hr77 | varied | GCM | 54 | classification=0.75, recognition=0.16 | 2/3 |
-| hr77 | varied | Prototype | 54 | classification=0.57, recognition=0.04 | 1/3 |
-| hr77 | varied | Cobweb (photo) | 54 | classification=0.94, recognition=n.a. | 2/2 |
+| sm98 | canonical | Diffusion (modes) | 16 |  | 2/3 |
 | sm98 | canonical | GCM | 16 |  | 2/3 |
 | sm98 | canonical | Prototype | 16 |  | 3/3 |
 | sm98 | canonical | Cobweb (photo) | 16 |  | 2/3 |
-| sm98 | varied | GCM | 16 |  | 3/3 |
-| sm98 | varied | Prototype | 16 |  | 3/3 |
-| sm98 | varied | Cobweb (photo) | 16 |  | 2/3 |
+| shj_type1 | canonical | Diffusion (modes) | 32 | curve_vs_human=0.88 | 0/0 |
 | shj_type1 | canonical | GCM | 32 | curve_vs_human=0.65 | 0/0 |
 | shj_type1 | canonical | Prototype | 32 | curve_vs_human=0.54 | 0/0 |
 | shj_type1 | canonical | Cobweb (photo) | 32 | curve_vs_human=0.83 | 0/0 |
-| shj_type1 | varied | GCM | 32 | curve_vs_human=0.41 | 0/0 |
-| shj_type1 | varied | Prototype | 32 | curve_vs_human=0.21 | 0/0 |
-| shj_type1 | varied | Cobweb (photo) | 32 | curve_vs_human=0.82 | 0/0 |
+| shj_type2 | canonical | Diffusion (modes) | 32 | curve_vs_human=0.78 | 0/0 |
 | shj_type2 | canonical | GCM | 32 | curve_vs_human=0.08 | 0/0 |
 | shj_type2 | canonical | Prototype | 32 | curve_vs_human=-0.06 | 0/0 |
 | shj_type2 | canonical | Cobweb (photo) | 32 | curve_vs_human=0.94 | 0/0 |
-| shj_type2 | varied | GCM | 32 | curve_vs_human=0.24 | 0/0 |
-| shj_type2 | varied | Prototype | 32 | curve_vs_human=0.13 | 0/0 |
-| shj_type2 | varied | Cobweb (photo) | 32 | curve_vs_human=0.81 | 0/0 |
+| shj_type3 | canonical | Diffusion (modes) | 26 | curve_vs_human=0.91 | 0/0 |
 | shj_type3 | canonical | GCM | 32 | curve_vs_human=0.45 | 0/0 |
 | shj_type3 | canonical | Prototype | 32 | curve_vs_human=0.51 | 0/0 |
 | shj_type3 | canonical | Cobweb (photo) | 32 | curve_vs_human=0.88 | 0/0 |
-| shj_type3 | varied | GCM | 32 | curve_vs_human=0.54 | 0/0 |
-| shj_type3 | varied | Prototype | 32 | curve_vs_human=0.33 | 0/0 |
-| shj_type3 | varied | Cobweb (photo) | 32 | curve_vs_human=0.92 | 0/0 |
+| shj_type4 | canonical | Diffusion (modes) | 32 | curve_vs_human=0.55 | 0/0 |
 | shj_type4 | canonical | GCM | 32 | curve_vs_human=0.37 | 0/0 |
 | shj_type4 | canonical | Prototype | 32 | curve_vs_human=0.59 | 0/0 |
 | shj_type4 | canonical | Cobweb (photo) | 32 | curve_vs_human=0.89 | 0/0 |
-| shj_type4 | varied | GCM | 32 | curve_vs_human=0.57 | 0/0 |
-| shj_type4 | varied | Prototype | 32 | curve_vs_human=0.30 | 0/0 |
-| shj_type4 | varied | Cobweb (photo) | 32 | curve_vs_human=0.83 | 0/0 |
+| shj_type5 | canonical | Diffusion (modes) | 32 | curve_vs_human=0.71 | 0/0 |
 | shj_type5 | canonical | GCM | 32 | curve_vs_human=0.34 | 0/0 |
 | shj_type5 | canonical | Prototype | 32 | curve_vs_human=0.31 | 0/0 |
 | shj_type5 | canonical | Cobweb (photo) | 32 | curve_vs_human=0.90 | 0/0 |
-| shj_type5 | varied | GCM | 32 | curve_vs_human=0.48 | 0/0 |
-| shj_type5 | varied | Prototype | 32 | curve_vs_human=0.18 | 0/0 |
-| shj_type5 | varied | Cobweb (photo) | 32 | curve_vs_human=0.86 | 0/0 |
+| shj_type6 | canonical | Diffusion (modes) | 32 | curve_vs_human=0.83 | 0/0 |
 | shj_type6 | canonical | GCM | 32 | curve_vs_human=0.16 | 0/0 |
 | shj_type6 | canonical | Prototype | 32 | curve_vs_human=0.06 | 0/0 |
 | shj_type6 | canonical | Cobweb (photo) | 32 | curve_vs_human=0.90 | 0/0 |
-| shj_type6 | varied | GCM | 32 | curve_vs_human=0.16 | 0/0 |
-| shj_type6 | varied | Prototype | 32 | curve_vs_human=-0.37 | 0/0 |
-| shj_type6 | varied | Cobweb (photo) | 32 | curve_vs_human=0.73 | 0/0 |
+| cf82_exp1_correlated | canonical | Diffusion (modes) | 30 |  | 2/2 |
 | cf82_exp1_correlated | canonical | GCM | 30 |  | 2/2 |
 | cf82_exp1_correlated | canonical | Prototype | 30 |  | 2/2 |
 | cf82_exp1_correlated | canonical | Cobweb (photo) | 30 |  | 0/0 |
-| cf82_exp1_correlated | varied | GCM | 30 |  | 2/2 |
-| cf82_exp1_correlated | varied | Prototype | 30 |  | 2/2 |
-| cf82_exp1_correlated | varied | Cobweb (photo) | 30 |  | 0/0 |
+| cf82_exp1_uncorrelated | canonical | Diffusion (modes) | 30 |  | 0/0 |
 | cf82_exp1_uncorrelated | canonical | GCM | 30 |  | 0/0 |
 | cf82_exp1_uncorrelated | canonical | Prototype | 30 |  | 0/0 |
 | cf82_exp1_uncorrelated | canonical | Cobweb (photo) | 30 |  | 0/0 |
-| cf82_exp1_uncorrelated | varied | GCM | 30 |  | 0/0 |
-| cf82_exp1_uncorrelated | varied | Prototype | 30 |  | 0/0 |
-| cf82_exp1_uncorrelated | varied | Cobweb (photo) | 30 |  | 0/0 |
+| cf82_exp3 | canonical | Diffusion (modes) | 30 |  | 2/2 |
 | cf82_exp3 | canonical | GCM | 30 |  | 2/2 |
 | cf82_exp3 | canonical | Prototype | 30 |  | 1/2 |
 | cf82_exp3 | canonical | Cobweb (photo) | 30 |  | 0/0 |
-| cf82_exp3 | varied | GCM | 30 |  | 0/2 |
-| cf82_exp3 | varied | Prototype | 30 |  | 0/2 |
-| cf82_exp3 | varied | Cobweb (photo) | 30 |  | 0/0 |
+| cf82_exp4 | canonical | Diffusion (modes) | 30 |  | 1/1 |
 | cf82_exp4 | canonical | GCM | 30 |  | 1/1 |
 | cf82_exp4 | canonical | Prototype | 30 |  | 1/1 |
 | cf82_exp4 | canonical | Cobweb (photo) | 30 |  | 1/1 |
-| cf82_exp4 | varied | GCM | 30 |  | 1/1 |
-| cf82_exp4 | varied | Prototype | 30 |  | 1/1 |
-| cf82_exp4 | varied | Cobweb (photo) | 30 |  | 1/1 |
+| gb88 | canonical | Diffusion (modes) | 20 | normative_choice=0.80 | 0/2 |
 | gb88 | canonical | GCM | 20 | normative_choice=0.80 | 0/2 |
 | gb88 | canonical | Prototype | 20 | normative_choice=0.80 | 1/2 |
 | gb88 | canonical | Cobweb (photo) | 20 | normative_choice=1.00 | 1/2 |
-| gb88 | varied | GCM | 20 | normative_choice=1.00 | 1/2 |
-| gb88 | varied | Prototype | 20 | normative_choice=1.00 | 2/2 |
-| gb88 | varied | Cobweb (photo) | 20 | normative_choice=1.00 | 1/2 |
+| hv76_uniform_low | canonical | Diffusion (modes) | 36 |  | 3/3 |
 | hv76_uniform_low | canonical | GCM | 36 |  | 3/3 |
 | hv76_uniform_low | canonical | Prototype | 36 |  | 2/3 |
 | hv76_uniform_low | canonical | Cobweb (photo) | 36 |  | 3/3 |
-| hv76_uniform_low | varied | GCM | 36 |  | 3/3 |
-| hv76_uniform_low | varied | Prototype | 36 |  | 2/3 |
-| hv76_uniform_low | varied | Cobweb (photo) | 36 |  | 3/3 |
+| hv76_mixed | canonical | Diffusion (modes) | 36 |  | 3/3 |
 | hv76_mixed | canonical | GCM | 36 |  | 3/3 |
 | hv76_mixed | canonical | Prototype | 36 |  | 3/3 |
 | hv76_mixed | canonical | Cobweb (photo) | 36 |  | 3/3 |
-| hv76_mixed | varied | GCM | 36 |  | 3/3 |
-| hv76_mixed | varied | Prototype | 36 |  | 3/3 |
-| hv76_mixed | varied | Cobweb (photo) | 36 |  | 3/3 |
+| hc84_feedback_low | canonical | Diffusion (modes) | 24 |  | 4/4 |
 | hc84_feedback_low | canonical | GCM | 24 |  | 4/4 |
 | hc84_feedback_low | canonical | Prototype | 24 |  | 4/4 |
 | hc84_feedback_low | canonical | Cobweb (photo) | 24 |  | 4/4 |
-| hc84_feedback_low | varied | GCM | 24 |  | 4/4 |
-| hc84_feedback_low | varied | Prototype | 24 |  | 4/4 |
-| hc84_feedback_low | varied | Cobweb (photo) | 24 |  | 4/4 |
+| hc84_feedback_medium | canonical | Diffusion (modes) | 1 |  | 4/4 |
 | hc84_feedback_medium | canonical | GCM | 24 |  | 4/4 |
 | hc84_feedback_medium | canonical | Prototype | 24 |  | 4/4 |
 | hc84_feedback_medium | canonical | Cobweb (photo) | 24 |  | 4/4 |
-| hc84_feedback_medium | varied | GCM | 24 |  | 4/4 |
-| hc84_feedback_medium | varied | Prototype | 24 |  | 4/4 |
-| hc84_feedback_medium | varied | Cobweb (photo) | 24 |  | 4/4 |
 | hc84_feedback_high | canonical | GCM | 24 |  | 3/4 |
 | hc84_feedback_high | canonical | Prototype | 24 |  | 4/4 |
 | hc84_feedback_high | canonical | Cobweb (photo) | 24 |  | 4/4 |
-| hc84_feedback_high | varied | GCM | 24 |  | 4/4 |
-| hc84_feedback_high | varied | Prototype | 24 |  | 4/4 |
-| hc84_feedback_high | varied | Cobweb (photo) | 24 |  | 4/4 |
 | hc84_feedback_mixed | canonical | GCM | 24 |  | 4/4 |
 | hc84_feedback_mixed | canonical | Prototype | 24 |  | 4/4 |
 | hc84_feedback_mixed | canonical | Cobweb (photo) | 24 |  | 4/4 |
-| hc84_feedback_mixed | varied | GCM | 24 |  | 4/4 |
-| hc84_feedback_mixed | varied | Prototype | 24 |  | 4/4 |
-| hc84_feedback_mixed | varied | Cobweb (photo) | 24 |  | 4/4 |
 | hc84_nofeedback_low | canonical | GCM | 24 |  | 0/4 |
 | hc84_nofeedback_low | canonical | Prototype | 24 |  | 0/4 |
 | hc84_nofeedback_low | canonical | Cobweb (photo) | 24 |  | 3/4 |
-| hc84_nofeedback_low | varied | GCM | 24 |  | 0/4 |
-| hc84_nofeedback_low | varied | Prototype | 24 |  | 0/4 |
-| hc84_nofeedback_low | varied | Cobweb (photo) | 24 |  | 4/4 |
 | hc84_nofeedback_medium | canonical | GCM | 24 |  | 0/4 |
 | hc84_nofeedback_medium | canonical | Prototype | 24 |  | 0/4 |
 | hc84_nofeedback_medium | canonical | Cobweb (photo) | 24 |  | 3/4 |
-| hc84_nofeedback_medium | varied | GCM | 24 |  | 0/4 |
-| hc84_nofeedback_medium | varied | Prototype | 24 |  | 0/4 |
-| hc84_nofeedback_medium | varied | Cobweb (photo) | 24 |  | 4/4 |
 | hc84_nofeedback_high | canonical | GCM | 24 |  | 0/4 |
 | hc84_nofeedback_high | canonical | Prototype | 24 |  | 0/4 |
 | hc84_nofeedback_high | canonical | Cobweb (photo) | 24 |  | 1/4 |
-| hc84_nofeedback_high | varied | GCM | 24 |  | 0/4 |
-| hc84_nofeedback_high | varied | Prototype | 24 |  | 0/4 |
-| hc84_nofeedback_high | varied | Cobweb (photo) | 24 |  | 3/4 |
 | hc84_nofeedback_mixed | canonical | GCM | 24 |  | 0/4 |
 | hc84_nofeedback_mixed | canonical | Prototype | 24 |  | 0/4 |
 | hc84_nofeedback_mixed | canonical | Cobweb (photo) | 24 |  | 4/4 |
-| hc84_nofeedback_mixed | varied | GCM | 24 |  | 0/4 |
-| hc84_nofeedback_mixed | varied | Prototype | 24 |  | 0/4 |
-| hc84_nofeedback_mixed | varied | Cobweb (photo) | 24 |  | 4/4 |
+| me88 | canonical | Diffusion (modes) | 32 |  | 1/3 |
 | me88 | canonical | GCM | 32 |  | 2/3 |
 | me88 | canonical | Prototype | 32 |  | 1/3 |
 | me88 | canonical | Cobweb (photo) | 32 |  | 2/3 |
-| me88 | varied | GCM | 32 |  | 1/3 |
-| me88 | varied | Prototype | 32 |  | 2/3 |
-| me88 | varied | Cobweb (photo) | 32 |  | 2/3 |
+| shj_all | canonical | Diffusion (modes) | 26 | overall_error_over_types=0.14 | 2/3 |
 | shj_all | canonical | GCM | 32 | overall_error_over_types=0.49 | 2/3 |
 | shj_all | canonical | Prototype | 32 | overall_error_over_types=0.49 | 2/3 |
 | shj_all | canonical | Cobweb (photo) | 32 | overall_error_over_types=0.61 | 3/3 |
-| shj_all | varied | GCM | 32 | overall_error_over_types=0.49 | 2/3 |
-| shj_all | varied | Prototype | 32 | overall_error_over_types=0.49 | 2/3 |
-| shj_all | varied | Cobweb (photo) | 32 | overall_error_over_types=0.49 | 2/3 |
 
 ## Signature totals
 
@@ -176,12 +116,16 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 |---|---|---|---|
 | canonical | Cobweb (photo) | 46 | 57 |
 | canonical | GCM | 36 | 62 |
+| canonical | Diffusion (modes) | 27 | 38 |
 | canonical | Prototype | 35 | 62 |
-| varied | Cobweb (photo) | 51 | 57 |
-| varied | GCM | 35 | 62 |
-| varied | Prototype | 38 | 62 |
 
 ## Signature checks
+
+### ms78_exp1 / canonical / Diffusion (modes)
+- **FAIL** 1: prototypes 6 and 10 most accurate: acc6=0.875 acc10=0.812 top2=['7', '9']
+- **FAIL** 2: item 10 more accurate than 6: acc10=0.812 acc6=0.875
+- **FAIL** 3: item 15 least accurate old item: acc15=0.812 lowest old=10=0.812
+- **FAIL** 4: novel A items (5,13,4) more accurate than novel B (3,8,14): 5:0.69>3:0.62 13:0.62>8:0.66 4:0.66>14:0.69
 
 ### ms78_exp1 / canonical / GCM
 - **FAIL** 1: prototypes 6 and 10 most accurate: acc6=0.938 acc10=0.875 top2=['16', '6']
@@ -201,23 +145,8 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **FAIL** 3: item 15 least accurate old item: acc15=0.969 lowest old=16=0.938
 - **PASS** 4: novel A items (5,13,4) more accurate than novel B (3,8,14): 5:0.75>3:0.53 13:0.69>8:0.56 4:0.94>14:0.66
 
-### ms78_exp1 / varied / GCM
-- **FAIL** 1: prototypes 6 and 10 most accurate: acc6=0.511 acc10=0.568 top2=['10', '4']
-- **PASS** 2: item 10 more accurate than 6: acc10=0.568 acc6=0.511
-- **FAIL** 3: item 15 least accurate old item: acc15=0.478 lowest old=7=0.465
-- **FAIL** 4: novel A items (5,13,4) more accurate than novel B (3,8,14): 5:0.50>3:0.51 13:0.50>8:0.51 4:0.53>14:0.49
-
-### ms78_exp1 / varied / Prototype
-- **FAIL** 1: prototypes 6 and 10 most accurate: acc6=0.505 acc10=0.507 top2=['4', '5']
-- **PASS** 2: item 10 more accurate than 6: acc10=0.507 acc6=0.505
-- **PASS** 3: item 15 least accurate old item: acc15=0.463 lowest old=15=0.463
-- **PASS** 4: novel A items (5,13,4) more accurate than novel B (3,8,14): 5:0.52>3:0.48 13:0.52>8:0.49 4:0.54>14:0.48
-
-### ms78_exp1 / varied / Cobweb (photo)
-- **PASS** 1: prototypes 6 and 10 most accurate: acc6=0.622 acc10=0.668 top2=['10', '6']
-- **PASS** 2: item 10 more accurate than 6: acc10=0.668 acc6=0.622
-- **PASS** 3: item 15 least accurate old item: acc15=0.507 lowest old=15=0.507
-- **FAIL** 4: novel A items (5,13,4) more accurate than novel B (3,8,14): 5:0.54>3:0.58 13:0.58>8:0.56 4:0.58>14:0.58
+### ms78_exp2 / canonical / Diffusion (modes)
+- **PASS** item 7 more accurate than item 4: P(A)7=0.812 P(A)4=0.781
 
 ### ms78_exp2 / canonical / GCM
 - **PASS** item 7 more accurate than item 4: P(A)7=0.812 P(A)4=0.750
@@ -228,14 +157,10 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 ### ms78_exp2 / canonical / Cobweb (photo)
 - **FAIL** item 7 more accurate than item 4: P(A)7=0.969 P(A)4=0.969
 
-### ms78_exp2 / varied / GCM
-- **FAIL** item 7 more accurate than item 4: P(A)7=0.554 P(A)4=0.562
-
-### ms78_exp2 / varied / Prototype
-- **PASS** item 7 more accurate than item 4: P(A)7=0.511 P(A)4=0.491
-
-### ms78_exp2 / varied / Cobweb (photo)
-- **PASS** item 7 more accurate than item 4: P(A)7=0.630 P(A)4=0.606
+### hr77 / canonical / Diffusion (modes)
+- **FAIL** prototype classified best (never seen): proto=0.61 t1hi=0.64 t1lo=0.58 t2=0.58
+- **PASS** 1-transform > 2-transform: 1T=0.61 2T=0.58
+- **PASS** frequency raises recognition, not classification (10 vs 1 presentations, 1-transforms): recog diff 5933.68 [3075.41,8791.95]; class acc diff 0.060 [-0.040,0.160]; human recog diff 2.50, human class diff 0.07 (rating units)
 
 ### hr77 / canonical / GCM
 - **FAIL** prototype classified best (never seen): proto=0.58 t1hi=0.63 t1lo=0.59 t2=0.58
@@ -252,20 +177,10 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** 1-transform > 2-transform: 1T=0.80 2T=0.68
 - **n.a.** frequency raises recognition, not classification: no recognition values
 
-### hr77 / varied / GCM
-- **PASS** prototype classified best (never seen): proto=0.53 t1hi=0.52 t1lo=0.52 t2=0.51
-- **PASS** 1-transform > 2-transform: 1T=0.52 2T=0.51
-- **FAIL** frequency raises recognition, not classification (10 vs 1 presentations, 1-transforms): recog diff 0.04 [-0.04,0.13]; class acc diff -0.005 [-0.020,0.009]; human recog diff 2.50, human class diff 0.07 (rating units)
-
-### hr77 / varied / Prototype
-- **FAIL** prototype classified best (never seen): proto=0.51 t1hi=0.51 t1lo=0.52 t2=0.51
-- **PASS** 1-transform > 2-transform: 1T=0.51 2T=0.51
-- **FAIL** frequency raises recognition, not classification (10 vs 1 presentations, 1-transforms): recog diff 0.03 [-0.05,0.10]; class acc diff -0.011 [-0.028,0.005]; human recog diff 2.50, human class diff 0.07 (rating units)
-
-### hr77 / varied / Cobweb (photo)
-- **PASS** prototype classified best (never seen): proto=0.69 t1hi=0.58 t1lo=0.60 t2=0.54
-- **PASS** 1-transform > 2-transform: 1T=0.59 2T=0.54
-- **n.a.** frequency raises recognition, not classification: no recognition values
+### sm98 / canonical / Diffusion (modes)
+- **FAIL** exceptions below .5 early (segments 1-3): exception acc 0.75
+- **PASS** exceptions rise later (last 3 > first 3 segments): 0.75 -> 0.86, diff 0.11 [0.06,0.16]
+- **PASS** prototypes and standards correct early (> .5): acc 0.78
 
 ### sm98 / canonical / GCM
 - **FAIL** exceptions below .5 early (segments 1-3): exception acc 0.71
@@ -282,20 +197,9 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** exceptions rise later (last 3 > first 3 segments): 0.91 -> 0.99, diff 0.08 [0.05,0.11]
 - **PASS** prototypes and standards correct early (> .5): acc 0.96
 
-### sm98 / varied / GCM
-- **PASS** exceptions below .5 early (segments 1-3): exception acc 0.39
-- **PASS** exceptions rise later (last 3 > first 3 segments): 0.39 -> 0.45, diff 0.07 [-0.01,0.14]
-- **PASS** prototypes and standards correct early (> .5): acc 0.72
-
-### sm98 / varied / Prototype
-- **PASS** exceptions below .5 early (segments 1-3): exception acc 0.28
-- **PASS** exceptions rise later (last 3 > first 3 segments): 0.28 -> 0.29, diff 0.01 [-0.03,0.05]
-- **PASS** prototypes and standards correct early (> .5): acc 0.80
-
-### sm98 / varied / Cobweb (photo)
-- **FAIL** exceptions below .5 early (segments 1-3): exception acc 0.57
-- **PASS** exceptions rise later (last 3 > first 3 segments): 0.57 -> 0.80, diff 0.23 [0.16,0.30]
-- **PASS** prototypes and standards correct early (> .5): acc 0.85
+### cf82_exp1_correlated / canonical / Diffusion (modes)
+- **PASS** pair: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.717 [0.616,0.817]
+- **PASS** Exp 1: preference correlated > uncorrelated condition: correlated 0.717 vs uncorrelated 0.483
 
 ### cf82_exp1_correlated / canonical / GCM
 - **PASS** pair: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.850 [0.792,0.908]
@@ -309,17 +213,8 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **n.a.** pair: prefers the correlated-consistent case (> .5): no pair scores (learner has no familiarity)
 - **n.a.** Exp 1: preference correlated > uncorrelated condition: correlated nan vs uncorrelated nan
 
-### cf82_exp1_correlated / varied / GCM
-- **PASS** pair: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.533 [0.461,0.606]
-- **PASS** Exp 1: preference correlated > uncorrelated condition: correlated 0.533 vs uncorrelated 0.508
-
-### cf82_exp1_correlated / varied / Prototype
-- **PASS** pair: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.550 [0.483,0.617]
-- **PASS** Exp 1: preference correlated > uncorrelated condition: correlated 0.550 vs uncorrelated 0.542
-
-### cf82_exp1_correlated / varied / Cobweb (photo)
-- **n.a.** pair: prefers the correlated-consistent case (> .5): no pair scores (learner has no familiarity)
-- **n.a.** Exp 1: preference correlated > uncorrelated condition: correlated nan vs uncorrelated nan
+### cf82_exp1_uncorrelated / canonical / Diffusion (modes)
+- **n.a.** pair: preference (control, report only): P(choose consistent) = 0.483 [0.399,0.568]
 
 ### cf82_exp1_uncorrelated / canonical / GCM
 - **n.a.** pair: preference (control, report only): P(choose consistent) = 0.500 [0.419,0.581]
@@ -330,14 +225,9 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 ### cf82_exp1_uncorrelated / canonical / Cobweb (photo)
 - **n.a.** pair: preference (control, report only): no pair scores (learner has no familiarity)
 
-### cf82_exp1_uncorrelated / varied / GCM
-- **n.a.** pair: preference (control, report only): P(choose consistent) = 0.508 [0.446,0.571]
-
-### cf82_exp1_uncorrelated / varied / Prototype
-- **n.a.** pair: preference (control, report only): P(choose consistent) = 0.542 [0.481,0.602]
-
-### cf82_exp1_uncorrelated / varied / Cobweb (photo)
-- **n.a.** pair: preference (control, report only): no pair scores (learner has no familiarity)
+### cf82_exp3 / canonical / Diffusion (modes)
+- **PASS** control: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.600 [0.524,0.676]
+- **PASS** conflict: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.520 [0.405,0.635]
 
 ### cf82_exp3 / canonical / GCM
 - **PASS** control: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.592 [0.473,0.710]
@@ -351,17 +241,8 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **n.a.** control: prefers the correlated-consistent case (> .5): no pair scores (learner has no familiarity)
 - **n.a.** conflict: prefers the correlated-consistent case (> .5): no pair scores (learner has no familiarity)
 
-### cf82_exp3 / varied / GCM
-- **FAIL** control: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.492 [0.370,0.613]
-- **FAIL** conflict: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.467 [0.352,0.582]
-
-### cf82_exp3 / varied / Prototype
-- **FAIL** control: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.483 [0.366,0.601]
-- **FAIL** conflict: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.473 [0.358,0.589]
-
-### cf82_exp3 / varied / Cobweb (photo)
-- **n.a.** control: prefers the correlated-consistent case (> .5): no pair scores (learner has no familiarity)
-- **n.a.** conflict: prefers the correlated-consistent case (> .5): no pair scores (learner has no familiarity)
+### cf82_exp4 / canonical / Diffusion (modes)
+- **PASS** old patterns classified above chance: old accuracy 0.854 (sanity check; no human data)
 
 ### cf82_exp4 / canonical / GCM
 - **PASS** old patterns classified above chance: old accuracy 0.858 (sanity check; no human data)
@@ -372,14 +253,9 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 ### cf82_exp4 / canonical / Cobweb (photo)
 - **PASS** old patterns classified above chance: old accuracy 0.988 (sanity check; no human data)
 
-### cf82_exp4 / varied / GCM
-- **PASS** old patterns classified above chance: old accuracy 0.525 (sanity check; no human data)
-
-### cf82_exp4 / varied / Prototype
-- **PASS** old patterns classified above chance: old accuracy 0.507 (sanity check; no human data)
-
-### cf82_exp4 / varied / Cobweb (photo)
-- **PASS** old patterns classified above chance: old accuracy 0.611 (sanity check; no human data)
+### gb88 / canonical / Diffusion (modes)
+- **FAIL** P(Rare|S_i) ordered S1 > S2 > S3 > S4: model 0.53, 0.27, 0.29, 0.17
+- **FAIL** closer to base-rate-neglect curve than to normative (human pattern: qualitative): mean |model-neglect|=0.185, mean |model-normative|=0.057
 
 ### gb88 / canonical / GCM
 - **FAIL** P(Rare|S_i) ordered S1 > S2 > S3 > S4: model 0.43, 0.20, 0.24, 0.15
@@ -393,17 +269,10 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** P(Rare|S_i) ordered S1 > S2 > S3 > S4: model 0.53, 0.20, 0.20, 0.06
 - **FAIL** closer to base-rate-neglect curve than to normative (human pattern: qualitative): mean |model-neglect|=0.252, mean |model-normative|=0.043
 
-### gb88 / varied / GCM
-- **PASS** P(Rare|S_i) ordered S1 > S2 > S3 > S4: model 0.27, 0.26, 0.26, 0.24
-- **FAIL** closer to base-rate-neglect curve than to normative (human pattern: qualitative): mean |model-neglect|=0.245, mean |model-normative|=0.119
-
-### gb88 / varied / Prototype
-- **PASS** P(Rare|S_i) ordered S1 > S2 > S3 > S4: model 0.50, 0.50, 0.49, 0.48
-- **PASS** closer to base-rate-neglect curve than to normative (human pattern: qualitative): mean |model-neglect|=0.154, mean |model-normative|=0.217
-
-### gb88 / varied / Cobweb (photo)
-- **PASS** P(Rare|S_i) ordered S1 > S2 > S3 > S4: model 0.31, 0.24, 0.20, 0.17
-- **FAIL** closer to base-rate-neglect curve than to normative (human pattern: qualitative): mean |model-neglect|=0.269, mean |model-normative|=0.082
+### hv76_uniform_low / canonical / Diffusion (modes)
+- **PASS** prototype more accurate than high distortions: P=0.85 H=0.36
+- **PASS** accuracy falls with distortion (Low > High, new items): L=0.74 M=0.50 H=0.36
+- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.46 size6=0.53 size9=0.61
 
 ### hv76_uniform_low / canonical / GCM
 - **PASS** prototype more accurate than high distortions: P=0.71 H=0.34
@@ -420,20 +289,10 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** accuracy falls with distortion (Low > High, new items): L=0.91 M=0.61 H=0.42
 - **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.61 size6=0.62 size9=0.71
 
-### hv76_uniform_low / varied / GCM
-- **PASS** prototype more accurate than high distortions: P=0.62 H=0.34
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.55 M=0.41 H=0.34
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.30 size6=0.44 size9=0.56
-
-### hv76_uniform_low / varied / Prototype
-- **PASS** prototype more accurate than high distortions: P=0.50 H=0.34
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.46 M=0.39 H=0.34
-- **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.40 size6=0.41 size9=0.38
-
-### hv76_uniform_low / varied / Cobweb (photo)
-- **PASS** prototype more accurate than high distortions: P=0.96 H=0.41
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.88 M=0.59 H=0.41
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.58 size6=0.63 size9=0.67
+### hv76_mixed / canonical / Diffusion (modes)
+- **PASS** prototype more accurate than high distortions: P=0.76 H=0.38
+- **PASS** accuracy falls with distortion (Low > High, new items): L=0.58 M=0.51 H=0.38
+- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.39 size6=0.45 size9=0.63
 
 ### hv76_mixed / canonical / GCM
 - **PASS** prototype more accurate than high distortions: P=0.61 H=0.38
@@ -450,20 +309,11 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** accuracy falls with distortion (Low > High, new items): L=0.76 M=0.56 H=0.42
 - **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.48 size6=0.56 size9=0.71
 
-### hv76_mixed / varied / GCM
-- **PASS** prototype more accurate than high distortions: P=0.50 H=0.36
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.45 M=0.39 H=0.36
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.24 size6=0.41 size9=0.55
-
-### hv76_mixed / varied / Prototype
-- **PASS** prototype more accurate than high distortions: P=0.43 H=0.34
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.41 M=0.37 H=0.34
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.37 size6=0.38 size9=0.37
-
-### hv76_mixed / varied / Cobweb (photo)
-- **PASS** prototype more accurate than high distortions: P=0.83 H=0.44
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.75 M=0.55 H=0.44
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.45 size6=0.57 size9=0.72
+### hc84_feedback_low / canonical / Diffusion (modes)
+- **PASS** prototype more accurate than high distortions: P=0.83 H=0.38
+- **PASS** accuracy falls with distortion (Low > High, new items): L=0.76 M=0.46 H=0.38
+- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.47 size6=0.56 size9=0.57
+- **PASS** learning above chance: mean accuracy 0.642 (chance 0.333)
 
 ### hc84_feedback_low / canonical / GCM
 - **PASS** prototype more accurate than high distortions: P=0.86 H=0.34
@@ -483,23 +333,11 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.66 size6=0.62 size9=0.75
 - **PASS** learning above chance: mean accuracy 0.803 (chance 0.333)
 
-### hc84_feedback_low / varied / GCM
-- **PASS** prototype more accurate than high distortions: P=0.74 H=0.37
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.69 M=0.46 H=0.37
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.36 size6=0.49 size9=0.68
-- **PASS** learning above chance: mean accuracy 0.605 (chance 0.333)
-
-### hc84_feedback_low / varied / Prototype
-- **PASS** prototype more accurate than high distortions: P=0.59 H=0.35
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.56 M=0.43 H=0.35
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.46 size6=0.43 size9=0.46
-- **PASS** learning above chance: mean accuracy 0.508 (chance 0.333)
-
-### hc84_feedback_low / varied / Cobweb (photo)
-- **PASS** prototype more accurate than high distortions: P=0.99 H=0.40
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.97 M=0.64 H=0.40
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.65 size6=0.63 size9=0.73
-- **PASS** learning above chance: mean accuracy 0.795 (chance 0.333)
+### hc84_feedback_medium / canonical / Diffusion (modes)
+- **PASS** prototype more accurate than high distortions: P=0.83 H=0.33
+- **PASS** accuracy falls with distortion (Low > High, new items): L=0.87 M=0.60 H=0.33
+- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.60 size6=0.53 size9=0.67
+- **PASS** learning above chance: mean accuracy 0.638 (chance 0.333)
 
 ### hc84_feedback_medium / canonical / GCM
 - **PASS** prototype more accurate than high distortions: P=0.51 H=0.34
@@ -519,24 +357,6 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.51 size6=0.70 size9=0.81
 - **PASS** learning above chance: mean accuracy 0.786 (chance 0.333)
 
-### hc84_feedback_medium / varied / GCM
-- **PASS** prototype more accurate than high distortions: P=0.47 H=0.37
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.48 M=0.42 H=0.37
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.24 size6=0.41 size9=0.62
-- **PASS** learning above chance: mean accuracy 0.473 (chance 0.333)
-
-### hc84_feedback_medium / varied / Prototype
-- **PASS** prototype more accurate than high distortions: P=0.44 H=0.36
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.44 M=0.40 H=0.36
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.38 size6=0.40 size9=0.41
-- **PASS** learning above chance: mean accuracy 0.415 (chance 0.333)
-
-### hc84_feedback_medium / varied / Cobweb (photo)
-- **PASS** prototype more accurate than high distortions: P=0.87 H=0.46
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.83 M=0.62 H=0.46
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.50 size6=0.61 size9=0.80
-- **PASS** learning above chance: mean accuracy 0.744 (chance 0.333)
-
 ### hc84_feedback_high / canonical / GCM
 - **FAIL** prototype more accurate than high distortions: P=0.36 H=0.36
 - **PASS** accuracy falls with distortion (Low > High, new items): L=0.38 M=0.36 H=0.36
@@ -554,24 +374,6 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** accuracy falls with distortion (Low > High, new items): L=0.53 M=0.50 H=0.43
 - **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.32 size6=0.50 size9=0.64
 - **PASS** learning above chance: mean accuracy 0.601 (chance 0.333)
-
-### hc84_feedback_high / varied / GCM
-- **PASS** prototype more accurate than high distortions: P=0.36 H=0.35
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.36 M=0.37 H=0.35
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.19 size6=0.37 size9=0.53
-- **PASS** learning above chance: mean accuracy 0.407 (chance 0.333)
-
-### hc84_feedback_high / varied / Prototype
-- **PASS** prototype more accurate than high distortions: P=0.36 H=0.35
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.35 M=0.36 H=0.35
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.34 size6=0.35 size9=0.37
-- **PASS** learning above chance: mean accuracy 0.363 (chance 0.333)
-
-### hc84_feedback_high / varied / Cobweb (photo)
-- **PASS** prototype more accurate than high distortions: P=0.52 H=0.43
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.49 M=0.49 H=0.43
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.32 size6=0.47 size9=0.63
-- **PASS** learning above chance: mean accuracy 0.576 (chance 0.333)
 
 ### hc84_feedback_mixed / canonical / GCM
 - **PASS** prototype more accurate than high distortions: P=0.67 H=0.34
@@ -591,24 +393,6 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.55 size6=0.63 size9=0.78
 - **PASS** learning above chance: mean accuracy 0.787 (chance 0.333)
 
-### hc84_feedback_mixed / varied / GCM
-- **PASS** prototype more accurate than high distortions: P=0.58 H=0.36
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.55 M=0.42 H=0.36
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.25 size6=0.45 size9=0.62
-- **PASS** learning above chance: mean accuracy 0.506 (chance 0.333)
-
-### hc84_feedback_mixed / varied / Prototype
-- **PASS** prototype more accurate than high distortions: P=0.47 H=0.35
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.46 M=0.40 H=0.35
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.40 size6=0.40 size9=0.42
-- **PASS** learning above chance: mean accuracy 0.426 (chance 0.333)
-
-### hc84_feedback_mixed / varied / Cobweb (photo)
-- **PASS** prototype more accurate than high distortions: P=0.94 H=0.45
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.90 M=0.59 H=0.45
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.51 size6=0.64 size9=0.79
-- **PASS** learning above chance: mean accuracy 0.763 (chance 0.333)
-
 ### hc84_nofeedback_low / canonical / GCM
 - **FAIL** prototype more accurate than high distortions: P=0.33 H=0.33
 - **FAIL** accuracy falls with distortion (Low > High, new items): L=0.33 M=0.33 H=0.33
@@ -626,24 +410,6 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** accuracy falls with distortion (Low > High, new items): L=0.41 M=0.39 H=0.38
 - **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.41 size6=0.46 size9=0.31
 - **PASS** learning above chance without feedback (after label matching): mean accuracy 0.413 (chance 0.333)
-
-### hc84_nofeedback_low / varied / GCM
-- **FAIL** prototype more accurate than high distortions: P=0.33 H=0.33
-- **FAIL** accuracy falls with distortion (Low > High, new items): L=0.33 M=0.33 H=0.33
-- **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.33 size6=0.33 size9=0.33
-- **FAIL** learning above chance without feedback (after label matching): mean accuracy 0.333 (chance 0.333)
-
-### hc84_nofeedback_low / varied / Prototype
-- **FAIL** prototype more accurate than high distortions: P=0.33 H=0.33
-- **FAIL** accuracy falls with distortion (Low > High, new items): L=0.33 M=0.33 H=0.33
-- **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.33 size6=0.33 size9=0.33
-- **FAIL** learning above chance without feedback (after label matching): mean accuracy 0.333 (chance 0.333)
-
-### hc84_nofeedback_low / varied / Cobweb (photo)
-- **PASS** prototype more accurate than high distortions: P=0.43 H=0.34
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.43 M=0.38 H=0.34
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.30 size6=0.41 size9=0.45
-- **PASS** learning above chance without feedback (after label matching): mean accuracy 0.403 (chance 0.333)
 
 ### hc84_nofeedback_medium / canonical / GCM
 - **FAIL** prototype more accurate than high distortions: P=0.33 H=0.33
@@ -663,24 +429,6 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.47 size6=0.28 size9=0.46
 - **PASS** learning above chance without feedback (after label matching): mean accuracy 0.411 (chance 0.333)
 
-### hc84_nofeedback_medium / varied / GCM
-- **FAIL** prototype more accurate than high distortions: P=0.33 H=0.33
-- **FAIL** accuracy falls with distortion (Low > High, new items): L=0.33 M=0.33 H=0.33
-- **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.33 size6=0.33 size9=0.33
-- **FAIL** learning above chance without feedback (after label matching): mean accuracy 0.333 (chance 0.333)
-
-### hc84_nofeedback_medium / varied / Prototype
-- **FAIL** prototype more accurate than high distortions: P=0.33 H=0.33
-- **FAIL** accuracy falls with distortion (Low > High, new items): L=0.33 M=0.33 H=0.33
-- **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.33 size6=0.33 size9=0.33
-- **FAIL** learning above chance without feedback (after label matching): mean accuracy 0.333 (chance 0.333)
-
-### hc84_nofeedback_medium / varied / Cobweb (photo)
-- **PASS** prototype more accurate than high distortions: P=0.37 H=0.34
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.38 M=0.38 H=0.34
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.27 size6=0.47 size9=0.36
-- **PASS** learning above chance without feedback (after label matching): mean accuracy 0.373 (chance 0.333)
-
 ### hc84_nofeedback_high / canonical / GCM
 - **FAIL** prototype more accurate than high distortions: P=0.33 H=0.33
 - **FAIL** accuracy falls with distortion (Low > High, new items): L=0.33 M=0.33 H=0.33
@@ -698,24 +446,6 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **FAIL** accuracy falls with distortion (Low > High, new items): L=0.38 M=0.39 H=0.38
 - **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.43 size6=0.52 size9=0.20
 - **PASS** learning above chance without feedback (after label matching): mean accuracy 0.388 (chance 0.333)
-
-### hc84_nofeedback_high / varied / GCM
-- **FAIL** prototype more accurate than high distortions: P=0.33 H=0.33
-- **FAIL** accuracy falls with distortion (Low > High, new items): L=0.33 M=0.33 H=0.33
-- **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.33 size6=0.33 size9=0.33
-- **FAIL** learning above chance without feedback (after label matching): mean accuracy 0.333 (chance 0.333)
-
-### hc84_nofeedback_high / varied / Prototype
-- **FAIL** prototype more accurate than high distortions: P=0.33 H=0.33
-- **FAIL** accuracy falls with distortion (Low > High, new items): L=0.33 M=0.33 H=0.33
-- **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.33 size6=0.33 size9=0.33
-- **FAIL** learning above chance without feedback (after label matching): mean accuracy 0.333 (chance 0.333)
-
-### hc84_nofeedback_high / varied / Cobweb (photo)
-- **PASS** prototype more accurate than high distortions: P=0.36 H=0.35
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.37 M=0.36 H=0.35
-- **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.40 size6=0.43 size9=0.24
-- **PASS** learning above chance without feedback (after label matching): mean accuracy 0.361 (chance 0.333)
 
 ### hc84_nofeedback_mixed / canonical / GCM
 - **FAIL** prototype more accurate than high distortions: P=0.33 H=0.33
@@ -735,23 +465,10 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.34 size6=0.51 size9=0.38
 - **PASS** learning above chance without feedback (after label matching): mean accuracy 0.409 (chance 0.333)
 
-### hc84_nofeedback_mixed / varied / GCM
-- **FAIL** prototype more accurate than high distortions: P=0.33 H=0.33
-- **FAIL** accuracy falls with distortion (Low > High, new items): L=0.33 M=0.33 H=0.33
-- **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.33 size6=0.33 size9=0.33
-- **FAIL** learning above chance without feedback (after label matching): mean accuracy 0.333 (chance 0.333)
-
-### hc84_nofeedback_mixed / varied / Prototype
-- **FAIL** prototype more accurate than high distortions: P=0.33 H=0.33
-- **FAIL** accuracy falls with distortion (Low > High, new items): L=0.33 M=0.33 H=0.33
-- **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.33 size6=0.33 size9=0.33
-- **FAIL** learning above chance without feedback (after label matching): mean accuracy 0.333 (chance 0.333)
-
-### hc84_nofeedback_mixed / varied / Cobweb (photo)
-- **PASS** prototype more accurate than high distortions: P=0.40 H=0.35
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.40 M=0.38 H=0.35
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.24 size6=0.39 size9=0.49
-- **PASS** learning above chance without feedback (after label matching): mean accuracy 0.381 (chance 0.333)
+### me88 / canonical / Diffusion (modes)
+- **FAIL** inverse base-rate effect: P(R | PC+PR) > .5: P(R)=0.469 [0.286,0.652]
+- **FAIL** base rate respected on shared cue: P(R | I) < .5: P(R|I)=0.500
+- **PASS** training items learned (I+PC -> C, I+PR -> R above chance): acc I+PC=0.91 I+PR=0.88
 
 ### me88 / canonical / GCM
 - **FAIL** inverse base-rate effect: P(R | PC+PR) > .5: P(R)=0.125 [0.004,0.246]
@@ -768,20 +485,10 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** base rate respected on shared cue: P(R | I) < .5: P(R|I)=0.469
 - **PASS** training items learned (I+PC -> C, I+PR -> R above chance): acc I+PC=0.97 I+PR=0.91
 
-### me88 / varied / GCM
-- **FAIL** inverse base-rate effect: P(R | PC+PR) > .5: P(R)=0.249 [0.190,0.308]
-- **PASS** base rate respected on shared cue: P(R | I) < .5: P(R|I)=0.247
-- **FAIL** training items learned (I+PC -> C, I+PR -> R above chance): acc I+PC=0.88 I+PR=0.45
-
-### me88 / varied / Prototype
-- **FAIL** inverse base-rate effect: P(R | PC+PR) > .5: P(R)=0.477 [0.427,0.526]
-- **PASS** base rate respected on shared cue: P(R | I) < .5: P(R|I)=0.462
-- **PASS** training items learned (I+PC -> C, I+PR -> R above chance): acc I+PC=0.62 I+PR=0.62
-
-### me88 / varied / Cobweb (photo)
-- **FAIL** inverse base-rate effect: P(R | PC+PR) > .5: P(R)=0.336 [0.185,0.487]
-- **PASS** base rate respected on shared cue: P(R | I) < .5: P(R|I)=0.302
-- **PASS** training items learned (I+PC -> C, I+PR -> R above chance): acc I+PC=0.97 I+PR=0.73
+### shj_all / canonical / Diffusion (modes)
+- **PASS** I < II (error): I=17.5 II=20.1
+- **FAIL** II < mean(III,IV,V) (error): II=20.1 III-V=19.1
+- **PASS** mean(III,IV,V) < VI (error): III-V=19.1 VI=19.7
 
 ### shj_all / canonical / GCM
 - **PASS** I < II (error): I=22.2 II=29.5
@@ -797,19 +504,4 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** I < II (error): I=5.3 II=6.4
 - **PASS** II < mean(III,IV,V) (error): II=6.4 III-V=6.8
 - **PASS** mean(III,IV,V) < VI (error): III-V=6.8 VI=7.3
-
-### shj_all / varied / GCM
-- **PASS** I < II (error): I=46.7 II=49.3
-- **FAIL** II < mean(III,IV,V) (error): II=49.3 III-V=48.1
-- **PASS** mean(III,IV,V) < VI (error): III-V=48.1 VI=50.4
-
-### shj_all / varied / Prototype
-- **PASS** I < II (error): I=48.2 II=49.9
-- **FAIL** II < mean(III,IV,V) (error): II=49.9 III-V=49.0
-- **PASS** mean(III,IV,V) < VI (error): III-V=49.0 VI=50.6
-
-### shj_all / varied / Cobweb (photo)
-- **PASS** I < II (error): I=35.4 II=45.5
-- **FAIL** II < mean(III,IV,V) (error): II=45.5 III-V=41.0
-- **PASS** mean(III,IV,V) < VI (error): III-V=41.0 VI=47.6
 
