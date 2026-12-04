@@ -361,3 +361,11 @@ The one combination not yet tried: the extracted hierarchy with the read-out ing
 stimuli), alpha 2, canonical, 16 participants; tag r16c_a2. Diagnostic of whether the frozen developed model's structure
 can carry the effect; the model is not trained on the experiment here (see R19 plan).
 R16c SM98 result (job 4940785, 16 participants, posterior): exceptions .50 .59 .66 .71 .74 .77 .79 .80 .81 .82, other items .54 -> .88: FAIL. Size weighting does not rescue the frozen developed model's hierarchy (its basins never place the exception with the other category's items: the model has not learned the lab categories).
+
+## R19 (2026-12-04, user chose "Developed model (Recommended)"): the diffusion model is the participant (docs/PLAN_R19.md)
+Step 0 = feasibility calibration of trial-by-trial learning (the 2026-12-02 token-learning failure used params=emb, SGD,
+VARIED photos): rule1d_color, CANONICAL, 4 participants, existing DiffusionLearner (dpsych/learner.py; label tokens start
+as copies of the null token; responses = ELBO), settings A all/adam_reset/lr 1e-4/k 8, B all/adam_reset/3e-4/8,
+C all/sgd/1e-3/8, D emb/adam_reset/1e-2/8, E all/adam_reset/3e-4/4. Pass = training accuracy > .6 (same gate as the other
+learners). Tags r19cal_{A..E}. If nothing passes: the label pathway must be made functional during development
+(conditioning on single-factor tokens with null dropout) - to be registered separately.
