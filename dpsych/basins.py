@@ -25,6 +25,12 @@ from . import zw_core
 T_GRID = (25, 50, 100, 150, 200, 300, 400, 500, 600, 800)
 
 
+def _canon(col):
+    """Partition of items given by one level's basin ids, relabelled by first occurrence (equal partitions -> equal tuples)."""
+    m = {}
+    return tuple(m.setdefault(int(v), len(m)) for v in col)
+
+
 def _key(photo):
     return hashlib.sha1(np.ascontiguousarray(photo).tobytes()).hexdigest()
 
@@ -245,9 +251,10 @@ class CobwebBasinLearner(BasinLearner):
     is an unseen value: count 0). Recognition: sum_c w_c log p(x|c) over expanded nodes, w = normalised p(x|c) (paper).
     alpha and max_nodes are Cobweb's per-experiment settings (paper / cobweb-psych scripts)."""
 
-    def __init__(self, model_eps, labels, ref_modes, alpha=2.0, max_nodes=100, t_grid=T_GRID, seed=0):
+    def __init__(self, model_eps, labels, ref_modes, alpha=2.0, max_nodes=100, t_grid=T_GRID, seed=0, dedupe=False):
         super().__init__(model_eps, labels, ref_modes, alpha=alpha, t_grid=t_grid, seed=seed)
         self.max_nodes = int(max_nodes)
+        self.dedupe = dedupe  # R16b: one attribute per distinct partition of the studied items (coarsest level of each)
         self.keys, self.codes, self.lab = [], [], []  # studied items: key, basin id per level, label counts
         self._tree = None
 
@@ -289,7 +296,15 @@ class CobwebBasinLearner(BasinLearner):
         mem = np.zeros((len(nodes), I))
         for a, s in enumerate(nodes):
             mem[a, list(s)] = 1
-        self._tree = (codes, mem, children)
+        attrs = list(range(len(self.t_grid)))
+        if self.dedupe:  # R16b: identical partitions are one attribute; the probe is read at the coarsest such level
+            seen = {}
+            for li in reversed(attrs):  # coarse to fine, so the first level kept per partition is the coarsest
+                canon = _canon(codes[:, li])
+                if max(canon) > 0:  # a partition with one block describes no item (Cobweb has no constant feature)
+                    seen.setdefault(canon, li)
+            attrs = sorted(seen.values()) or [len(self.t_grid) - 1]
+        self._tree = (codes, mem, children, attrs)
 
     def _evidence(self, photo_modes):
         Lc, L = len(self.labels), len(self.t_grid)
@@ -297,13 +312,13 @@ class CobwebBasinLearner(BasinLearner):
             return np.full(Lc, 1.0 / Lc), np.ones(1), np.zeros(1)
         if self._tree is None:
             self._build()
-        codes, mem, children = self._tree
+        codes, mem, children, attrs = self._tree
         w_item = np.array([c.sum() for c in self.lab])           # exposures per item
         lab = np.stack(self.lab)                                  # (I, Lc)
         n = mem @ w_item                                          # (nodes,)
-        probe = [self._basin(li, photo_modes[li], create=False) for li in range(L)]
+        probe = {li: self._basin(li, photo_modes[li], create=False) for li in attrs}
         ll = np.zeros(len(n))
-        for li in range(L):
+        for li in attrs:
             V = len(self.reps[li])
             match = (codes[:, li] == probe[li]).astype(float) if probe[li] is not None else np.zeros(len(w_item))
             av = mem @ (match * w_item)

@@ -41,7 +41,7 @@ for s in range(4):
     print("Hamming -> mean # levels sharing a basin:", {int(h): round(float(same[same[:, 0] == h, 1].mean()), 2) for h in np.unique(same[:, 0])})
     if s == 0:
         L._build()
-        cds, mem, children = L._tree
+        cds, mem, children, _ = L._tree
         for ex in ("A7", "B7", "A1"):
             i = names.index(ex)
             probe_modes = L.cache[L.keys[i]]

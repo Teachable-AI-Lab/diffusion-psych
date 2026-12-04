@@ -256,3 +256,12 @@ features with no identity attribute and no duplicated attribute. The coarse leve
 the exception sits with the other category's items at t = 500-600 in 3 of 4 participants, and items one feature apart
 share more levels than items six apart (Hamming 1: 2.3-2.9 levels; 6: 1.0). Proposed R16b (awaiting user): one
 attribute per DISTINCT partition (identical levels are one attribute, as identical member sets are one node).
+
+## R16b (2026-12-04, user chose "Dedupe partitions (Recommended)"): one attribute per distinct partition
+R16 with the attribute set rebuilt from the studied items whenever a new item arrives: levels whose basins partition the
+studied items identically are ONE attribute (as identical member sets are one node), the probe read at the coarsest
+level of each group (the broadest scale giving that partition); a one-block partition (all studied items in one basin)
+is not an attribute (it describes no item; Cobweb's tasks have no constant feature; it would mechanically favour large
+concepts) - this exclusion was fixed before any R16b result. Everything else as R16 (Cobweb predict, alpha per paper,
+max_nodes 100). Gate per alpha in {0.1, 1, 2}: rule1d canonical > .6 median factor. Reported: sm98 (2) first, then
+hr77 (1), ms78_exp1/2 (0.1); tags r16b_a{alpha}.

@@ -48,6 +48,7 @@ p.add_argument("--backoff", action="store_true", help="R15b: hierarchical backof
 p.add_argument("--sigma_m", type=float, default=0.0, help="R15c: memory-encoding noise; > 0 selects the noisy-trace basin learner")
 p.add_argument("--cobweb", action="store_true", help="R16: Cobweb predict (best-first, p(x|c)-weighted) over basins")
 p.add_argument("--max_nodes", type=int, default=100, help="R16: Cobweb max_nodes")
+p.add_argument("--dedupe", action="store_true", help="R16b: one attribute per distinct non-trivial partition")
 p.add_argument("--feature", default="pixel", choices=["pixel", "bottleneck"], help="R12: bottleneck")
 p.add_argument("--bandwidth", default="mmse", choices=["mmse", "spread"], help="R12: spread (glimpse spread)")
 p.add_argument("--res", type=int, default=16)
@@ -136,7 +137,7 @@ elif args.learner == "basins":  # registry R15: mode-basin concepts (dccg ascent
         ref = basins.reference_modes(meps, data.to_tensor_batch(imgs[ref_idx]).to(dev))
         torch.save(ref.cpu(), refp + ".tmp"); os.replace(refp + ".tmp", refp)
     if args.cobweb:  # R16: Cobweb predict ported onto the basin hierarchy
-        make = lambda s: basins.CobwebBasinLearner(meps, labels, ref, alpha=args.alpha_labels, max_nodes=args.max_nodes, seed=s)  # noqa: E731
+        make = lambda s: basins.CobwebBasinLearner(meps, labels, ref, alpha=args.alpha_labels, max_nodes=args.max_nodes, seed=s, dedupe=args.dedupe)  # noqa: E731
     elif args.sigma_m > 0:  # R15c
         make = lambda s: basins.NoisyTraceBasinLearner(meps, labels, ref, args.sigma_m, alpha=args.alpha_labels, seed=s)  # noqa: E731
     else:
