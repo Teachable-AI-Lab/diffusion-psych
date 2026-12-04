@@ -290,3 +290,6 @@ with these stimuli (scripts/calib_hpos.py, job 4937186; levels of 10 shared by t
 distance apart): delta 2 2.75, 4 2.56, 6 2.46, 8 2.54, 10 2.50, 12 2.46, 15 2.46, 20 2.54, 25 2.65 - flat in delta and
 close to the object factors (2.9-3.4), unlike camera (1.0). Check after the change: scripts/diag_sm98_salience.py on the
 new stimuli. Reported: sm98 canonical, alpha 2, tag r17_a2. Earlier sm98 tags used the camera stimuli (pre-R17 code).
+R17 salience check (2026-12-04, job 4937315, new SM98 stimuli, 16 participants, one-feature pairs; levels shared / pixel
+RMS): shape 3.31 / 11.3, size 3.31 / 11.4, vertical 3.06 / 19.2, hhalf 2.91 / 20.2, hoff 2.81 / 20.6, color 2.59 / 15.7.
+All six features within 2.6-3.3 (camera was 1.0): the SM98 features are now comparably salient to the model.
