@@ -227,3 +227,105 @@ class NoisyTraceBasinLearner(BasinLearner):
         w = np.clip(pmi, 0, None)
         w = w / w.sum() if w.sum() > 0 else np.full(L, 1.0 / L)
         return (w[:, None] * p_sc).sum(0), w, pmi
+
+
+class CobwebBasinLearner(BasinLearner):
+    """Registry R16 (user approved 2026-12-03): Cobweb's prediction ported 1:1 onto the diffusion model's basin hierarchy.
+
+    Cobweb (cobweb-private src/cobweb_discrete_tree.cpp CobwebDiscreteTree::predict, used by every cobweb-psych main-branch
+    experiment and by the Rational Account paper, arXiv 2603.29895): best-first from the root over concept nodes ordered
+    by log p(x|c), up to max_nodes; prediction = sum_c p(x|c) p(label|c) / sum_c p(x|c) over the expanded nodes, with
+      log p(x|c)   = sum_attr log[(n_c(attr = x_attr) + alpha) / (n_c + (V_attr + 1) alpha)]   (log_prob_instance)
+      p(label|c)   = (n_c(label) + alpha) / (n_c + V_label alpha)                              (predict_probs).
+    Port: Cobweb's attributes are the stimulus features; ours are the developed model's mode basins, one attribute per
+    noise level t (the basin a photo falls into at t; V_t = basins seen at t). Cobweb's nodes are its concepts; ours are
+    the basins of every level (members = studied items whose mode falls into the basin), one node per distinct member
+    set (a basin holding exactly the items of a coarser one is the same concept), parent = smallest strictly larger
+    node containing the members, root = all studied items. A probe is described by its own basins (an unseen basin at t
+    is an unseen value: count 0). Recognition: sum_c w_c log p(x|c) over expanded nodes, w = normalised p(x|c) (paper).
+    alpha and max_nodes are Cobweb's per-experiment settings (paper / cobweb-psych scripts)."""
+
+    def __init__(self, model_eps, labels, ref_modes, alpha=2.0, max_nodes=100, t_grid=T_GRID, seed=0):
+        super().__init__(model_eps, labels, ref_modes, alpha=alpha, t_grid=t_grid, seed=seed)
+        self.max_nodes = int(max_nodes)
+        self.keys, self.codes, self.lab = [], [], []  # studied items: key, basin id per level, label counts
+        self._tree = None
+
+    def study(self, photo, label):
+        if label is None:  # no-feedback learning: the learner's own response (as ModeLearner)
+            p = self.classify(photo, "train")[0]
+            label = self.labels[int(self.rng.choice(len(p), p=p / p.sum()))]
+        ph = photo[0] if photo.ndim == 4 else photo
+        k = _key(ph)
+        if k in self.keys:
+            i = self.keys.index(k)
+        else:
+            M = self._modes([ph])
+            self.keys.append(k)
+            self.codes.append([self._basin(li, M[li, 0], create=True) for li in range(len(self.t_grid))])
+            self.lab.append(np.zeros(len(self.labels)))
+            i = len(self.keys) - 1
+            self._tree = None
+        self.lab[i][self.labels.index(label)] += 1
+        self.N += 1
+
+    def _build(self):
+        """Distinct concepts (member sets) with parent/children links; root first."""
+        codes = np.array(self.codes)  # (I, L)
+        I = len(self.keys)
+        sets = {frozenset(range(I)): None}
+        for li in reversed(range(len(self.t_grid))):  # coarse to fine
+            for b in np.unique(codes[:, li]):
+                s = frozenset(np.flatnonzero(codes[:, li] == b).tolist())
+                sets.setdefault(s, None)
+        nodes = sorted(sets, key=len, reverse=True)
+        parent = [None] * len(nodes)
+        for a in range(1, len(nodes)):
+            cands = [b for b in range(len(nodes)) if len(nodes[b]) > len(nodes[a]) and nodes[a] < nodes[b]]
+            parent[a] = min(cands, key=lambda b: len(nodes[b])) if cands else 0
+        children = [[] for _ in nodes]
+        for a in range(1, len(nodes)):
+            children[parent[a]].append(a)
+        mem = np.zeros((len(nodes), I))
+        for a, s in enumerate(nodes):
+            mem[a, list(s)] = 1
+        self._tree = (codes, mem, children)
+
+    def _evidence(self, photo_modes):
+        Lc, L = len(self.labels), len(self.t_grid)
+        if not self.keys:
+            return np.full(Lc, 1.0 / Lc), np.ones(1), np.zeros(1)
+        if self._tree is None:
+            self._build()
+        codes, mem, children = self._tree
+        w_item = np.array([c.sum() for c in self.lab])           # exposures per item
+        lab = np.stack(self.lab)                                  # (I, Lc)
+        n = mem @ w_item                                          # (nodes,)
+        probe = [self._basin(li, photo_modes[li], create=False) for li in range(L)]
+        ll = np.zeros(len(n))
+        for li in range(L):
+            V = len(self.reps[li])
+            match = (codes[:, li] == probe[li]).astype(float) if probe[li] is not None else np.zeros(len(w_item))
+            av = mem @ (match * w_item)
+            ll += np.log(av + self.alpha) - np.log(n + (V + 1) * self.alpha)
+        p_lab = (mem @ lab + self.alpha) / (n[:, None] + Lc * self.alpha)
+        # best-first expansion from the root (CobwebDiscreteTree::predict), up to max_nodes
+        import heapq
+        heap, order = [(-ll[0], 0)], []
+        while heap and len(order) < self.max_nodes:
+            _, a = heapq.heappop(heap)
+            order.append(a)
+            for c in children[a]:
+                heapq.heappush(heap, (-ll[c], c))
+        order = np.array(order)
+        w = np.exp(ll[order] - ll[order].max())
+        w = w / w.sum()
+        return (w[:, None] * p_lab[order]).sum(0), w, ll[order]
+
+    def recognize(self, photos):
+        M = self._modes(list(photos))
+        out = []
+        for b in range(M.shape[1]):
+            _, w, ll = self._evidence(M[:, b])
+            out.append(float((w * ll).sum()))
+        return np.array(out)

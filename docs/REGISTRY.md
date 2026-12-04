@@ -224,3 +224,19 @@ R15c SM98 result (2026-12-03, canonical; segments 1-3 -> last 3 [95% CI of rise]
 prototypes/standards early .59. Exceptions never fall below .5 early; memory noise slows all items about equally
 (prototype advantage early .03), so no phase change: the SM98 criterion fails at both sigma_m. Remaining designs still
 run as registered (resume per subject on requeue).
+
+## R16 (2026-12-03, user approved "Sure, go for it - the general goal is that we port all of the cobweb experiments using naturalistic stimuli in a 1:1 way"): Cobweb's prediction ported 1:1 onto the basin hierarchy (dpsych/basins.py, CobwebBasinLearner; run_experiment --learner basins --cobweb)
+Diagnosis behind it: every earlier learner (R10, R15, R15b, R15c) averaged only the probe's own path with positive-PMI
+level weights from basin-count ratios. Cobweb (Rational Account, 2603.29895; cobweb-psych main; cobweb-private
+CobwebDiscreteTree::predict) instead expands up to max_nodes concepts best-first from the root, over the WHOLE tree, and
+weights each by p(x|c) with count-smoothed likelihoods log p(x|c) = sum_attr log[(n_c(x_attr) + alpha) / (n_c + (V + 1)
+alpha)]; label prediction (n_c(label) + alpha) / (n_c + V alpha). A rarely seen leaf is diffuse, so well-populated
+look-alike concepts (the other category's prototype region) dominate early: the paper's SM98 phase change at alpha = 2.
+Port: attributes = the basin a photo falls into at each noise level of T_GRID (V_t = basins seen at t); concepts =
+distinct member sets of basins at all levels, parent = smallest strict superset, root = all studied items; probe
+described by its own basins (unseen basin = unseen value). Recognition = sum_c w_c log p(x|c) over expanded nodes.
+Settings copied from Cobweb, not tuned: max_nodes = 100; alpha per experiment as in the paper / cobweb-psych main
+(SM98 2, HR77 1, MS78 0.1; others from docs/PORT_MAP.md). Reference check: Cobweb's own SM98 script rerun
+(scripts/cobweb_sm98_check.sbatch). Gate per alpha in {0.1, 1, 2}: rule1d canonical training accuracy > .6 on the median
+factor (4 participants). Reported runs after the gate: sm98 (alpha 2), hr77 (1), ms78_exp1/2 (0.1), then the rest of
+the cobweb-psych set per PORT_MAP; tags r16_a{alpha}.
