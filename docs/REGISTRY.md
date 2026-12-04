@@ -246,3 +246,13 @@ unchanged in env "cobweb", alpha 2, max_nodes 100, 16 seeds; P(correct) by segme
 change (flat below .5 for 3 segments, rising from segment 4, crossing .5 at segment 6).
 R16 validation (2026-12-03, job 4925600; rule1d canonical, mean of 4 participants per factor, median factor): alpha 0.1
 .982, 1 .948, 2 .921; every factor within .005 of the median; gate passes at every alpha.
+R16 SM98 result (2026-12-04, canonical, alpha 2): FAIL. Exceptions .72 early -> .94 late (+.22 [.17,.28]); prototypes/
+standards early only .74, so no early prototype advantage. Diagnosis (scripts/debug_r16.py, job 4928082, participants
+0-3 after segment 1): levels t = 25-300 are six IDENTICAL all-singleton partitions (every item its own basin), i.e. six
+copies of one item-identity attribute (V = 14). Each copy multiplies the leaf's advantage over any multi-item concept
+(alpha 2, n = 4: leaf (4+2)/(4+30) vs a 28-item concept (4+2)/(28+30) per copy, x1.7 each, ~x25 over six), so the
+exception's own leaf (p(A) .75) wins at once; probe A7 P(A) .63. Cobweb's SM98 attributes are six independent binary
+features with no identity attribute and no duplicated attribute. The coarse levels do carry the look-alike structure:
+the exception sits with the other category's items at t = 500-600 in 3 of 4 participants, and items one feature apart
+share more levels than items six apart (Hamming 1: 2.3-2.9 levels; 6: 1.0). Proposed R16b (awaiting user): one
+attribute per DISTINCT partition (identical levels are one attribute, as identical member sets are one node).
