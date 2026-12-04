@@ -244,3 +244,5 @@ R16 reference (2026-12-03, job 4926000, scripts/cobweb_sm98_check.sbatch; cobweb
 unchanged in env "cobweb", alpha 2, max_nodes 100, 16 seeds; P(correct) by segment): exceptions .36 .34 .34 .42 .47
 .51 .53 .55 .56 .57; prototypes .77 -> .98; standards .71 -> .96. Cobweb's current build reproduces the paper's phase
 change (flat below .5 for 3 segments, rising from segment 4, crossing .5 at segment 6).
+R16 validation (2026-12-03, job 4925600; rule1d canonical, mean of 4 participants per factor, median factor): alpha 0.1
+.982, 1 .948, 2 .921; every factor within .005 of the median; gate passes at every alpha.
