@@ -347,3 +347,10 @@ Six-slot arrays (scripts/sim_r18_slots.py, 16 participants): varied photos (+-2 
 value distance .61-.93 in pixel, bottleneck s.2/1/2, Tweedie s.2/1/2, RCG MoCo-v3, SD-VAE (0 = invariant) - no tested
 representation treats two photographs of the same slot value as the same. Canonical arrays (quantile grid, superseded):
 pixel .40 .41 .41 .43 .44 .46 .46 .47 .47 .49 (proto .71 -> .80 > std .65 -> .77); untrained net similar.
+Six-slot arrays, corrected scale grid (d1 = median nearest-distinct-neighbour distance; job 4938715, 16 participants;
+exceptions by segment | proto vs std first -> last): canonical pixel .36 .40 .44 .45 .47 .51 .51 .52 .53 .55 | .77->.87
+vs .72->.86; canonical bottleneck .40 .45 .50 .52 .55 .53 .59 .60 .61 .58 | .73->.88 vs .68->.86; canonical UNTRAINED
+.39 .43 .48 .51 .54 .58 ... .63; varied (fresh photos) bottleneck .39 .38 .37 .36 .34 ... .35 | .73->.86 vs .66->.77,
+pixel similar, UNTRAINED similar (prototype-dominated throughout, no transition: no exemplar is ever repeated); varied
+"whole" (one attribute per array) .50 flat. Trained = untrained network in every condition: the slot-array effects come
+from the slot structure + learner, not from the developed model's learned representation.
