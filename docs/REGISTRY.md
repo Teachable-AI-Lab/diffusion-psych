@@ -337,3 +337,13 @@ R18 step 2 oracle, all designs (docs/RESULTS_r18_oracle.md, 2026-12-04): 49/62 s
 .88 / .94 (3/4, 1/1); hr77 classification .78, recognition .92 (2/3; partial N); shj curves rho .83-.94, type order 3/3;
 hv76 3/3 x 2; hc84 2-4/4; cf82 exp1/4 pass, exp3 conflict fail; gb88 0/2 (normative, no base-rate neglect); me88 2/3
 (no inverse base-rate effect).
+R18 step 2 bottleneck, all designs (docs/RESULTS_r18_bottleneck.md): 48/62 checks; ms78_exp1 0/4 (rho .80; near ceiling),
+ms78_exp2 1/1, hr77 3/3 (classification .78, recognition .92), sm98 2/3 (exceptions .77 early), shj curves rho .84-.97,
+type order 3/3, cf82 exp3 2/2, gb88 0/2, hv76 3/3 x 2, hc84 2-4/4, me88 2/3. SM98 controls (bottleneck): LS items A7/B7
+.63 -> .95 = others; SHUFFLED labels .63 -> .95 = LS - the bottleneck learner memorises the 14 fixed photos, so category
+structure gives no benefit (oracle: shuffled .47 -> .70 vs LS .63 -> .88).
+Six-slot arrays (scripts/sim_r18_slots.py, 16 participants): varied photos (+-2 position jitter) degenerate (no learning,
+.49 flat) in every representation; invariance analysis (scripts/invariance_slots.py, 8 participants): within / between
+value distance .61-.93 in pixel, bottleneck s.2/1/2, Tweedie s.2/1/2, RCG MoCo-v3, SD-VAE (0 = invariant) - no tested
+representation treats two photographs of the same slot value as the same. Canonical arrays (quantile grid, superseded):
+pixel .40 .41 .41 .43 .44 .46 .46 .47 .47 .49 (proto .71 -> .80 > std .65 -> .77); untrained net similar.
