@@ -196,6 +196,12 @@ training accuracy > .6 on the median factor. Reported runs (canonical): sm98, sh
 tags r15b_a{alpha}.
 R15b validation (2026-12-03): rule1d canonical training accuracy (mean of 4 participants) .92-.95 (alpha .5), .91-.95 (1),
 .90-.93 (2), .88-.90 (4) on every object factor; gate passes at every alpha.
+R15b SM98 result (2026-12-03, canonical, analyze.py; exceptions in segments 1-3 -> last 3 segments [95% CI of rise]):
+alpha .5: .85 -> .95 (+.09 [.05,.13]); 1: .82 -> .94 (+.12 [.07,.16]); 2: .76 -> .92 (+.16 [.11,.20]); 4: .70 -> .91
+(+.21 [.15,.26]). Prototypes/standards early .93 / .91 / .89 / .86. Larger alpha lowers early exception accuracy
+monotonically and steepens the later rise (the Cobweb direction), but no alpha brings exceptions below .5 early: the
+SM98 phase-change criterion fails at every registered alpha (R10 .75, R15 .79). Not extended beyond alpha 4 without
+registration.
 
 ## R15c (2026-12-03, user approved "Yup, sounds good"): diffusion-native alpha = memory noise (dpsych/basins.py,
 ## NoisyTraceBasinLearner)
