@@ -31,6 +31,12 @@ import numpy as np
 from . import data, designs
 
 
+def _tell(learner, ix):
+    """Learners that read physical factors (oracle features, R18) are told the photo indices of the next call."""
+    if hasattr(learner, "tell_index"):
+        learner.tell_index(np.atleast_1d(np.asarray(ix)))
+
+
 def run_subject(design: designs.Design, learner, s: int, imgs, condition: str = "varied",
                 n_test_photos: int = 32, max_runs: int = 0) -> dict:
     if design.extra.get("distort"):  # hv76 / hc84 / me88: participant-specific stimulus plans
@@ -92,6 +98,7 @@ def run_subject(design: designs.Design, learner, s: int, imgs, condition: str = 
 
     def trial(it, label_given, block):
         x, idx = study_photo(it)
+        _tell(learner, idx)
         post = np.asarray(learner.classify(x, "train"))[0]
         learner.study(x, label_given)
         c = choose(post)
@@ -110,6 +117,7 @@ def run_subject(design: designs.Design, learner, s: int, imgs, condition: str = 
             row = {"item": it.name, "kind": it.kind, "label": it.label, "freq": it.freq}
             for k, ix in sets.items():
                 x = np.asarray(imgs[ix])
+                _tell(learner, ix)
                 post = np.asarray(learner.classify(x, "test"))
                 row[k] = {"photos": ix.tolist(), "post": post.tolist(),
                           "choice": [labels[choose(p_)] for p_ in post]}
@@ -243,6 +251,7 @@ def _run_distort(design, learner, s: int, imgs, condition: str, n_test_photos: i
     def trial(st, label_given, block):
         idx = study_pool.draw(spec_of(st), 1)
         x = np.asarray(imgs[idx])
+        _tell(learner, idx)
         post = np.asarray(learner.classify(x, "train"))[0]
         learner.study(x, label_given)  # label_given None = no feedback: the learner self-labels
         c = choose(post)
@@ -262,6 +271,7 @@ def _run_distort(design, learner, s: int, imgs, condition: str, n_test_photos: i
             else:
                 key, ix = "fresh", np.sort(test_pool.candidates(spec_of(st)))
             x = np.asarray(imgs[ix])
+            _tell(learner, ix)
             post = np.asarray(learner.classify(x, "test"))
             rows.append({"item": st.name, "kind": st.kind, "label": st.label, "freq": st.freq, "level": st.level,
                          key: {"photos": ix.tolist(), "post": post.tolist(),

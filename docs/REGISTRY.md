@@ -315,3 +315,14 @@ marginals = Gaussian smoothings); read-out = Cobweb predict.
 1d hierarchy over [features, label] (Cobweb trains on the label as one more attribute): discrete .37 .47 .58 .65 ...,
    proto .77 > std .72 early (Cobweb .77 / .71); mixture kappa 4 .42 .53 .62 ...; kappa 8 .40 .42 .50 .57 .... Early
    values now match Cobweb; the flat stretch over segments 1-3 does not.
+1e mass-weighted read-out n_c p(x|c) (+ label in concept formation): discrete .32 .33 .38 .42 .46 .49 .51 .53 .55 .56,
+   proto .78 > std .73 early - Cobweb's curve. Cobweb's tree (scripts/cobweb_tree2_sm98.py): root -> two clusters
+   {A7,B1-B6} / {B7,A1-A6} -> leaves, constant over learning; hundreds of single-exposure leaves in the look-alike cluster
+   outvote the exception's one leaf early; n_c reproduces that vote.
+Step 2a (CPU, scripts/sim_r18_photos.py): same learner on single-photo representations (bottleneck / pixel, PCA 6-64,
+   study PCA): FAIL, exceptions .66-.70 early (no per-feature compounding in a non-additive space).
+Step 2 pipeline (dpsych/gausslearner.py, run_experiment --learner gausscobweb --feat oracle|bottleneck|pixel; registered
+   2026-12-04 before any reported run): attributes = physical factors (oracle; Cobweb's input, mechanism control) or PCA-16
+   of the developed model's bottleneck / pixels; Cobweb's per-experiment alpha (sm98 2, hr77 1, ms78 .1, cf82 exp1/3 .5,
+   exp4 .2, gb88 .5, hc84 .1; others 1); max_nodes 100; canonical. Smoke (sm98 oracle, 2 participants): exceptions .33 .31
+   .36 .42 .46 .50 .52 .55 .56 .58 (Cobweb .36 .34 .34 .42 .47 .51 .53 .55 .56 .57). Tags r18_{oracle,bottleneck,pixel}.
