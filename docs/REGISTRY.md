@@ -273,3 +273,11 @@ standards early .70. Posterior P(correct) by segment (scripts/sm98_curves.py): e
 .85 .86 .87, other items .60 -> .92; 3 of 16 participants below .5 for 1-2 segments, none with Cobweb's flat-then-rise
 shape (Cobweb reference .36 .34 .34 .42 .47 .51 ...). Exceptions lag other items by ~.1 early and ~.05 late, no dip.
 Hypothesis under test (scripts/diag_sm98_salience.py): the six physical factors are not equally salient to the model.
+SM98 stimulus salience (2026-12-04, scripts/diag_sm98_salience.py, jobs 4937093/4937113, 16 participants, item pairs
+differing in ONE abstract feature; noise levels of 10 at which the two photos share a basin / pixel RMS difference):
+shape 3.41 / 10.3, size 3.22 / 10.3, vertical 3.12 / 18.4, horizontal 3.06 / 18.6, color 2.91 / 15.3, camera 1.03 / 33.8
+(every camera pair: (0,2) 1.06, (0,1) 1.00, (1,2) 1.00). Five object factors are about equally salient to the model;
+camera height is not (photos one camera step apart never share a basin below t = 800), so the SM98 port is not 1:1 with
+the original's six equally salient letters: camera splits items by itself (A6 000001 and B6 111110 behave as extra
+exceptions). The designs.py comment "provisional until the salience pilot says whether camera is admissible" is now
+answered: inadmissible. Decision on the sixth feature pending (user).
