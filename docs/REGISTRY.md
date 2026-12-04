@@ -265,3 +265,6 @@ is not an attribute (it describes no item; Cobweb's tasks have no constant featu
 concepts) - this exclusion was fixed before any R16b result. Everything else as R16 (Cobweb predict, alpha per paper,
 max_nodes 100). Gate per alpha in {0.1, 1, 2}: rule1d canonical > .6 median factor. Reported: sm98 (2) first, then
 hr77 (1), ms78_exp1/2 (0.1); tags r16b_a{alpha}.
+R16b validation (2026-12-04, job 4936987): median factor alpha 0.1 .842, 1 .793, 2 .756; passes at every alpha. Note:
+accuracy is identical across all five factors (to 3 decimals), i.e. on rule1d the learner behaves as item memorisation
+(no use of photo similarity); the gate tests learning, so it passes, but this is flagged.
