@@ -354,3 +354,9 @@ vs .72->.86; canonical bottleneck .40 .45 .50 .52 .55 .53 .59 .60 .61 .58 | .73-
 pixel similar, UNTRAINED similar (prototype-dominated throughout, no transition: no exemplar is ever repeated); varied
 "whole" (one attribute per array) .50 flat. Trained = untrained network in every condition: the slot-array effects come
 from the slot structure + learner, not from the developed model's learned representation.
+
+## R16c (2026-12-04, user: "Have we tried hierarchical extraction of the diffusion model and then operating over it in a
+## cobweb-like way"): R16b (the developed model's own basin hierarchy, Cobweb predict) + mass-weighted read-out n_c p(x|c)
+The one combination not yet tried: the extracted hierarchy with the read-out ingredient R18 showed necessary. SM98 (R17
+stimuli), alpha 2, canonical, 16 participants; tag r16c_a2. Diagnostic of whether the frozen developed model's structure
+can carry the effect; the model is not trained on the experiment here (see R19 plan).

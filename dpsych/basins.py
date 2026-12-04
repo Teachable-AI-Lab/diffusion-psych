@@ -251,10 +251,11 @@ class CobwebBasinLearner(BasinLearner):
     is an unseen value: count 0). Recognition: sum_c w_c log p(x|c) over expanded nodes, w = normalised p(x|c) (paper).
     alpha and max_nodes are Cobweb's per-experiment settings (paper / cobweb-psych scripts)."""
 
-    def __init__(self, model_eps, labels, ref_modes, alpha=2.0, max_nodes=100, t_grid=T_GRID, seed=0, dedupe=False):
+    def __init__(self, model_eps, labels, ref_modes, alpha=2.0, max_nodes=100, t_grid=T_GRID, seed=0, dedupe=False, mass=False):
         super().__init__(model_eps, labels, ref_modes, alpha=alpha, t_grid=t_grid, seed=seed)
         self.max_nodes = int(max_nodes)
         self.dedupe = dedupe  # R16b: one attribute per distinct partition of the studied items (coarsest level of each)
+        self.mass = mass  # R16c: read-out weights n_c p(x|c) (the ingredient R18 showed necessary for the flat stretch)
         self.keys, self.codes, self.lab = [], [], []  # studied items: key, basin id per level, label counts
         self._tree = None
 
@@ -333,7 +334,8 @@ class CobwebBasinLearner(BasinLearner):
             for c in children[a]:
                 heapq.heappush(heap, (-ll[c], c))
         order = np.array(order)
-        w = np.exp(ll[order] - ll[order].max())
+        lw = ll[order] + (np.log(n[order]) if self.mass else 0.0)
+        w = np.exp(lw - lw.max())
         w = w / w.sum()
         return (w[:, None] * p_lab[order]).sum(0), w, ll[order]
 
