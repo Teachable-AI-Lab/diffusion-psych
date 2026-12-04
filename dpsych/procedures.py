@@ -144,7 +144,7 @@ def run_subject(design: designs.Design, learner, s: int, imgs, condition: str = 
             lab = it.label if it.label != "Either" else ("1" if rng.random() < 0.5 else "2")
             trial(it, lab, 0)
         rec["tests"]["final"] = test_items(design.test, recog=True)
-    elif design.name == "sm98":
+    elif design.name in ("sm98", "sm98_ls", "sm98_shuf"):
         n = max_runs or design.extra["blocks"]
         for b in range(n):
             for i in rng.permutation(len(design.train)):

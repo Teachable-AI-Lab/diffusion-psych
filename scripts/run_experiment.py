@@ -49,6 +49,7 @@ p.add_argument("--sigma_m", type=float, default=0.0, help="R15c: memory-encoding
 p.add_argument("--cobweb", action="store_true", help="R16: Cobweb predict (best-first, p(x|c)-weighted) over basins")
 p.add_argument("--max_nodes", type=int, default=100, help="R16: Cobweb max_nodes")
 p.add_argument("--dedupe", action="store_true", help="R16b: one attribute per distinct non-trivial partition")
+p.add_argument("--ablate", default="", help="R18 ablations: noprior,nomass,nolabel")
 p.add_argument("--feat", default="oracle", choices=["oracle", "bottleneck", "pixel"], help="R18: gausscobweb features")
 p.add_argument("--feature", default="pixel", choices=["pixel", "bottleneck"], help="R12: bottleneck")
 p.add_argument("--bandwidth", default="mmse", choices=["mmse", "spread"], help="R12: spread (glimpse spread)")
@@ -147,7 +148,7 @@ elif args.learner == "gausscobweb":  # registry R18 step 2: count-smoothed attri
     from dpsych.gausslearner import GaussCobwebLearner
 
     if args.feat == "oracle":
-        make = lambda s: GaussCobwebLearner(labels, alpha=args.alpha_labels, mode="oracle", max_nodes=args.max_nodes, seed=s)  # noqa: E731
+        make = lambda s: GaussCobwebLearner(labels, alpha=args.alpha_labels, mode="oracle", max_nodes=args.max_nodes, seed=s, ablate=args.ablate)  # noqa: E731
     else:
         import torch
 
@@ -160,7 +161,7 @@ elif args.learner == "gausscobweb":  # registry R18 step 2: count-smoothed attri
         ref_idx = np.sort(np.random.default_rng(8).choice(np.flatnonzero(~data.holdout_mask()), 512, replace=False))
         base = GaussCobwebLearner(labels, alpha=args.alpha_labels, mode=args.feat, edm=edm, ref_photos=np.asarray(imgs[ref_idx]))
         make = lambda s: GaussCobwebLearner(labels, alpha=args.alpha_labels, mode=args.feat, edm=edm, max_nodes=args.max_nodes,  # noqa: E731
-                                            seed=s, basis=(base.mu, base.U))
+                                            seed=s, basis=(base.mu, base.U), ablate=args.ablate)
 else:
     from dpsych.baselines import BASELINES
 

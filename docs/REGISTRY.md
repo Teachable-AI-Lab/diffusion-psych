@@ -326,3 +326,9 @@ Step 2 pipeline (dpsych/gausslearner.py, run_experiment --learner gausscobweb --
    of the developed model's bottleneck / pixels; Cobweb's per-experiment alpha (sm98 2, hr77 1, ms78 .1, cf82 exp1/3 .5,
    exp4 .2, gb88 .5, hc84 .1; others 1); max_nodes 100; canonical. Smoke (sm98 oracle, 2 participants): exceptions .33 .31
    .36 .42 .46 .50 .52 .55 .56 .58 (Cobweb .36 .34 .34 .42 .47 .51 .53 .55 .56 .57). Tags r18_{oracle,bottleneck,pixel}.
+R18 step 2 SM98 battery (2026-12-04, oracle features = physical factors, canonical, alpha 2, 16 participants;
+posterior P(correct) of exceptions by segment, scripts/sm98_curves.py): main .35 .34 .39 .44 .47 .50 .52 .54 .56 .57
+(Cobweb .36 .34 .34 .42 .47 .51 .53 .55 .56 .57); ablations: noprior .51 .62 .66 .68 ... .70 (never wrong: prior pull
+necessary); nomass .37 .43 .56 .64 ... .81 (no flat stretch: mass weighting necessary); nolabel .36 .33 .37 .41 ... .54
+(label helps, not essential). LS structure (sm98_ls): items A7/B7 .63 -> .88 = other items (no exception cost).
+Shuffled labels (sm98_shuf, partial): .47 -> .71, others .51 -> .72 (slow, unstructured).

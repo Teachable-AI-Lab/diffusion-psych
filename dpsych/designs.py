@@ -209,6 +209,27 @@ def smith_minda() -> Design:
     return Design("sm98", 6, 2, tr, tr, ("A", "B"), SM_FACTORS, 16, {"blocks": 40, "blocks_per_segment": 4})
 
 
+def smith_minda_shuffled() -> Design:
+    """Control C4 (docs/PLAN_SM98.md): sm98's 14 items and schedule with the category labels permuted across items (7 / 7,
+    fixed permutation, seed 1998), so labels carry no family-resemblance structure. Kinds keep the sm98 role of each item
+    (prototype / standard / exception) for comparison."""
+    base = smith_minda()
+    labs = [it.label for it in base.train]
+    perm = np.random.default_rng(1998).permutation(len(labs))
+    tr = [Item(it.name, it.code, labs[perm[i]], it.freq, it.kind) for i, it in enumerate(base.train)]
+    return Design("sm98_shuf", 6, 2, tr, tr, ("A", "B"), SM_FACTORS, 16, {"blocks": 40, "blocks_per_segment": 4})
+
+
+def smith_minda_ls() -> Design:
+    """Smith & Minda (1998) Exp 2, linearly separable structure (Appendix A; control C3 of docs/PLAN_SM98.md): same six
+    features, blocks and segments as sm98, no exceptions. Kinds: prototype (000000 / 111111) and standard."""
+    A = ["000000", "010000", "100000", "000101", "100001", "001010", "011000"]
+    B = ["111111", "111101", "110111", "101110", "011110", "101011", "010111"]
+    tr = [Item(f"A{i + 1}", _bits(c), "A", 1, "A-prototype" if i == 0 else "A-standard") for i, c in enumerate(A)]
+    tr += [Item(f"B{i + 1}", _bits(c), "B", 1, "B-prototype" if i == 0 else "B-standard") for i, c in enumerate(B)]
+    return Design("sm98_ls", 6, 2, tr, tr, ("A", "B"), SM_FACTORS, 16, {"blocks": 40, "blocks_per_segment": 4})
+
+
 # ---------------------------------------------------------------- Shepard, Hovland & Jenkins (1961)
 SHJ_FACTORS = ("shape", "color", "size")
 SHJ_A = {  # category A members of the 8 corners (binary codes), standard SHJ types
@@ -557,4 +578,4 @@ DESIGNS = {"ms78_exp1": medin_schaffer_exp1, "ms78_exp2": medin_schaffer_exp2, "
            "hv76_uniform_low": lambda: homa_vosburgh("uniform_low"), "hv76_mixed": lambda: homa_vosburgh("mixed"),
            **{f"hc84_{'feedback' if fb else 'nofeedback'}_{dist}": (lambda fb=fb, dist=dist: homa_cultice(fb, dist))
               for fb in (True, False) for dist in ("low", "medium", "high", "mixed")},
-           "me88": medin_edelson}
+           "me88": medin_edelson, "sm98_ls": smith_minda_ls, "sm98_shuf": smith_minda_shuffled}

@@ -36,10 +36,13 @@ SIG = (0.3, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0)
 
 class GaussCobwebLearner:
     def __init__(self, labels, alpha=1.0, mode="oracle", edm=None, ref_photos=None, n_pc=16, max_nodes=100, seed=0,
-                 basis=None):
+                 basis=None, ablate=""):
         self.labels, self.alpha, self.mode, self.max_nodes = list(labels), float(alpha), mode, int(max_nodes)
         self.rng = np.random.default_rng(30011 + seed)
         self.idx = None
+        # ablations (PLAN_SM98 C5-C7): noprior = feature alpha -> 1e-6 (label alpha kept); nomass = Cobweb weights p(x|c)
+        # without n_c; nolabel = concepts formed over features only
+        self.ablate = set(a for a in ablate.split(",") if a)
         self.keys, self.F, self.lab = [], [], []
         self._tree = None
         self._fcache = {}
@@ -137,7 +140,7 @@ class GaussCobwebLearner:
         w = lab.sum(1)
         I = len(X)
         H, d1 = self._hier_space(X)
-        Hl = np.concatenate([H, d1 * lab / lab.sum(1, keepdims=True)], 1)
+        Hl = H if "nolabel" in self.ablate else np.concatenate([H, d1 * lab / lab.sum(1, keepdims=True)], 1)
         sets = {frozenset(range(I)): None}
         if I > 1:
             for s in SIG:
@@ -167,7 +170,7 @@ class GaussCobwebLearner:
         if self._tree is None:
             self._build()
         children, memw, n, p_lab, X, h = self._tree
-        a = self.alpha
+        a = 1e-6 if "noprior" in self.ablate else self.alpha
         ll = np.zeros(len(n))
         for d in range(X.shape[1]):
             if self.mode == "oracle":
@@ -186,7 +189,7 @@ class GaussCobwebLearner:
             for ch in children[c]:
                 heapq.heappush(heap, (-ll[ch], ch))
         order = np.array(order)
-        lw = ll[order] + np.log(n[order])
+        lw = ll[order] + (0.0 if "nomass" in self.ablate else np.log(n[order]))
         wts = np.exp(lw - lw.max())
         wts /= wts.sum()
         return (wts[:, None] * p_lab[order]).sum(0), wts, ll[order]
