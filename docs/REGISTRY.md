@@ -194,3 +194,5 @@ concept (no second update; Cobweb's path has one node per distinct concept). PMI
 {0.5, 1, 2, 4}, all reported, never tuned per experiment. Gate per alpha: rule1d canonical (4 x 5 object factors)
 training accuracy > .6 on the median factor. Reported runs (canonical): sm98, shj_type1-6, ms78_exp1, ms78_exp2, hr77;
 tags r15b_a{alpha}.
+R15b validation (2026-12-03): rule1d canonical training accuracy (mean of 4 participants) .92-.95 (alpha .5), .91-.95 (1),
+.90-.93 (2), .88-.90 (4) on every object factor; gate passes at every alpha.
