@@ -6,7 +6,7 @@
 #SBATCH --gres=gpu:a40:1
 #SBATCH -c 8
 #SBATCH --mem=48G
-#SBATCH -t 04:00:00
+#SBATCH -t 08:00:00
 #SBATCH --exclude=sky1,hal,tars,t1000,vicki,johnny5,c3po,olivaw,ripl-s1,jill,gideon,nestor,samantha,kitt,xaea-12,voltron,heistotron,cyborg,major
 #SBATCH -o /coc/flash10/ksingara3/diffusion-psych/slurm/r15c_%j.out
 # R15c reported runs, canonical. Usage: sbatch run_r15c.sbatch <sigma_m>

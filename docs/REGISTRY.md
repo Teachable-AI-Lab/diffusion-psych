@@ -215,3 +215,7 @@ alpha = 1 (Laplace) fixed; PMI weights (R10). Approximations: fixed encoding-err
 scaled 1 / sqrt(n); modes recomputed at n = 1, 2, 4, 8, ... sigma_m in {0.556, 0.9 (= registered sigma_p), 1.456}, all
 reported. Gate per sigma_m: rule1d canonical training accuracy > .6 (median factor). Reported runs (after R15b's SM98
 result, per the user's plan): sm98, shj_type1-6, ms78_exp1, ms78_exp2, hr77; tags r15c_sm{sigma_m}.
+R15c validation (2026-12-03, job 4920805; rule1d canonical, mean of 4 participants per factor, median factor):
+sigma_m 0.556: .633 (factors .554-.675) PASS; 0.9: .612 (.577-.654) PASS; 1.456: .600 (.577-.640) FAIL (not > .6; no
+exception granted). Memory noise slows rule learning broadly (R15b .88-.95 on the same task). Reported runs submitted
+for sigma_m 0.556 and 0.9 only.
