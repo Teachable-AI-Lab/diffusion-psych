@@ -57,7 +57,7 @@ def run_subject(design: designs.Design, learner, s: int, imgs, condition: str = 
         within_band = design.extra.get("canon_free_within_band", False)
         fixed = {}
         for f in data.FACTORS:
-            if f in real.dim_factor or f in free:
+            if f in real.dim_factor or f in free or (f == "horizontal" and {"hhalf", "hoff"} & set(real.dim_factor)):
                 continue
             if f in ("horizontal", "vertical"):
                 fixed[f] = int(nrng.integers(10, 30))

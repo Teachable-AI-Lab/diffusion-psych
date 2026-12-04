@@ -58,6 +58,10 @@ def _bin_values(factor: str, rng, flip: bool = False) -> list:
         v = list(H_HALVES)
     elif factor == "vertical":
         v = list(V_HALVES)
+    elif factor == "hhalf":  # R17: horizontal half (band start 0 or 20)
+        v = [0, 20]
+    elif factor == "hoff":  # R17: offset within the half (band start +0 or +10)
+        v = [0, 10]
     elif factor in ("camera", "background"):
         v = list(rng.choice(3, 2, replace=False))
     else:
@@ -94,6 +98,9 @@ class Realization:
             s[self.dim_factor[d]] = self.values[d][v]
         if extra:
             s.update(extra)
+        if "hhalf" in s or "hoff" in s:  # R17: two binary features on one physical axis -> one horizontal band
+            h = int(s.pop("hhalf", 0)) + int(s.pop("hoff", 0))
+            s["horizontal"] = tuple(range(h, h + 10))
         return s
 
 
@@ -184,9 +191,12 @@ def hayes_roth() -> Design:
 
 
 # ---------------------------------------------------------------- Smith & Minda (1998) Exp 2, NLS
-# Five object factors + camera height; background (the most salient, whole-image factor) stays nuisance.
-# Provisional until the salience pilot (rule1d_*) says whether camera is admissible.
-SM_FACTORS = ("color", "shape", "size", "horizontal", "vertical", "camera")
+# Registry R17 (2026-12-04, user chose "Split position"): six equally salient binary features. The five object factors
+# share 2.9-3.4 of 10 noise levels for a one-feature change; camera shares 1.0 (inadmissible, now a fixed nuisance).
+# Horizontal position carries two features, hhalf (0 / 20) and hoff (0 / 10), combined into a width-10 band starting at
+# hhalf + hoff (canonical photos at 5, 15, 25, 35); position changes of 10 and 20 share 2.50 and 2.54 levels
+# (scripts/calib_hpos.py, fixed before any SM98 run with these stimuli).
+SM_FACTORS = ("color", "shape", "size", "hhalf", "hoff", "vertical")
 
 
 def smith_minda() -> Design:

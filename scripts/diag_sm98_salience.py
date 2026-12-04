@@ -27,7 +27,7 @@ for s in range(16):
     names = [k2[k][0] for k in L.keys]; phot = [k2[k][1] for k in L.keys]
     codes = np.array(L.codes)
     fac = rec["dim_factor"]
-    cam = tuple(sorted(rec["values"][fac.index("camera")]))
+    cam = tuple(sorted(rec["values"][fac.index("camera")])) if "camera" in fac else None
     for i in range(len(names)):
         for j in range(i + 1, len(names)):
             diff = [f for f, a, b in zip(fac, code[names[i]], code[names[j]]) if a != b]

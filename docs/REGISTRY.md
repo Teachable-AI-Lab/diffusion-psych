@@ -281,3 +281,12 @@ camera height is not (photos one camera step apart never share a basin below t =
 the original's six equally salient letters: camera splits items by itself (A6 000001 and B6 111110 behave as extra
 exceptions). The designs.py comment "provisional until the salience pilot says whether camera is admissible" is now
 answered: inadmissible. Decision on the sixth feature pending (user).
+
+## R17 (2026-12-04, user chose "Split position (Recommended)"): SM98 sixth feature from horizontal position
+Stimulus change only (learner = R16b). SM_FACTORS = color, shape, size, hhalf, hoff, vertical (camera becomes a fixed
+nuisance). hhalf in {0, 20} and hoff in {0, 10} combine into one horizontal band [h, h + 10), h = hhalf + hoff
+(canonical photos at 5 / 15 / 25 / 35; bands disjoint for the varied condition). Calibration fixed before any SM98 run
+with these stimuli (scripts/calib_hpos.py, job 4937186; levels of 10 shared by two canonical photos a horizontal
+distance apart): delta 2 2.75, 4 2.56, 6 2.46, 8 2.54, 10 2.50, 12 2.46, 15 2.46, 20 2.54, 25 2.65 - flat in delta and
+close to the object factors (2.9-3.4), unlike camera (1.0). Check after the change: scripts/diag_sm98_salience.py on the
+new stimuli. Reported: sm98 canonical, alpha 2, tag r17_a2. Earlier sm98 tags used the camera stimuli (pre-R17 code).
