@@ -369,3 +369,8 @@ as copies of the null token; responses = ELBO), settings A all/adam_reset/lr 1e-
 C all/sgd/1e-3/8, D emb/adam_reset/1e-2/8, E all/adam_reset/3e-4/4. Pass = training accuracy > .6 (same gate as the other
 learners). Tags r19cal_{A..E}. If nothing passes: the label pathway must be made functional during development
 (conditioning on single-factor tokens with null dropout) - to be registered separately.
+R19 step 0 result (2026-12-04, rule1d_color canonical, 4 participants, training accuracy): A all/adam/1e-4/k8 .43-.66;
+B all/adam/3e-4/k8 .47-.57; C all/sgd/1e-3/k8 .40-.59; E all/adam/3e-4/k4 .49-.63 (fine-tuning the whole network: chance);
+D emb/adam_reset/1e-2/k8 .94-.99 PASS. Registered R19 setting = D: the developed network frozen (the prior), each category a
+new label token (initialised as the null token) learned by Adam, 8 steps per trial; responses = the network's ELBO
+(R2). Reported runs: sm98, sm98_ls, sm98_shuf canonical, 16 participants each; tags r19_D.
