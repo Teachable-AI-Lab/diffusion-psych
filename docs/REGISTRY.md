@@ -332,3 +332,8 @@ posterior P(correct) of exceptions by segment, scripts/sm98_curves.py): main .35
 necessary); nomass .37 .43 .56 .64 ... .81 (no flat stretch: mass weighting necessary); nolabel .36 .33 .37 .41 ... .54
 (label helps, not essential). LS structure (sm98_ls): items A7/B7 .63 -> .88 = other items (no exception cost).
 Shuffled labels (sm98_shuf, partial): .47 -> .71, others .51 -> .72 (slow, unstructured).
+R16b hr77 (job 4937070) cancelled 2026-12-04 after 5h18m: superseded learner (R18).
+R18 step 2 oracle, all designs (docs/RESULTS_r18_oracle.md, 2026-12-04): 49/62 signature checks. sm98 3/3; ms78 rho
+.88 / .94 (3/4, 1/1); hr77 classification .78, recognition .92 (2/3; partial N); shj curves rho .83-.94, type order 3/3;
+hv76 3/3 x 2; hc84 2-4/4; cf82 exp1/4 pass, exp3 conflict fail; gb88 0/2 (normative, no base-rate neglect); me88 2/3
+(no inverse base-rate effect).
