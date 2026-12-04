@@ -219,3 +219,8 @@ R15c validation (2026-12-03, job 4920805; rule1d canonical, mean of 4 participan
 sigma_m 0.556: .633 (factors .554-.675) PASS; 0.9: .612 (.577-.654) PASS; 1.456: .600 (.577-.640) FAIL (not > .6; no
 exception granted). Memory noise slows rule learning broadly (R15b .88-.95 on the same task). Reported runs submitted
 for sigma_m 0.556 and 0.9 only.
+R15c SM98 result (2026-12-03, canonical; segments 1-3 -> last 3 [95% CI of rise]): sigma_m 0.556: exceptions .57 -> .66
+(+.09 [-.02,.20], CI includes 0), prototypes/standards early .60; sigma_m 0.9: exceptions .56 -> .70 (+.14 [.05,.24]),
+prototypes/standards early .59. Exceptions never fall below .5 early; memory noise slows all items about equally
+(prototype advantage early .03), so no phase change: the SM98 criterion fails at both sigma_m. Remaining designs still
+run as registered (resume per subject on requeue).
