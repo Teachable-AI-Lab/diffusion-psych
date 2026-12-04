@@ -360,3 +360,4 @@ from the slot structure + learner, not from the developed model's learned repres
 The one combination not yet tried: the extracted hierarchy with the read-out ingredient R18 showed necessary. SM98 (R17
 stimuli), alpha 2, canonical, 16 participants; tag r16c_a2. Diagnostic of whether the frozen developed model's structure
 can carry the effect; the model is not trained on the experiment here (see R19 plan).
+R16c SM98 result (job 4940785, 16 participants, posterior): exceptions .50 .59 .66 .71 .74 .77 .79 .80 .81 .82, other items .54 -> .88: FAIL. Size weighting does not rescue the frozen developed model's hierarchy (its basins never place the exception with the other category's items: the model has not learned the lab categories).
