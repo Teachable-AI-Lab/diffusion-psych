@@ -240,3 +240,7 @@ Settings copied from Cobweb, not tuned: max_nodes = 100; alpha per experiment as
 (scripts/cobweb_sm98_check.sbatch). Gate per alpha in {0.1, 1, 2}: rule1d canonical training accuracy > .6 on the median
 factor (4 participants). Reported runs after the gate: sm98 (alpha 2), hr77 (1), ms78_exp1/2 (0.1), then the rest of
 the cobweb-psych set per PORT_MAP; tags r16_a{alpha}.
+R16 reference (2026-12-03, job 4926000, scripts/cobweb_sm98_check.sbatch; cobweb-psych main exp_smith_minda.py run
+unchanged in env "cobweb", alpha 2, max_nodes 100, 16 seeds; P(correct) by segment): exceptions .36 .34 .34 .42 .47
+.51 .53 .55 .56 .57; prototypes .77 -> .98; standards .71 -> .96. Cobweb's current build reproduces the paper's phase
+change (flat below .5 for 3 segments, rising from segment 4, crossing .5 at segment 6).
