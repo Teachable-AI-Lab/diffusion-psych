@@ -268,3 +268,8 @@ hr77 (1), ms78_exp1/2 (0.1); tags r16b_a{alpha}.
 R16b validation (2026-12-04, job 4936987): median factor alpha 0.1 .842, 1 .793, 2 .756; passes at every alpha. Note:
 accuracy is identical across all five factors (to 3 decimals), i.e. on rule1d the learner behaves as item memorisation
 (no use of photo similarity); the gate tests learning, so it passes, but this is flagged.
+R16b SM98 result (2026-12-04, alpha 2): FAIL. Choices: exceptions .61 early -> .86 (+.25 [.19,.32]); prototypes/
+standards early .70. Posterior P(correct) by segment (scripts/sm98_curves.py): exceptions .49 .62 .71 .76 .79 .82 .83
+.85 .86 .87, other items .60 -> .92; 3 of 16 participants below .5 for 1-2 segments, none with Cobweb's flat-then-rise
+shape (Cobweb reference .36 .34 .34 .42 .47 .51 ...). Exceptions lag other items by ~.1 early and ~.05 late, no dip.
+Hypothesis under test (scripts/diag_sm98_salience.py): the six physical factors are not equally salient to the model.
