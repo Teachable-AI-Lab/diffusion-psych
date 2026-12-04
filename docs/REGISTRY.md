@@ -181,3 +181,8 @@ canonical): sm98, shj_type1-6, ms78_exp1, ms78_exp2, hr77, with R10 (tag main) a
 R15 validation (2026-12-03): rule1d canonical training accuracy .86-.99 for all 20 participants (5 factors x 4); gate
 (> .6 median factor) PASSES. Reported runs (tag r15, canonical): the registered designs first, then every remaining
 design (cheap: ~7 s per participant thanks to the mode cache), all reported.
+R15 first result + diagnosis (2026-12-03): SM98 early exception accuracy .79 (fail; rise .79 -> .91). scripts/debug_r15.py
+(one participant): every stimulus has its own basin at t <= 300 (14 singletons, no reference photo inside, PMI 3.7, 79%
+of the weight); basins pool at t >= 400 (11 / 7 / 2 / 1) but carry ~21% of the weight. A first exposure creates a full-
+strength fine concept, whereas Cobweb smooths a sparse node toward its parent. Proposed R15b (awaiting user): hierarchical
+backoff p_t(c|x) = (n_c,t + alpha p_{t+1}(c|x)) / (n_t + alpha) (Cobweb-style alpha), alpha reported as a sweep.
