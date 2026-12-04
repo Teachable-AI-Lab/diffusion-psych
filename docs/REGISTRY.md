@@ -299,3 +299,19 @@ early -> .89 (+.24 [.17,.32]); prototypes/standards early .69. Posterior by segm
 exceptions lag the other items by only ~.05. Remaining structural difference from Cobweb: Cobweb's likelihood multiplies
 six independent per-feature terms (the exception matches the other category on 5 of 6), whereas our attributes are
 whole-photo partitions at each noise level, so family resemblance across features never accumulates.
+
+## R18 (2026-12-04, user approved "Sure, let's go for it"): count-dependent continuous concepts (dpsych/gausscobweb.py)
+Step 1 = mechanism check on Cobweb's own SM98 features and procedure (no diffusion; scripts/sim_r18*_sm98.py; P(correct)
+of exceptions by segment; Cobweb discrete reference .36 .34 .34 .42 .47 .51 .53 .55 .56 .57, proto .77 -> .98, std
+.71 -> .96). Hierarchy = mean-shift modes of the learner's exposure-weighted memory over a sigma grid (diffusion
+marginals = Gaussian smoothings); read-out = Cobweb predict.
+1a Gaussian concepts, v = s^2 + prior_var kappa / (n + kappa): FAIL (kappa 2: .66 .80 .86 ...; kappa 8: .54 .62 ...;
+   proto = std). Unbounded densities: a leaf of exact copies is sharp after 4 exposures and wins at once.
+1b per-dimension mixture p(x_d|c) = [sum_i w_i K(x_d - x_id) + kappa p0(x_d)] / (n + kappa) (continuous form of
+   Cobweb's per-attribute smoothing; p0 = population kernel density): kappa 4 (= 2 alpha) .45 .54 .63 .70 ...; kappa 8
+   .43 .44 .52 .58 ...; kappa 16 .43 .40 .42 .46 .50 .54 .58 ... (flat then rising) - but late proto < std (.86 vs .91).
+1c Cobweb's EXACT discrete likelihood on our mean-shift hierarchy: .40 .49 .59 .66 ... (~ the mixture at kappa 4): the
+   mixture likelihood is a faithful port; the remaining gap is the hierarchy.
+1d hierarchy over [features, label] (Cobweb trains on the label as one more attribute): discrete .37 .47 .58 .65 ...,
+   proto .77 > std .72 early (Cobweb .77 / .71); mixture kappa 4 .42 .53 .62 ...; kappa 8 .40 .42 .50 .57 .... Early
+   values now match Cobweb; the flat stretch over segments 1-3 does not.
