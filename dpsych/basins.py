@@ -47,13 +47,14 @@ def modes_of(model_eps, x, t_grid=T_GRID, seed=0, n_iters=150, lr_base=0.3, batc
 
 
 class BasinLearner:
-    def __init__(self, model_eps, labels, ref_modes, alpha=1.0, t_grid=T_GRID, seed=0):
+    def __init__(self, model_eps, labels, ref_modes, alpha=1.0, t_grid=T_GRID, seed=0, backoff=False):
         self.m, self.labels, self.alpha, self.t_grid = model_eps, list(labels), float(alpha), tuple(t_grid)
         self.dev = next(model_eps.parameters()).device
         ab = model_eps.scheduler.alphas_cumprod[list(self.t_grid)].double()
         self.thr2 = (4 * (1 - ab)).float().to(self.dev)  # squared scale-space radius per level
         self.ref = ref_modes.to(self.dev)  # (L, R, D)
         self.seed = seed
+        self.backoff = backoff  # R15b: smooth each level toward the next coarser level (Cobweb-style alpha)
         self.cache = {}
         self.reps = [[] for _ in self.t_grid]      # per level: basin representative modes
         self.counts = [[] for _ in self.t_grid]    # per level: label counts per basin
@@ -104,6 +105,17 @@ class BasinLearner:
                 n_b, r_b = c.sum(), self.rcount[li][j]
                 p_sc[li] = (c + self.alpha) / (c.sum() + Lc * self.alpha)
             pmi[li] = math.log((n_b + 1) / (self.N + 1)) - math.log((r_b + 1) / (R + 1))
+        if self.backoff:  # R15b: p_t = (n_c,t + alpha p_{t+1}) / (n_t + alpha), from the coarsest level (uniform base)
+            cnt = []
+            for li in range(L):
+                j = self._basin(li, photo_modes[li], create=False)
+                cnt.append(self.counts[li][j] if j is not None else np.zeros(Lc))
+            base = np.full(Lc, 1.0 / Lc)
+            for li in reversed(range(L)):
+                c = cnt[li]
+                if li == L - 1 or not np.array_equal(c, cnt[li + 1]):  # a finer basin holding the same items is the same concept
+                    base = (c + self.alpha * base) / (c.sum() + self.alpha)
+                p_sc[li] = base
         w = np.clip(pmi, 0, None)
         w = w / w.sum() if w.sum() > 0 else np.full(L, 1.0 / L)
         return (w[:, None] * p_sc).sum(0), w, pmi

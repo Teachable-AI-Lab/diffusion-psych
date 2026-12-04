@@ -44,6 +44,7 @@ p.add_argument("--n_draws", type=int, default=1)
 p.add_argument("--sigma_p", type=float, default=0.2, help="perceptual (glimpse) noise; registry R8")
 p.add_argument("--alpha_labels", type=float, default=1.0, help="Laplace smoothing of label counts; registry R10")
 p.add_argument("--band", default="", help="lo:hi noise band for band-limited readout")
+p.add_argument("--backoff", action="store_true", help="R15b: hierarchical backoff smoothing (basins learner)")
 p.add_argument("--feature", default="pixel", choices=["pixel", "bottleneck"], help="R12: bottleneck")
 p.add_argument("--bandwidth", default="mmse", choices=["mmse", "spread"], help="R12: spread (glimpse spread)")
 p.add_argument("--res", type=int, default=16)
@@ -131,7 +132,7 @@ elif args.learner == "basins":  # registry R15: mode-basin concepts (dccg ascent
         ref_idx = np.sort(np.random.default_rng(8).choice(np.flatnonzero(~data.holdout_mask()), 512, replace=False))
         ref = basins.reference_modes(meps, data.to_tensor_batch(imgs[ref_idx]).to(dev))
         torch.save(ref.cpu(), refp + ".tmp"); os.replace(refp + ".tmp", refp)
-    make = lambda s: basins.BasinLearner(meps, labels, ref, alpha=args.alpha_labels, seed=s)  # noqa: E731
+    make = lambda s: basins.BasinLearner(meps, labels, ref, alpha=args.alpha_labels, seed=s, backoff=args.backoff)  # noqa: E731
 else:
     from dpsych.baselines import BASELINES
 

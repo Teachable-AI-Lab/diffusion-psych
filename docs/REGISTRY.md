@@ -186,3 +186,11 @@ R15 first result + diagnosis (2026-12-03): SM98 early exception accuracy .79 (fa
 of the weight); basins pool at t >= 400 (11 / 7 / 2 / 1) but carry ~21% of the weight. A first exposure creates a full-
 strength fine concept, whereas Cobweb smooths a sparse node toward its parent. Proposed R15b (awaiting user): hierarchical
 backoff p_t(c|x) = (n_c,t + alpha p_{t+1}(c|x)) / (n_t + alpha) (Cobweb-style alpha), alpha reported as a sweep.
+
+## R15b (2026-12-03, user approved "Approve R15b + alpha sweep"): hierarchical backoff, Cobweb-style alpha
+R15 with each level's prediction smoothed toward the next coarser level: p_t(c|x) = (n_c,t + alpha p_{t+1}(c|x)) /
+(n_t + alpha), uniform at the root; a finer basin holding exactly the same pooled counts as the coarser one is the same
+concept (no second update; Cobweb's path has one node per distinct concept). PMI level weights unchanged. alpha in
+{0.5, 1, 2, 4}, all reported, never tuned per experiment. Gate per alpha: rule1d canonical (4 x 5 object factors)
+training accuracy > .6 on the median factor. Reported runs (canonical): sm98, shj_type1-6, ms78_exp1, ms78_exp2, hr77;
+tags r15b_a{alpha}.
