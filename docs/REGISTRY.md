@@ -293,3 +293,9 @@ new stimuli. Reported: sm98 canonical, alpha 2, tag r17_a2. Earlier sm98 tags us
 R17 salience check (2026-12-04, job 4937315, new SM98 stimuli, 16 participants, one-feature pairs; levels shared / pixel
 RMS): shape 3.31 / 11.3, size 3.31 / 11.4, vertical 3.06 / 19.2, hhalf 2.91 / 20.2, hoff 2.81 / 20.6, color 2.59 / 15.7.
 All six features within 2.6-3.3 (camera was 1.0): the SM98 features are now comparably salient to the model.
+R17 SM98 result (2026-12-04, job 4937316, alpha 2, R16b learner, split-position stimuli): FAIL. Choices: exceptions .65
+early -> .89 (+.24 [.17,.32]); prototypes/standards early .69. Posterior by segment: exceptions .52 .65 .74 .79 .82 .85
+.86 .88 .89 .89; other items .56 .71 .80 .84 .87 .89 .90 .91 .92 .93. Equal feature salience did not produce the dip:
+exceptions lag the other items by only ~.05. Remaining structural difference from Cobweb: Cobweb's likelihood multiplies
+six independent per-feature terms (the exception matches the other category on 5 of 6), whereas our attributes are
+whole-photo partitions at each noise level, so family resemblance across features never accumulates.
