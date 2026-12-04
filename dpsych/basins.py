@@ -145,3 +145,85 @@ class BasinLearner:
 
 def reference_modes(model_eps, x_ref, t_grid=T_GRID, seed=4242):
     return modes_of(model_eps, x_ref, t_grid, seed=seed)
+
+
+class NoisyTraceBasinLearner(BasinLearner):
+    """Registry R15c (user approved 2026-12-03): the diffusion-native analogue of Cobweb's alpha.
+    Memory traces are noisy, current perception is not: one study exposure stores a glimpse x + sigma_m eps (EDM scale);
+    after n exposures the trace's observation noise is sigma_m / sqrt(n) (a fixed encoding-error direction per
+    participant x stimulus, scaled by 1 / sqrt(n); modes recomputed when n reaches 1, 2, 4, 8, ...). A trace takes part
+    at level t only when sigma_t > sigma_m / sqrt(n) (R8); its basin there is the dccg mode ascended from the observation
+    re-noised to sigma_t. The probe (clean photo) falls into the concept of all traces whose modes lie within
+    2 sqrt(1 - ab) of its own mode at t; pooled counts, p_t = (n_c + alpha) / (n + L alpha), alpha = 1; PMI weights (R10).
+    Early, an exception is stored noisily and lands in its look-alike prototype's basin; with repetition its trace
+    sharpens into its own basin: level t becomes the trace's own after about n = (sigma_m / sigma_t)^2 exposures, the
+    pseudo-count that Cobweb's alpha sets by hand."""
+
+    def __init__(self, model_eps, labels, ref_modes, sigma_m, alpha=1.0, t_grid=T_GRID, seed=0):
+        super().__init__(model_eps, labels, ref_modes, alpha=alpha, t_grid=t_grid, seed=seed)
+        ab = model_eps.scheduler.alphas_cumprod[list(self.t_grid)].double()
+        self.sig_t = torch.sqrt((1 - ab) / ab).float().to(self.dev)
+        self.sigma_m = float(sigma_m)
+        self.traces = {}  # key -> dict(x, eps, n, n_used, counts, modes (L, D) or None per level)
+
+    def _trace_modes(self, tr):
+        from .data import to_tensor_batch
+        s_obs = self.sigma_m / math.sqrt(tr["n"])
+        use = [li for li in range(len(self.t_grid)) if float(self.sig_t[li]) > s_obs]
+        tr["modes"] = [None] * len(self.t_grid)
+        if not use:
+            return
+        x = to_tensor_batch(tr["x"][None]).to(self.dev)
+        obs = x + s_obs * tr["eps"]
+        sched = self.m.scheduler
+        tl = torch.tensor([self.t_grid[li] for li in use], device=self.dev, dtype=torch.long)
+        ab = sched.alphas_cumprod.to(self.dev)[tl].view(-1, 1, 1, 1)
+        sig = torch.sqrt((1 - ab) / ab)
+        g = torch.Generator(device=self.dev).manual_seed(int(tr["seed"]))
+        extra = torch.sqrt((sig ** 2 - s_obs ** 2).clamp(min=0)) * torch.randn((len(use),) + tuple(x.shape[1:]),
+                                                                                device=self.dev, generator=g)
+        starts = torch.sqrt(ab) * (obs.expand(len(use), -1, -1, -1) + extra)
+        with torch.no_grad():
+            M = zw_core.batched_adam_ascent(self.m, sched, starts, tl, zw_core.make_lr_fn("adaptive", 0.3, sched), 150,
+                                            batch_size=512)
+        for j, li in enumerate(use):
+            tr["modes"][li] = M[j].reshape(-1)
+
+    def study(self, photo, label):
+        if label is None:
+            p = self.classify(photo, "train")[0]
+            label = self.labels[int(self.rng.choice(len(p), p=p / p.sum()))]
+        ph = photo[0] if photo.ndim == 4 else photo
+        k = _key(ph)
+        if k not in self.traces:
+            g = torch.Generator(device=self.dev).manual_seed(int(hashlib.sha1((k + str(self.seed)).encode()).hexdigest()[:8], 16))
+            self.traces[k] = dict(x=np.asarray(ph), eps=torch.randn((1, 3, 64, 64), device=self.dev, generator=g),
+                                  n=0, n_used=0, counts=np.zeros(len(self.labels)),
+                                  seed=int(hashlib.sha1((k + "s" + str(self.seed)).encode()).hexdigest()[:8], 16))
+        tr = self.traces[k]
+        tr["n"] += 1
+        tr["counts"][self.labels.index(label)] += 1
+        if tr["n"] & (tr["n"] - 1) == 0:  # n is a power of two: the trace's noise level changed enough to recompute
+            self._trace_modes(tr)
+        self.N += 1
+
+    def _evidence(self, photo_modes):
+        Lc, L = len(self.labels), len(self.t_grid)
+        R = self.ref.shape[1]
+        p_sc = np.full((L, Lc), 1.0 / Lc)
+        pmi = np.zeros(L)
+        trs = list(self.traces.values())
+        for li in range(L):
+            m = photo_modes[li]
+            c = np.zeros(Lc)
+            for tr in trs:
+                tm = tr["modes"][li] if tr["modes"] is not None else None
+                if tm is not None and float(((tm - m) ** 2).sum()) <= float(self.thr2[li]):
+                    c += tr["counts"]
+            r_b = int((((self.ref[li] - m[None]) ** 2).sum(1) <= self.thr2[li]).sum())
+            if c.sum() > 0:
+                p_sc[li] = (c + self.alpha) / (c.sum() + Lc * self.alpha)
+            pmi[li] = math.log((c.sum() + 1) / (self.N + 1)) - math.log((r_b + 1) / (R + 1))
+        w = np.clip(pmi, 0, None)
+        w = w / w.sum() if w.sum() > 0 else np.full(L, 1.0 / L)
+        return (w[:, None] * p_sc).sum(0), w, pmi

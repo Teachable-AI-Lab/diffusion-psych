@@ -196,3 +196,16 @@ training accuracy > .6 on the median factor. Reported runs (canonical): sm98, sh
 tags r15b_a{alpha}.
 R15b validation (2026-12-03): rule1d canonical training accuracy (mean of 4 participants) .92-.95 (alpha .5), .91-.95 (1),
 .90-.93 (2), .88-.90 (4) on every object factor; gate passes at every alpha.
+
+## R15c (2026-12-03, user approved "Yup, sounds good"): diffusion-native alpha = memory noise (dpsych/basins.py,
+## NoisyTraceBasinLearner)
+Cobweb's alpha does two jobs: granularity (diffusion: the noise level sigma_t) and evidence accumulation (a sparse node
+defers to its parent until its own data dominate). The diffusion counterpart of the second: memory traces are noisy
+(one exposure = glimpse x + sigma_m eps; n exposures -> noise sigma_m / sqrt(n)); a trace enters level t only when
+sigma_t > sigma_m / sqrt(n) and falls there into the basin ascended (dccg) from its noisy observation; level t becomes the
+trace's own after about n = (sigma_m / sigma_t)^2 exposures, a pseudo-count. Probe = clean photo (current perception is
+precise, memory is not). Concepts pool counts of traces whose modes are within 2 sqrt(1 - ab) of the probe's mode;
+alpha = 1 (Laplace) fixed; PMI weights (R10). Approximations: fixed encoding-error direction per participant x stimulus,
+scaled 1 / sqrt(n); modes recomputed at n = 1, 2, 4, 8, ... sigma_m in {0.556, 0.9 (= registered sigma_p), 1.456}, all
+reported. Gate per sigma_m: rule1d canonical training accuracy > .6 (median factor). Reported runs (after R15b's SM98
+result, per the user's plan): sm98, shj_type1-6, ms78_exp1, ms78_exp2, hr77; tags r15c_sm{sigma_m}.
