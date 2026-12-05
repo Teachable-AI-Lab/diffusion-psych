@@ -399,3 +399,4 @@ category token can acquire fine detail only as glimpses accumulate (noise of the
 counterpart of Cobweb's count-dependent alpha). Probe = the clean photograph. sigma_p = 0.9 (registered MPI3D value),
 0.5 and 0.2 reported as a sweep. Setting D otherwise (emb, adam_reset, lr 1e-2, k 8). Gate per sigma_p: rule1d_color
 canonical training accuracy > .6 (4 participants). Reported: sm98 canonical 16 participants; tags r19b_g{sigma_p}.
+R19b gate sigma_p 0.9 (job 4942070): rule1d_color training accuracy .517 .508 .492 .642 (mean .54) FAIL (< .6); sm98 runs at 0.9 cancelled (not reportable; no exception).
