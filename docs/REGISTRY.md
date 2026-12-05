@@ -467,3 +467,9 @@ other items climb .63 -> .91, then rise from segment 7 - Smith & Minda's verbati
 prototypes without any improvement on the exception items" for > 200 trials) - at chance rather than below it (Cobweb .34).
 Monotone over the sweep (exception gain segments 1-4: f1 +.23, .3 +.21, .1 +.24, .03 +.17, .01 +.04). Per the registration
 (controls at the ratio that shows the transition): sm98_ls and sm98_shuf at f .01; structure read-out at f .01.
+R19 network, all finished designs (2026-12-05 02:40, docs/RESULTS_r19_D_subset.md): 35/44 checks. ms78 rho .98/.92; hr77
+classification .90 recognition .80 (1/3); shj curves rho .72-.92, order I < III-V < VI pass, II < III-V fail (II 10.8 vs
+9.2); cf82 exp1/4 pass, exp3 conflict fail; GB88 PASS 2/2 (P(rare|S1..S4) .85 .63 .51 .31; closer to human base-rate
+neglect than to normative, |.07| vs |.30|) - the oracle learner failed it; ME88 inverse base-rate effect PASS (P(R|PC+PR)
+.84) - oracle failed; shared-cue check fails (.75); hc84 finished cells 3-4/4. Pending: hv76, hc84 feedback high/mixed,
+nofeedback mixed.
