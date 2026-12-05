@@ -454,3 +454,7 @@ R19d SM98 interim (2026-12-05 01:10; 10-12/16 participants per ratio; exceptions
 .81 | .70 -> .98; f.03 .46 .54 .57 .60 .57 .65 .71 .72 .74 .74 | .66 -> .97. Monotone: slower fine tokens delay the
 exceptions' recovery (near chance for 5 segments at .03 while others reach .94), not yet below .5 after segment 1.
 Sweep extended one step (registered before its results, 2026-12-05 01:10): fine_ratio 0.01 (gate + sm98), tag r19d_f0.01.
+R19 all designs, first results (docs/RESULTS_r19_D_subset.md, 2026-12-05 01:30): ms78_exp1 rho .98 with human item ordering
+(2/4 checks: prototypes not the top two), ms78_exp2 rho .92 (1/1); hr77 classification rho .90, recognition rho .80 (1/3:
+prototype not best, frequency raises classification too); cf82 exp1 pass (consistent .81 vs .62 uncorrelated), exp3
+conflict fail (.49). The network itself (frozen developed model + learned tokens) - no hand-written learner.
