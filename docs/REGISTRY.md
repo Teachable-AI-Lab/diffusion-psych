@@ -425,3 +425,4 @@ later. sigma_p = 0.9 (registered R8 value) primary; 0.5, 0.2 sweep; 0 = no-glimp
 canonical training accuracy > .6 (4 participants). Reported: sm98 canonical (16); then sm98_ls, sm98_shuf at the primary.
 Tags r19c_g{sigma_p}.
 R19c gate sigma_p 0.9 (job 4942604): .608 .567 .383 .533 (mean .52) FAIL; sm98 at 0.9 cancelled.
+R19c gates sigma_p 0.5: .608 .583 .400 .533 (.53) FAIL; 0.2: .650 .550 .400 .542 (.54) FAIL; sm98 at 0.5/0.2 cancelled. Near-identical across sigma_p -> suspect the read-out (zero weights at start, discrete votes), checked by the sigma_p 0 ablation.
