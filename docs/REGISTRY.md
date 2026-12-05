@@ -459,3 +459,11 @@ R19 all designs, first results (docs/RESULTS_r19_D_subset.md, 2026-12-05 01:30):
 prototype not best, frequency raises classification too); cf82 exp1 pass (consistent .81 vs .62 uncorrelated), exp3
 conflict fail (.49). The network itself (frozen developed model + learned tokens) - no hand-written learner.
 R19d gate fine_ratio 0.01 (job 4943477): .942 .967 .875 .933 PASS.
+R19d SM98 final curves (posterior; exceptions | others; 16 participants except f.01 12/16 at 02:10): f1 .52 .75 .73 .75 .73
+.74 .79 .77 .79 .77 | .76 -> .96; f.3 .53 .70 .70 .74 .78 .76 .82 .80 .81 .81 | .73 -> .98; f.1 .45 .61 .67 .69 .73 .73
+.78 .77 .79 .80 | .70 -> .98; f.03 .45 .54 .58 .62 .60 .62 .70 .69 .73 .72 | .66 -> .97; f.01 .45 .49 .51 .49 .47 .51 .57
+.60 .60 .59 | .63 .77 .84 .87 .89 .91 .92 .92 .93 .94. At f .01 the exceptions show NO gain for six segments while the
+other items climb .63 -> .91, then rise from segment 7 - Smith & Minda's verbatim description ("profound improvement on the
+prototypes without any improvement on the exception items" for > 200 trials) - at chance rather than below it (Cobweb .34).
+Monotone over the sweep (exception gain segments 1-4: f1 +.23, .3 +.21, .1 +.24, .03 +.17, .01 +.04). Per the registration
+(controls at the ratio that shows the transition): sm98_ls and sm98_shuf at f .01; structure read-out at f .01.
