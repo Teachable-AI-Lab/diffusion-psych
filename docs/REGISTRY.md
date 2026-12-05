@@ -383,3 +383,7 @@ PLAN_R19 as reported, never selected): lr 3e-3 and 1e-3, k 8, sm98 canonical, ta
 R19 SM98 controls (setting D, posterior; items A7/B7 | other items): LS .75 .79 .80 .85 .89 .86 .86 .86 .86 .94 | .70 -> .92
 (no cost: the exception cost is structural, as in the original); shuffled labels (14/16 participants) .69 -> .88 | .64 .81
 .85 ... .88 (slower than real categories early: family resemblance helps the network; arbitrary labels still learnable).
+R19 step-size sweep (sm98, posterior; exceptions | others): lr 1e-2 .52 .69 .70 ... .72 | .74 -> .94; lr 3e-3 .55 .67 .68
+.72 .79 ... .75 | .70 -> .96; lr 1e-3 (14/16) .45 .61 .64 .70 .76 ... .77 | .66 -> .97. Slower learning deepens the early
+exception error (monotone), no multi-segment flat stretch yet; lasting exception gap as in Cobweb's own run (.57 vs .96).
+Sweep extended one step (registered before results): lr 3e-4, tag r19_D_lr3e-4. All sweep values reported.
