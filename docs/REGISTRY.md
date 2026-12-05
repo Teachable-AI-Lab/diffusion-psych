@@ -432,3 +432,8 @@ slower learning = lower early exceptions and slower recovery, but at no rate a m
 R19c sigma_p 0 (reliability read-out, no glimpses; 12/16 participants): exceptions .49 .58 .57 .64 .65 .65 .70 .68 .69 .70 |
 others .59 -> .88: no prototype phase either (the low-noise band is accurate from the first blocks, so it earns trust first).
 R19c sigma_p 0 final (16 participants): exceptions .50 .58 .57 .65 .65 .64 .69 .67 .67 .66 | others .59 -> .88.
+
+## R19 all designs (2026-12-04, user "Go for it" on: write up the network's SM98 results, run the same network protocol on
+## every other effect, per-band tokens as a registered follow-up)
+Setting D unchanged (frozen developed network, learned category tokens, Adam lr 1e-2, k 8, ELBO read-out R2), canonical,
+human N, every design: ms78_exp1/2, hr77, shj_type1-6, cf82 (all), gb88, hv76 (both), hc84 (all 8), me88. Tag r19_D.
