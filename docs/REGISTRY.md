@@ -483,3 +483,9 @@ Figure figures/sm98_network.png (scripts/plot_sm98_network.py): (a) Cobweb; (b) 
 from segment 2; (c) network R19d f .01: B exception P(A) .59 .54 .53 .55 .53 .53 (misclassified six segments) -> .43 .43 .42
 .40 (crosses at segment 7), A exception near chance then rising; prototypes > standards throughout; (d) inside the network:
 high-noise band misclassifies exceptions every segment, low-noise band classifies them correctly.
+R19d f .01 controls final (16 each): LS A7/B7 .60 .75 .79 .83 .85 .85 .90 .89 .87 .91 = others .60 -> .90 (no exception
+cost: the flat phase is structural); shuffled labels .50 -> .84, others .56 .66 .71 ... .86 (slower than real categories,
+SM98 others .63 -> .93). Band classifiers at f .01 (4 participants) are noisier than at setting D and do not separate the
+routes as cleanly. 
+Overnight (2026-12-05 04:00), pending the author's decision on one uniform learner for the paper: every other design rerun
+with per-band tokens at fine_ratio .01 (tag r19d_f0.01). Not reported unless the author chooses it.
