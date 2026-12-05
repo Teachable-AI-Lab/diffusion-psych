@@ -69,8 +69,8 @@ human data is collected; human numbers come from the original papers.
 
 ## 4. Effects we show
 
-**Network with per-band tokens (ρ = .01) vs single token (setting D)**, same 17 designs: **20/27 vs 18/27** checks.
-HC84 and HV76-mixed are still running at ρ = .01.
+**Network with per-band tokens (ρ = .01) vs single token (setting D)**, all designs except the HC84 no-feedback cells:
+**39/46 vs 33/46** checks. The no-feedback cells are being rerun after a bug fix (see the HC84 note below).
 
 | Effect | ρ = .01 | Setting D |
 |---|---|---|
@@ -87,11 +87,13 @@ HC84 and HV76-mixed are still running at ρ = .01.
 | CF82 Exp 4 | ✅ | ✅ |
 | CF82 Exp 3 conflict pairs | ✗ (both) | ✗ |
 | HV76 prototype > high distortions; accuracy falls with distortion | ✅ | ✅ |
-| HV76 larger categories better on new items | ✅ .57/.66/.69 | ✗ reversed |
+| HV76 uniform-low: larger categories better on new items | ✅ .57/.66/.69 | ✗ reversed |
+| HV76 mixed: prototype > high; accuracy falls with distortion; size effect | ✅ 3/3 (sizes .40/.60/.81) | ✅ 3/3 (.43/.49/.61) |
 | ME88 shared cue follows base rate | ✅ .31 | ✗ .75 |
 | **ME88 inverse base-rate effect** | ✗ .41 | ✅ .84 |
 | **GB88 base-rate neglect** | ✗ near normative | ✅ |
-| HC84 (setting D only so far) | pending | feedback low/medium 3–4/4, high 2/4, mixed 3/4; no-feedback 4/4 |
+| HC84 with feedback (low / medium / high / mixed) | ✅ 4/4 in every cell | 3/4 (size reversed) / 4/4 / 2/4 (no learning at high distortion) / 3/4 |
+| HC84 without feedback | rerunning (bug fix) | rerunning (bug fix) |
 
 **Reading of the trade-off.** The coarse (high-noise) tokens track category frequency. With the fine route slowed, the
 network respects base rates: it gains HV76 category size and ME88's shared cue, and loses GB88 neglect and ME88's
@@ -115,8 +117,13 @@ and the base-rate trade-off openly. **Your decision.**
 ![MS78 exp1](overview/r19d_f0.01/ms78_exp1_canonical.png)
 ![MS78 exp2](overview/r19d_f0.01/ms78_exp2_canonical.png)
 
-### HV76 uniform-low (ρ = .01)
+### HV76 uniform-low and mixed (ρ = .01)
 ![HV76](overview/r19d_f0.01/hv76_uniform_low_canonical.png)
+![HV76 mixed](overview/r19d_f0.01/hv76_mixed_canonical.png)
+
+### HC84 with feedback, low and mixed distortion (ρ = .01)
+![HC84 low](overview/r19d_f0.01/hc84_feedback_low_canonical.png)
+![HC84 mixed](overview/r19d_f0.01/hc84_feedback_mixed_canonical.png)
 
 ### Base-rate trade-off: GB88 and ME88, ρ = .01 (top) vs setting D (bottom)
 ![GB88 f.01](overview/r19d_f0.01/gb88_canonical.png)
@@ -135,7 +142,10 @@ All setting-D figures are in `docs/overview/r19_D/`.
 
 - Your choice of one learner (recommended: per-band tokens, ρ = .01). Then regenerate the paper figures and resolve
   the `\pending` items.
-- HC84 and HV76-mixed at ρ = .01 (running).
+- HC84 no-feedback cells, both learners: rerunning after a bug fix. Without feedback, the network trained only the
+  lab-context token, so its category tokens never moved: every answer was exactly 1/3, and the earlier "passes" came
+  from labels matched after the fact. Now the network labels each photo by sampling its own posterior and trains that
+  token. The chance check now uses the label-matched chance level (.42), which the old results fail.
 - Basic-level section (ImageNet taxonomy, Wang et al. mode paths), not started under the network protocol.
 - Controls not yet run: untrained-network prior; Nosofsky & Zaki response scaling; sequential dependence
   (Palmeri & Flanery); SM98 Exp 3 (4-D, should show no prototype phase).
