@@ -387,3 +387,15 @@ R19 step-size sweep (sm98, posterior; exceptions | others): lr 1e-2 .52 .69 .70 
 .72 .79 ... .75 | .70 -> .96; lr 1e-3 (14/16) .45 .61 .64 .70 .76 ... .77 | .66 -> .97. Slower learning deepens the early
 exception error (monotone), no multi-segment flat stretch yet; lasting exception gap as in Cobweb's own run (.57 vs .96).
 Sweep extended one step (registered before results): lr 3e-4, tag r19_D_lr3e-4. All sweep values reported.
+
+## R19b (2026-12-04): glimpse encoding in the network learner (R8's imperfect perception)
+Measured weakness (scripts/r19_structure_table.py, 4 participants x lr 1e-2 / 1e-3): the network HAS the dichotomy -
+high-noise (sigma > 1) class evidence is negative for the exceptions at every segment (prototype route, the other
+category) and positive for prototypes/standards; low-noise (sigma < .1) evidence is positive and grows (exemplar route) -
+but the low-noise evidence is tens of nats from the first segments (the frozen network already represents the fixed
+photograph exactly; the token only points at it), so it decides every response. Principle (R8, registered 2026-12-02):
+perception is noisy; one study exposure = the photograph observed at perceptual noise sigma_p (fresh per trial), so a
+category token can acquire fine detail only as glimpses accumulate (noise of the mean ~ sigma_p / sqrt(n): the network
+counterpart of Cobweb's count-dependent alpha). Probe = the clean photograph. sigma_p = 0.9 (registered MPI3D value),
+0.5 and 0.2 reported as a sweep. Setting D otherwise (emb, adam_reset, lr 1e-2, k 8). Gate per sigma_p: rule1d_color
+canonical training accuracy > .6 (4 participants). Reported: sm98 canonical 16 participants; tags r19b_g{sigma_p}.

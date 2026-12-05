@@ -51,6 +51,7 @@ p.add_argument("--max_nodes", type=int, default=100, help="R16: Cobweb max_nodes
 p.add_argument("--dedupe", action="store_true", help="R16b: one attribute per distinct non-trivial partition")
 p.add_argument("--mass", action="store_true", help="R16c: mass-weighted read-out over the extracted basin hierarchy")
 p.add_argument("--ablate", default="", help="R18 ablations: noprior,nomass,nolabel")
+p.add_argument("--glimpse", type=float, default=0.0, help="R19b: study exposures are glimpses x + sigma eps (diffusion learner)")
 p.add_argument("--feat", default="oracle", choices=["oracle", "bottleneck", "pixel"], help="R18: gausscobweb features")
 p.add_argument("--feature", default="pixel", choices=["pixel", "bottleneck"], help="R12: bottleneck")
 p.add_argument("--bandwidth", default="mmse", choices=["mmse", "spread"], help="R12: spread (glimpse spread)")
@@ -91,7 +92,7 @@ if args.learner == "diffusion":
             return self.L.classify(data.to_tensor_batch(photos)).cpu().numpy()
 
         def study(self, photo, label):
-            self.L.study(data.to_tensor_batch(photo), label)
+            self.L.study(data.to_tensor_batch(photo), label, glimpse=args.glimpse)
 
         def recognize(self, photos):
             self.L.sigmas = grids["test"]

@@ -63,11 +63,14 @@ class DiffusionLearner:
         self.n_calls = 0
 
     # ------------------------------------------------------------------ learning
-    def study(self, x: torch.Tensor, label: str | None, lab_context: bool = True):
+    def study(self, x: torch.Tensor, label: str | None, lab_context: bool = True, glimpse: float = 0.0):
         """One feedback trial: k optimizer steps on the denoising loss of photograph x (1,3,64,64) under its
         label token (and the lab-context token), each step averaging n_noise noise draws."""
         self.model.eval()  # lab updates without dropout (gradients still flow in eval mode)
-        xs = x.to(self.dev).expand(self.n_noise, -1, -1, -1)
+        x = x.to(self.dev)
+        if glimpse > 0:  # R19b: one exposure = one noisy glimpse x + sigma_p eps (fresh per trial; R8 imperfect perception)
+            x = x + glimpse * torch.randn(x.shape, device=self.dev, generator=self.g)
+        xs = x.expand(self.n_noise, -1, -1, -1)
         toks = ([self.tok[label]] if label is not None else []) + ([LAB] if lab_context else [])
         if self.optim == "adam_reset":
             self.opt = torch.optim.Adam(self.ps, lr=self.lr)
