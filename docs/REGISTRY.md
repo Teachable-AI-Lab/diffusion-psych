@@ -431,3 +431,4 @@ R19 lr 3e-4 (16 participants): exceptions .44 .56 .57 .63 .64 .65 .69 .69 .70 .7
 slower learning = lower early exceptions and slower recovery, but at no rate a multi-segment stretch below .5.
 R19c sigma_p 0 (reliability read-out, no glimpses; 12/16 participants): exceptions .49 .58 .57 .64 .65 .65 .70 .68 .69 .70 |
 others .59 -> .88: no prototype phase either (the low-noise band is accurate from the first blocks, so it earns trust first).
+R19c sigma_p 0 final (16 participants): exceptions .50 .58 .57 .65 .65 .64 .69 .67 .67 .66 | others .59 -> .88.
