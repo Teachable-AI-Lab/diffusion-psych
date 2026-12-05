@@ -12,6 +12,7 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 | ms78_exp2 | canonical | Diffusion (gradient) | 32 | human_aconf_choice=0.92 | 1/1 |
 | hr77 | canonical | Diffusion (gradient) | 54 | classification=0.90, recognition=0.80 | 1/3 |
 | cf82_exp1_correlated | canonical | Diffusion (gradient) | 30 |  | 2/2 |
+| cf82_exp1_uncorrelated | canonical | Diffusion (gradient) | 30 |  | 0/0 |
 | cf82_exp3 | canonical | Diffusion (gradient) | 30 |  | 1/2 |
 | cf82_exp4 | canonical | Diffusion (gradient) | 30 |  | 1/1 |
 | gb88 | canonical | Diffusion (gradient) | 20 | normative_choice=1.00 | 2/2 |
@@ -23,13 +24,22 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 | shj_type5 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.86 | 0/0 |
 | shj_type6 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.92 | 0/0 |
 | hv76_uniform_low | canonical | Diffusion (gradient) | 36 |  | 2/3 |
+| hv76_mixed | canonical | Diffusion (gradient) | 36 |  | 3/3 |
+| hc84_feedback_low | canonical | Diffusion (gradient) | 24 |  | 3/4 |
+| hc84_feedback_medium | canonical | Diffusion (gradient) | 24 |  | 4/4 |
+| hc84_feedback_high | canonical | Diffusion (gradient) | 24 |  | 2/4 |
+| hc84_feedback_mixed | canonical | Diffusion (gradient) | 24 |  | 3/4 |
+| hc84_nofeedback_low | canonical | Diffusion (gradient) | 24 |  | 4/4 |
+| hc84_nofeedback_medium | canonical | Diffusion (gradient) | 24 |  | 4/4 |
+| hc84_nofeedback_high | canonical | Diffusion (gradient) | 24 |  | 4/4 |
+| hc84_nofeedback_mixed | canonical | Diffusion (gradient) | 24 |  | 4/4 |
 | shj_all | canonical | Diffusion (gradient) | 32 | overall_error_over_types=0.49 | 2/3 |
 
 ## Signature totals
 
 | condition | learner | passed | checked |
 |---|---|---|---|
-| canonical | Diffusion (gradient) | 18 | 27 |
+| canonical | Diffusion (gradient) | 49 | 62 |
 
 ## Signature checks
 
@@ -56,6 +66,9 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** pair: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.808 [0.732,0.885]
 - **PASS** Exp 1: preference correlated > uncorrelated condition: correlated 0.808 vs uncorrelated 0.617
 
+### cf82_exp1_uncorrelated / canonical / Diffusion (gradient)
+- **n.a.** pair: preference (control, report only): P(choose consistent) = 0.617 [0.533,0.701]
+
 ### cf82_exp3 / canonical / Diffusion (gradient)
 - **PASS** control: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.608 [0.514,0.702]
 - **FAIL** conflict: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.493 [0.378,0.609]
@@ -76,6 +89,59 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** prototype more accurate than high distortions: P=0.96 H=0.37
 - **PASS** accuracy falls with distortion (Low > High, new items): L=0.87 M=0.50 H=0.37
 - **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.65 size6=0.58 size9=0.50
+
+### hv76_mixed / canonical / Diffusion (gradient)
+- **PASS** prototype more accurate than high distortions: P=0.82 H=0.35
+- **PASS** accuracy falls with distortion (Low > High, new items): L=0.75 M=0.44 H=0.35
+- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.43 size6=0.49 size9=0.61
+
+### hc84_feedback_low / canonical / Diffusion (gradient)
+- **PASS** prototype more accurate than high distortions: P=0.96 H=0.36
+- **PASS** accuracy falls with distortion (Low > High, new items): L=0.88 M=0.40 H=0.36
+- **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.71 size6=0.53 size9=0.41
+- **PASS** learning above chance: mean accuracy 0.711 (chance 0.333)
+
+### hc84_feedback_medium / canonical / Diffusion (gradient)
+- **PASS** prototype more accurate than high distortions: P=0.60 H=0.36
+- **PASS** accuracy falls with distortion (Low > High, new items): L=0.59 M=0.54 H=0.36
+- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.46 size6=0.54 size9=0.50
+- **PASS** learning above chance: mean accuracy 0.609 (chance 0.333)
+
+### hc84_feedback_high / canonical / Diffusion (gradient)
+- **FAIL** prototype more accurate than high distortions: P=0.37 H=0.37
+- **FAIL** accuracy falls with distortion (Low > High, new items): L=0.36 M=0.37 H=0.37
+- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.31 size6=0.37 size9=0.42
+- **PASS** learning above chance: mean accuracy 0.474 (chance 0.333)
+
+### hc84_feedback_mixed / canonical / Diffusion (gradient)
+- **PASS** prototype more accurate than high distortions: P=0.90 H=0.34
+- **PASS** accuracy falls with distortion (Low > High, new items): L=0.77 M=0.50 H=0.34
+- **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.49 size6=0.64 size9=0.48
+- **PASS** learning above chance: mean accuracy 0.685 (chance 0.333)
+
+### hc84_nofeedback_low / canonical / Diffusion (gradient)
+- **PASS** prototype more accurate than high distortions: P=0.44 H=0.38
+- **PASS** accuracy falls with distortion (Low > High, new items): L=0.43 M=0.38 H=0.38
+- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.37 size6=0.41 size9=0.41
+- **PASS** learning above chance without feedback (after label matching): mean accuracy 0.417 (chance 0.333)
+
+### hc84_nofeedback_medium / canonical / Diffusion (gradient)
+- **PASS** prototype more accurate than high distortions: P=0.44 H=0.38
+- **PASS** accuracy falls with distortion (Low > High, new items): L=0.43 M=0.38 H=0.38
+- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.37 size6=0.41 size9=0.41
+- **PASS** learning above chance without feedback (after label matching): mean accuracy 0.417 (chance 0.333)
+
+### hc84_nofeedback_high / canonical / Diffusion (gradient)
+- **PASS** prototype more accurate than high distortions: P=0.44 H=0.38
+- **PASS** accuracy falls with distortion (Low > High, new items): L=0.43 M=0.38 H=0.38
+- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.37 size6=0.41 size9=0.41
+- **PASS** learning above chance without feedback (after label matching): mean accuracy 0.417 (chance 0.333)
+
+### hc84_nofeedback_mixed / canonical / Diffusion (gradient)
+- **PASS** prototype more accurate than high distortions: P=0.44 H=0.38
+- **PASS** accuracy falls with distortion (Low > High, new items): L=0.43 M=0.38 H=0.38
+- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.37 size6=0.41 size9=0.41
+- **PASS** learning above chance without feedback (after label matching): mean accuracy 0.417 (chance 0.333)
 
 ### shj_all / canonical / Diffusion (gradient)
 - **PASS** I < II (error): I=6.7 II=10.8

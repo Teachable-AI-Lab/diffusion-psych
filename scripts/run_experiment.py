@@ -90,12 +90,18 @@ if args.learner == "diffusion":
                                       n_sigma=args.n_sigma, n_eps=args.n_eps, seed=s, optim=args.optim,
                                       n_noise=args.n_noise, reference=reference, split_sigma=args.split_sigma or None,
                                       fine_ratio=args.fine_ratio)
+            self.rng = np.random.default_rng(40013 + s)  # self-labelling draws (no-feedback trials)
 
         def classify(self, photos, phase):
             self.L.sigmas = grids[phase]
             return self.L.classify(data.to_tensor_batch(photos)).cpu().numpy()
 
         def study(self, photo, label):
+            if label is None:  # no feedback (HC84): the network labels the photo itself by sampling its own posterior
+                # and trains that token (bug fix 2026-12-05: before, only the lab-context token trained, so category
+                # tokens never moved and no-feedback cells were chance; as GaussCobwebLearner.study)
+                p = np.asarray(self.classify(photo, "train"))[0].astype(np.float64)
+                label = labels[int(self.rng.choice(len(p), p=p / p.sum()))]
             self.L.study(data.to_tensor_batch(photo), label, glimpse=args.glimpse)
 
         def recognize(self, photos):

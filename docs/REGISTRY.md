@@ -512,3 +512,17 @@ GB88 base-rate neglect (near normative), ms78_exp2. Unchanged: SHJ II < III-V fa
 Reading: the coarse (high-noise) tokens track category frequency, so with the fine route slowed the network respects base
 rates (GB88 normative, ME88 shared cue, HV76 size); with one token per category (D) the network neglects base rates and
 shows the inverse base-rate effect. Neither setting passes everything; the choice of one learner is the author's.
+2026-12-05 12:00 all designs finished for both network learners (before the bug below): f .01 55/62, setting D 49/62.
+hv76_mixed 3/3 both (f .01 sizes 3/6/9 .40 .60 .81; D .43 .49 .61); hc84 feedback f .01 4/4 in every cell (high: size
+.11 .41 .63), D low 3/4 (size effect reversed), medium 4/4, high 2/4 (no learning at high distortion), mixed 3/4.
+BUG (confirmed 12:15) - HC84 no-feedback cells, diffusion learner, both settings: DiffusionLearner.study(photo, None)
+trained only the lab-context token, so the category tokens never moved; every test posterior was exactly uniform (1/3)
+and all four distortion cells gave identical numbers (P .44, H .38, acc .417) in both settings. Their 16 "passes" per
+setting came from chance plus post-hoc label matching, which lifts chance (.33) to ~.42. The weakness in the check:
+"above chance after label matching" uses .333 as chance; it should use the label-matched chance level.
+Fix (scripts/run_experiment.py Adapter.study): with no feedback the network labels the photo by sampling its own
+posterior (training grid) and trains that token - the rule procedures.py documents and GaussCobwebLearner already uses.
+Tokens start identical, so early labels are random and categories form as the tokens diverge. Check on participant 0
+(f .01, low): posterior after the fix .04 .02 .94 vs exactly uniform before. Old results kept as
+results/hc84_nofeedback_*/diffusion_canonical_<tag>_nofbbug; all 4 cells x 2 settings rerun (jobs r19nf_*).
+Corrected totals until the rerun lands, i.e. without the no-feedback cells: f .01 39/46, setting D 33/46.
