@@ -11,6 +11,7 @@ from dpsych import data, designs, edm
 from dpsych.learner import DiffusionLearner, load_developed
 
 lr = float(sys.argv[1]); a, b = (int(v) for v in sys.argv[2].split(":"))
+FR = float(sys.argv[3]) if len(sys.argv) > 3 else None  # R19d fine_ratio (per-band tokens, split sigma 1)
 dev = torch.device("cuda")
 imgs = data.images(mmap=True)
 developed = load_developed("/coc/flash10/ksingara3/diffusion-psych/runs/dev/ckpt.pt", dev)
@@ -46,7 +47,8 @@ def canon_idx(s):
 
 EV, PO = [], []
 for s in range(a, b):
-    L = DiffusionLearner(developed, list(d.labels), dev, lr=lr, k_steps=8, n_noise=16, params="emb", optim="adam_reset", seed=s)
+    L = DiffusionLearner(developed, list(d.labels), dev, lr=lr, k_steps=8, n_noise=16, params="emb", optim="adam_reset", seed=s,
+                         **({"split_sigma": 1.0, "fine_ratio": FR} if FR is not None else {}))
     X = data.to_tensor_batch(np.stack([np.asarray(imgs[i]) for i in canon_idx(s)])).to(dev)
     rng = np.random.default_rng(3000 + s)
     ev = np.zeros((10, 14, len(SIG))); po = np.zeros((10, 14))
@@ -55,11 +57,12 @@ for s in range(a, b):
             L.study(X[i:i + 1], d.train[i].label)
         if blk % 4 == 3:
             toks = [L.tok[l] for l in L.labels]
-            T = edm.elbo_terms(L.model, X, toks, SIG, n_eps=8, seed=777)  # (2, 14, S)
+            T = edm.elbo_terms(L.fmodel, X, toks, SIG, n_eps=8, seed=777)  # (2, 14, S)
             ev[blk // 4] = (-(T[0] - T[1])).cpu().numpy()
             po[blk // 4] = edm.class_posterior(edm.log_lik_from_terms(T, SIG.to(T.device)))[:, 0].cpu().numpy()
     EV.append(ev); PO.append(po)
     print("participant", s, "P(A) exceptions A7/B7 by segment:", np.round(po[:, 6], 2).tolist(), np.round(po[:, 13], 2).tolist(), flush=True)
 os.makedirs("runs/r19", exist_ok=True)
-np.savez_compressed(f"runs/r19/structure_lr{sys.argv[1]}_{a}-{b}.npz", evid=np.array(EV), post=np.array(PO), sigmas=SIG.numpy())
+tag = f"_f{sys.argv[3]}" if FR is not None else ""
+np.savez_compressed(f"runs/r19/structure_lr{sys.argv[1]}{tag}_{a}-{b}.npz", evid=np.array(EV), post=np.array(PO), sigmas=SIG.numpy())
 print("saved")
