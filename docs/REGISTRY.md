@@ -449,3 +449,8 @@ Gate per ratio: rule1d_color canonical > .6 (4 participants). Reported: sm98 can
 that show a phase change. Tags r19d_f{ratio}.
 R19d gates: fine_ratio 0.3 .992 .983 .967 .975 PASS; 0.1 .983 .975 .933 .975 PASS (0.03, 1 pending).
 R19d gate fine_ratio 0.03: .958 .983 .925 .975 PASS.
+R19d SM98 interim (2026-12-05 01:10; 10-12/16 participants per ratio; exceptions | others): f1 .54 .84 .74 .74 .77 .81 .82
+.80 .87 .81 | .77 -> .96; f.3 .55 .72 .73 .75 .81 .79 .82 .80 .79 .82 | .74 -> .98; f.1 .46 .64 .68 .69 .74 .79 .80 .78 .81
+.81 | .70 -> .98; f.03 .46 .54 .57 .60 .57 .65 .71 .72 .74 .74 | .66 -> .97. Monotone: slower fine tokens delay the
+exceptions' recovery (near chance for 5 segments at .03 while others reach .94), not yet below .5 after segment 1.
+Sweep extended one step (registered before its results, 2026-12-05 01:10): fine_ratio 0.01 (gate + sm98), tag r19d_f0.01.
