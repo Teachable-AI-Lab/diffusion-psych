@@ -489,3 +489,10 @@ SM98 others .63 -> .93). Band classifiers at f .01 (4 participants) are noisier 
 routes as cleanly. 
 Overnight (2026-12-05 04:00), pending the author's decision on one uniform learner for the paper: every other design rerun
 with per-band tokens at fine_ratio .01 (tag r19d_f0.01). Not reported unless the author chooses it.
+R19 setting D complete except hv76_mixed (docs/RESULTS_r19_D.md, 05:40): 46/59 checks; hc84 feedback high 2/4 (no
+learning at high distortion), mixed 3/4, all no-feedback 4/4; hv76_uniform_low 2/3 (category-size effect reversed).
+R19d f .01 all-design rerun (pending the author's decision; partial, docs/RESULTS_r19d_f0.01_subset.md): sm98 3/3
+(exceptions .48 early, +.12 [.06,.18] later, prototypes/standards .75 early); hr77 3/3 - the never-seen prototype is
+classified best (.68 vs .57-.62) and frequency raises recognition (+2.72) but not classification (+.03 [-.05,.12]), the
+human pattern (+2.50 / +.07), both FAILED with one token per category (setting D 1/3); ms78_exp1 rho .94 (2/4); cf82 exp1
+pass. Remaining designs running.
