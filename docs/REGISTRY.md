@@ -380,3 +380,6 @@ prototypes/standards early PASS (.87). A lasting exception cost (prototype-domin
 network cannot memorise the look-alike item), no early dip (learning fast: any prototype phase ends inside segment 1),
 noisy single-photo ELBO posteriors (participants swing .36-.99). Step-size sweep (the alpha analog; registered in
 PLAN_R19 as reported, never selected): lr 3e-3 and 1e-3, k 8, sm98 canonical, tags r19_D_lr3e-3, r19_D_lr1e-3.
+R19 SM98 controls (setting D, posterior; items A7/B7 | other items): LS .75 .79 .80 .85 .89 .86 .86 .86 .86 .94 | .70 -> .92
+(no cost: the exception cost is structural, as in the original); shuffled labels (14/16 participants) .69 -> .88 | .64 .81
+.85 ... .88 (slower than real categories early: family resemblance helps the network; arbitrary labels still learnable).
