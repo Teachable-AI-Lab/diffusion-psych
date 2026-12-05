@@ -427,3 +427,7 @@ Tags r19c_g{sigma_p}.
 R19c gate sigma_p 0.9 (job 4942604): .608 .567 .383 .533 (mean .52) FAIL; sm98 at 0.9 cancelled.
 R19c gates sigma_p 0.5: .608 .583 .400 .533 (.53) FAIL; 0.2: .650 .550 .400 .542 (.54) FAIL; sm98 at 0.5/0.2 cancelled. Near-identical across sigma_p -> suspect the read-out (zero weights at start, discrete votes), checked by the sigma_p 0 ablation.
 R19c gate sigma_p 0 (no glimpses, reliability read-out; job 4942613): .975 .967 .917 .917 PASS -> the read-out works; glimpse noise itself prevents token learning (even at .2). sm98 at sigma_p 0 running.
+R19 lr 3e-4 (16 participants): exceptions .44 .56 .57 .63 .64 .65 .69 .69 .70 .71 | others .61 -> .94. Full sweep monotone:
+slower learning = lower early exceptions and slower recovery, but at no rate a multi-segment stretch below .5.
+R19c sigma_p 0 (reliability read-out, no glimpses; 12/16 participants): exceptions .49 .58 .57 .64 .65 .65 .70 .68 .69 .70 |
+others .59 -> .88: no prototype phase either (the low-noise band is accurate from the first blocks, so it earns trust first).
