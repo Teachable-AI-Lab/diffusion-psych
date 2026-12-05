@@ -12,7 +12,6 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 | ms78_exp2 | canonical | Diffusion (gradient) | 32 | human_aconf_choice=0.92 | 1/1 |
 | hr77 | canonical | Diffusion (gradient) | 54 | classification=0.90, recognition=0.80 | 1/3 |
 | cf82_exp1_correlated | canonical | Diffusion (gradient) | 30 |  | 2/2 |
-| cf82_exp1_uncorrelated | canonical | Diffusion (gradient) | 30 |  | 0/0 |
 | cf82_exp3 | canonical | Diffusion (gradient) | 30 |  | 1/2 |
 | cf82_exp4 | canonical | Diffusion (gradient) | 30 |  | 1/1 |
 | gb88 | canonical | Diffusion (gradient) | 20 | normative_choice=1.00 | 2/2 |
@@ -56,9 +55,6 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 ### cf82_exp1_correlated / canonical / Diffusion (gradient)
 - **PASS** pair: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.808 [0.732,0.885]
 - **PASS** Exp 1: preference correlated > uncorrelated condition: correlated 0.808 vs uncorrelated 0.617
-
-### cf82_exp1_uncorrelated / canonical / Diffusion (gradient)
-- **n.a.** pair: preference (control, report only): P(choose consistent) = 0.617 [0.533,0.701]
 
 ### cf82_exp3 / canonical / Diffusion (gradient)
 - **PASS** control: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.608 [0.514,0.702]
