@@ -406,3 +406,9 @@ noise at study breaks token learning at every sigma_p (setting D without glimpse
 evidence lives almost entirely at low noise (R19 structure table: high-noise evidence 1-3 nats vs low-noise tens of nats);
 a token trained on noisy glimpses cannot learn the low-noise detail of the clean probe, and the high-noise route alone is
 too weak to classify.
+R19 band classifiers (scripts/r19_band_classifiers.py, structure read-out, 4 participants; P(correct) from ONE noise band):
+lr 1e-2 high sigma > 1: exceptions .12 .38 .25 .38 .50 .38 ... .38, prototypes 1.00, standards .90-.97 (PROTOTYPE classifier);
+low sigma < .1: exceptions .88 .88 .88 .88 .88 .75 .62 .75 .88 .88, prototypes 1.00, standards .90-.97 (EXEMPLAR classifier);
+lr 1e-3 the same (high: exceptions .38-.50; low: .50 -> .88). The trained network contains both models, by noise level
+(Cobweb tree depth <-> noise level). The full-ELBO response is dominated by the low-noise (exemplar) band from the start,
+hence no early prototype phase in the combined response.
