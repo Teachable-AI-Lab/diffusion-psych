@@ -458,3 +458,4 @@ R19 all designs, first results (docs/RESULTS_r19_D_subset.md, 2026-12-05 01:30):
 (2/4 checks: prototypes not the top two), ms78_exp2 rho .92 (1/1); hr77 classification rho .90, recognition rho .80 (1/3:
 prototype not best, frequency raises classification too); cf82 exp1 pass (consistent .81 vs .62 uncorrelated), exp3
 conflict fail (.49). The network itself (frozen developed model + learned tokens) - no hand-written learner.
+R19d gate fine_ratio 0.01 (job 4943477): .942 .967 .875 .933 PASS.
