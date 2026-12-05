@@ -643,6 +643,26 @@ def hungarian_map(rec, labels):
     return {labels[ci]: labels[ri] for ri, ci in zip(r, c)}
 
 
+def matched_chance(rec, labels, n_perm=200, seed=0):
+    """Label-matched chance level for one no-feedback participant: accuracy after the Hungarian label match when the
+    participant's own choices are shuffled across the labelled transfer items (permutation null). Matching labels after
+    the fact lifts chance above 1/L; the no-feedback check compares against this level (2026-12-05)."""
+    rows = [row for row in rec["tests"]["transfer"] if row["label"] in labels]
+    truth = [labels.index(row["label"]) for row in rows for _ in row[row_key(row)]["choice"]]
+    ch = [labels.index(c) for row in rows for c in row[row_key(row)]["choice"]]
+    truth, ch = np.array(truth), np.array(ch)
+    rng = np.random.default_rng(seed)
+    L = len(labels)
+    acc = []
+    for _ in range(n_perm):
+        sh = rng.permutation(ch)
+        conf = np.zeros((L, L))
+        np.add.at(conf, (truth, sh), 1)
+        r, c = linear_sum_assignment(-conf)
+        acc.append(conf[r, c].sum() / len(sh))
+    return float(np.mean(acc))
+
+
 def an_distort(design, data, cond, tag):
     kind = design.extra["kind"]
     labels = list(design.labels)
@@ -693,8 +713,9 @@ def an_distort(design, data, cond, tag):
                               " ".join(f"{k}={fmt(sz[k][0], 2)}" for k in sorted(sz))))
         if kind == "hc84":
             allv = ci_mean(np.nanmean([subj_p(v) for v in a.values()], axis=0))
-            checks.append(chk("learning above chance" + (" without feedback (after label matching)" if nofb else ""),
-                              allv[0] > 1 / len(labels), f"mean accuracy {fmt(allv[0], 3)} (chance {1 / len(labels):.3f})"))
+            chance = float(np.mean([matched_chance(r, labels, seed=i) for i, r in enumerate(recs)])) if nofb else 1 / len(labels)
+            checks.append(chk("learning above chance" + (" without feedback (vs label-matched chance)" if nofb else ""),
+                              allv[0] > chance, f"mean accuracy {fmt(allv[0], 3)} (chance {chance:.3f})"))
         res[learner] = {"n": len(recs), "rho": {}, "checks": checks, "accuracy": {k: e[k][0] for k in ks},
                         "mean_runs": float(np.mean([r.get("n_runs", np.nan) for r in recs]))}
     save(fig, f"{design.name}_{cond}")

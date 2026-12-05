@@ -526,3 +526,8 @@ Tokens start identical, so early labels are random and categories form as the to
 (f .01, low): posterior after the fix .04 .02 .94 vs exactly uniform before. Old results kept as
 results/hc84_nofeedback_*/diffusion_canonical_<tag>_nofbbug; all 4 cells x 2 settings rerun (jobs r19nf_*).
 Corrected totals until the rerun lands, i.e. without the no-feedback cells: f .01 39/46, setting D 33/46.
+Analysis fix (12:35): the no-feedback "learning above chance" check now compares with the label-matched chance level
+(permutation null: each participant's choices shuffled over items, Hungarian match, 200 draws; scripts/analyze.py
+matched_chance). On the bugged results it gives .417 vs chance .418 -> FAIL, as it should (docs/RESULTS_r19_D_nofbbug_subset.md).
+The other no-feedback checks (P > H, L > H, size) also passed on chance responses after matching (.44 vs .38); they are read
+only together with the chance check.
