@@ -424,3 +424,4 @@ low band unreliable until glimpses accumulate, so responses follow the prototype
 later. sigma_p = 0.9 (registered R8 value) primary; 0.5, 0.2 sweep; 0 = no-glimpse ablation. Gate per sigma_p: rule1d_color
 canonical training accuracy > .6 (4 participants). Reported: sm98 canonical (16); then sm98_ls, sm98_shuf at the primary.
 Tags r19c_g{sigma_p}.
+R19c gate sigma_p 0.9 (job 4942604): .608 .567 .383 .533 (mean .52) FAIL; sm98 at 0.9 cancelled.
