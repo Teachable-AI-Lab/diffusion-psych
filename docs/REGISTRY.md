@@ -496,3 +496,10 @@ R19d f .01 all-design rerun (pending the author's decision; partial, docs/RESULT
 classified best (.68 vs .57-.62) and frequency raises recognition (+2.72) but not classification (+.03 [-.05,.12]), the
 human pattern (+2.50 / +.07), both FAILED with one token per category (setting D 1/3); ms78_exp1 rho .94 (2/4); cf82 exp1
 pass. Remaining designs running.
+R19d f .01 more designs (06:25): ms78_exp2 0/1 (P(A)7 .84 < item 4 .97; setting D PASS .94 > .88); cf82_exp3 1/2 =
+setting D exactly - by construction: familiarity is read from the lab-context token, which per-band tokens leave untouched
+(fine_ratio scales rows 18+ only; Adam is per-row; backbone frozen), so recognition-only designs (cf82 exp1/3) cannot
+separate the two settings; gb88 1/2 - order S1 > S2 > S3 > S4 holds (.29 .13 .09 .01) but the curve sits near the
+normative one (|.14| vs neglect |.37|), whereas setting D shows base-rate neglect (PASS 2/2). Trade-off so far: per-band
+tokens gain SM98 transition and HR77 prototype/frequency, lose MS78 exp2 and GB88 neglect. Remaining: shj, cf82_exp4, me88,
+hv76, hc84.

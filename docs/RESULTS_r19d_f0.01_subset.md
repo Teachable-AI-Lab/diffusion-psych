@@ -7,25 +7,36 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 
 | design | condition | learner | N | Spearman rho | signatures passed |
 |---|---|---|---|---|---|
+| sm98 | canonical | Diffusion (gradient) | 16 |  | 3/3 |
 | ms78_exp1 | canonical | Diffusion (gradient) | 32 | human_aconf_choice=0.94 | 2/4 |
+| ms78_exp2 | canonical | Diffusion (gradient) | 32 | human_aconf_choice=0.90 | 0/1 |
 | hr77 | canonical | Diffusion (gradient) | 54 | classification=0.72, recognition=0.80 | 3/3 |
 | cf82_exp1_correlated | canonical | Diffusion (gradient) | 30 |  | 2/2 |
 | cf82_exp1_uncorrelated | canonical | Diffusion (gradient) | 30 |  | 0/0 |
-| sm98 | canonical | Diffusion (gradient) | 16 |  | 3/3 |
+| cf82_exp3 | canonical | Diffusion (gradient) | 30 |  | 1/2 |
+| gb88 | canonical | Diffusion (gradient) | 20 | normative_choice=1.00 | 1/2 |
 
 ## Signature totals
 
 | condition | learner | passed | checked |
 |---|---|---|---|
-| canonical | Diffusion (gradient) | 10 | 12 |
+| canonical | Diffusion (gradient) | 12 | 17 |
 
 ## Signature checks
+
+### sm98 / canonical / Diffusion (gradient)
+- **PASS** exceptions below .5 early (segments 1-3): exception acc 0.48
+- **PASS** exceptions rise later (last 3 > first 3 segments): 0.48 -> 0.60, diff 0.12 [0.06,0.18]
+- **PASS** prototypes and standards correct early (> .5): acc 0.75
 
 ### ms78_exp1 / canonical / Diffusion (gradient)
 - **FAIL** 1: prototypes 6 and 10 most accurate: acc6=0.875 acc10=0.875 top2=['10', '16']
 - **FAIL** 2: item 10 more accurate than 6: acc10=0.875 acc6=0.875
 - **PASS** 3: item 15 least accurate old item: acc15=0.719 lowest old=15=0.719
 - **PASS** 4: novel A items (5,13,4) more accurate than novel B (3,8,14): 5:0.69>3:0.53 13:0.66>8:0.53 4:0.59>14:0.56
+
+### ms78_exp2 / canonical / Diffusion (gradient)
+- **FAIL** item 7 more accurate than item 4: P(A)7=0.844 P(A)4=0.969
 
 ### hr77 / canonical / Diffusion (gradient)
 - **PASS** prototype classified best (never seen): proto=0.68 t1hi=0.62 t1lo=0.59 t2=0.57
@@ -39,8 +50,11 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 ### cf82_exp1_uncorrelated / canonical / Diffusion (gradient)
 - **n.a.** pair: preference (control, report only): P(choose consistent) = 0.617 [0.533,0.701]
 
-### sm98 / canonical / Diffusion (gradient)
-- **PASS** exceptions below .5 early (segments 1-3): exception acc 0.48
-- **PASS** exceptions rise later (last 3 > first 3 segments): 0.48 -> 0.60, diff 0.12 [0.06,0.18]
-- **PASS** prototypes and standards correct early (> .5): acc 0.75
+### cf82_exp3 / canonical / Diffusion (gradient)
+- **PASS** control: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.608 [0.514,0.702]
+- **FAIL** conflict: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.493 [0.378,0.609]
+
+### gb88 / canonical / Diffusion (gradient)
+- **PASS** P(Rare|S_i) ordered S1 > S2 > S3 > S4: model 0.29, 0.13, 0.09, 0.01
+- **FAIL** closer to base-rate-neglect curve than to normative (human pattern: qualitative): mean |model-neglect|=0.367, mean |model-normative|=0.143
 
