@@ -374,3 +374,9 @@ B all/adam/3e-4/k8 .47-.57; C all/sgd/1e-3/k8 .40-.59; E all/adam/3e-4/k4 .49-.6
 D emb/adam_reset/1e-2/k8 .94-.99 PASS. Registered R19 setting = D: the developed network frozen (the prior), each category a
 new label token (initialised as the null token) learned by Adam, 8 steps per trial; responses = the network's ELBO
 (R2). Reported runs: sm98, sm98_ls, sm98_shuf canonical, 16 participants each; tags r19_D.
+R19 SM98 result (setting D, 16 participants, posterior on training trials): exceptions .52 .69 .70 .69 .76 .72 .77 .73 .74 .72;
+other items .74 .90 .89 .93 .93 .93 .93 .95 .95 .94. Checks: below .5 early FAIL (.62), rise later PASS (+.09 [.04,.15]),
+prototypes/standards early PASS (.87). A lasting exception cost (prototype-dominated: one token per category on a frozen
+network cannot memorise the look-alike item), no early dip (learning fast: any prototype phase ends inside segment 1),
+noisy single-photo ELBO posteriors (participants swing .36-.99). Step-size sweep (the alpha analog; registered in
+PLAN_R19 as reported, never selected): lr 3e-3 and 1e-3, k 8, sm98 canonical, tags r19_D_lr3e-3, r19_D_lr1e-3.
