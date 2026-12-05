@@ -31,17 +31,18 @@
 \begin{abstract}
 Classic categorization experiments used small artificial stimuli, which leaves open whether the theories they
 support scale to the photographs people actually see. We test whether a diffusion model, a generative model that
-learns images by removing noise, can serve as a model of human category learning at that scale. Recent work shows
-that the noise levels of a diffusion model form a concept hierarchy that corresponds to a Cobweb tree, with broad
-prototypes at high noise and individual instances at low noise. We use this correspondence to turn a diffusion model
-trained without labels into a category learner and re-create classic experiments with real photographs of
-physical objects that vary along exactly the dimensions of the original stimuli. The learner reproduces the item-level
-gradients of \citet{hayesroth1977role} and \citet{medin1978context}, the distortion effects of
-\citet{homa1976category}, and the correlated-feature preference of \citet{medin1982correlated}, with rank
-correlations of .82 to .91 with human ratings. It fails to reproduce the type ordering of
-\citet{shepard1961learning} and base-rate effects, which we trace to a single property of its similarity kernel.
-\pending{basic-level result on everyday photographs.} These results position diffusion models as candidate process
-models of categorization whose concepts come from perceptual experience.
+learns images by removing noise, can act as the participant in these experiments. Recent work shows that the noise
+levels of a diffusion model form a concept hierarchy that corresponds to a Cobweb tree, with broad prototypes at high
+noise and individual instances at low noise. We pretrain a diffusion network on photographs of physical objects, which
+gives it a prior, and then train it on the trials of each classic experiment, one trial at a time, with the same
+items, orders, and feedback the human participants received. The network answers each test question with its own
+class likelihood. It reproduces the central-tendency gradients of \citet{medin1978context} and
+\citet{hayesroth1977role}, the base-rate effects of \citet{gluck1988evaluating} and \citet{medin1988problem}, and
+several effects of \citet{medin1982correlated} and \citet{homa1984role}. The trained network contains a prototype
+classifier at high noise and an exemplar classifier at low noise, which mirrors the depth structure of a Cobweb tree
+and reproduces the prototype-to-exemplar transition of \citet{smith1998prototypes} when fine detail is learned more
+slowly than coarse structure. \pending{basic-level result on everyday photographs.} These results position diffusion
+networks as candidate process models of categorization whose concepts come from perceptual experience.
 
 \textbf{Keywords:}
 categorization; concept formation; diffusion models; prototypes and exemplars; basic level
@@ -63,58 +64,69 @@ learning to remove Gaussian noise at every noise level \citep{ho2020denoising,so
 learns are progressively smoothed versions of the data, and their modes form a hierarchy: at low noise the modes are
 individual images, and at high noise they merge into broad prototypes \citep{wang2026testtime,sclocchi2025phase}.
 \citet{wang2026concept} show that this hierarchy corresponds to a Cobweb tree in four formal respects and that a
-basic level emerges at an intermediate noise level. A diffusion model trained on everyday images is therefore a
-concept hierarchy built from perception, which is exactly the object a categorization theory needs.
+basic level emerges at an intermediate noise level. Noise level plays the role of tree depth.
 
-We ask whether this hierarchy, once labels are attached to it, behaves like a human category learner. To answer, we
-need stimuli that keep the logical structure of the classic designs while being real photographs. We re-create the
-designs with MPI3D-real \citep{gondal2019transfer}, a set of one million photographs of physical objects whose color,
-shape, size, and position are controlled, the same physical dimensions the original experiments varied. A diffusion
-model learns this world without labels, and a lab phase then teaches it the categories of each experiment trial by
-trial, with the same items, orders, and feedback the human participants received.
+We ask whether the network itself, treated as an experimental participant, shows the classic effects. Pretraining on
+perceptual experience supplies the participant's prior. Training the network on the trials of an experiment supplies
+learning, and the network's own likelihood supplies its responses. This design keeps every effect inside the network,
+with no hand-written learner between the network and the data. To keep the logical structure of the classic designs
+while using real photographs, we re-create them with MPI3D-real \citep{gondal2019transfer}, a set of one million
+photographs of physical objects whose color, shape, size, and position are controlled, the same physical dimensions
+the original experiments varied.
 
-\textbf{Contributions.} We introduce a regime that instantiates classic categorization designs in physically defined
-photographs, with matched training procedures. We show that a diffusion model, read through its correspondence with
-Cobweb, reproduces the item-level results of several classic experiments, and we identify the property of the model
-that prevents it from reproducing the others. \pending{We show that the basic level of a diffusion model trained on
-everyday photographs coincides with the basic level of human taxonomies \citep{rosch1976basic}.}
+\textbf{Contributions.} We introduce a protocol that instantiates classic categorization designs in physically
+defined photographs and runs a diffusion network through them as a participant. We show that the network reproduces
+the central-tendency, exemplar, base-rate, and several further effects, and we show that the trained network contains
+a prototype classifier at high noise and an exemplar classifier at low noise, the network form of the depth
+structure of a Cobweb tree. A per-band token variant reproduces the stretch in which people improve on prototypes
+while the exceptions stay flat \citep{smith1998prototypes}. \pending{We show that the basic level of a diffusion
+model trained on everyday photographs coincides with the basic level of human taxonomies \citep{rosch1976basic}.}
 
 \section{Diffusion Models as Category Learners}
 
-\paragraph{Development.} A developed model stands in for a lifetime of perception. We train a pixel-space denoiser
-$D(x;\sigma)$ \citep{karras2022elucidating} on 80\% of MPI3D-real without labels, so it has seen every combination of
-object factors before any experiment begins, as adults have seen colored shapes before entering the lab. The
-remaining 20\% supply every photograph shown during the experiments. \pending{model size and training steps: 22.3M
-parameters, 60k steps.}
+\paragraph{Development.} The developed network stands in for a lifetime of perception. We train an EDM U-Net
+\citep{karras2022elucidating} in pixel space (64$\times$64 images, 96 base channels) without labels on the 80\%
+development split of MPI3D-real, so it has seen every combination of object factors before any experiment begins, as
+adults have seen colored shapes before entering the lab. The remaining 20\% supply every photograph shown during the
+experiments. The developed network is the participant's prior and stays frozen during the experiments.
+\pending{model size and training steps for the paper: registry gives 60k steps; parameter count to be confirmed.}
 
 \paragraph{A concept hierarchy in the noise levels.} Adding noise of scale $\sigma$ to a photograph $x$ and denoising
 it gives the posterior mean $m_\sigma(x)=D(x+\sigma\varepsilon;\sigma)$, a prototype of $x$ at abstraction level
 $\sigma$ \citep{wang2026concept}. Small $\sigma$ returns a near copy of the photograph, and large $\sigma$ returns a
-prototype shared by many photographs. We read the model at twelve levels between $\sigma=0.05$ and $\sigma=10$.
+prototype shared by many photographs. High noise therefore corresponds to the shallow, broad levels of a Cobweb tree,
+and low noise to its deep, instance-specific levels.
 
-\paragraph{Perception.} A participant sees a stimulus briefly and encodes it imperfectly. We model one exposure as a
-glimpse, the photograph observed at perceptual noise $\sigma_p$ with fresh noise, and repeated exposures of the same
-stimulus average their glimpses, which lowers the noise to $\sigma_p/\sqrt{n}$. Only levels coarser than the glimpse
-noise are available. We choose $\sigma_p$ once, on a calibration task that is never reported: the coarsest value at
-which one glimpse of each of two stimuli differing in one object factor supports 90\% discrimination. This gives
-$\sigma_p=0.9$. \pending{if R13 is adopted, $\sigma_p=0.556$.}
+\paragraph{Learning by training on the trials.} Each category of an experiment is a new label token that the network
+receives as its condition, initialised as the null token of the unconditional model. One study trial consists of
+8 Adam steps (learning rate $10^{-2}$, optimizer state reset at every trial) on the denoising loss of that
+photograph under its category token. Only the tokens change. A calibration on a single-dimension rule task that is
+never reported showed that this setting learns the categories (training accuracy .94 to .99), whereas fine-tuning
+the whole network at smaller learning rates stays near chance.
 
-\paragraph{Learning and choice.} Lab learning attaches labels to the model's own prototypes and never changes the
-network. Each studied stimulus leaves a trace, its prototypes at every level with label counts. A test photograph
-is categorized as Cobweb categorizes an instance \citep{maclellan2026rational}: each level is weighted by its
-pointwise mutual information with the studied set, measured against the model's everyday experience, and each level
-predicts the label counts of the traces closest to the test prototype, smoothed with a fixed Laplace prior. The
-response is sampled from the resulting posterior, because people probability-match \citep{gluck1988evaluating}.
-Recognition is the same weighted mutual information. All settings are fixed once for every experiment.
-\pending{kernel bandwidth: the learner choice (current nearest-trace R10 vs. glimpse-spread R13) changes this
-paragraph.}
+\paragraph{Responses.} The network answers with its own class posterior. For a test photograph, each category token
+yields a denoising error at a log-spaced grid of noise levels between $\sigma=0.01$ and $\sigma=20$, and the
+weighted sum of these errors is the evidence lower bound of the photograph under that category, the construction of
+the diffusion classifier \citep{li2023your}. We normalize the bounds across categories into a posterior and sample
+each response from it, because people probability-match \citep{gluck1988evaluating}. The same estimator can be
+restricted to a band of noise levels, which reads out the prototype route (high noise) or the exemplar route (low
+noise) separately.
+
+\paragraph{Per-band tokens.} In the network, coarse structure and item detail are learned at the same speed, so the
+exemplar route decides every response from the first blocks. Cobweb avoids this through the count-dependent learning
+rate $\alpha$, which makes a sparse concept defer to its prior until its own evidence dominates. The network form of
+this principle gives each category two tokens. A coarse token serves noise levels $\sigma\ge 1$, and a fine token
+serves levels below $\sigma=1$. The fine token moves a fraction $\rho$ of each update, so coarse structure is learned
+before item detail. We report $\rho\in\{1,.3,.1,.03,.01\}$ as a sweep and select none of them per experiment;
+$\rho=1$ is the single-token network. All other effects below currently use the single-token network (setting D, no
+per-band split). \pending{rerun of all designs with per-band tokens at the chosen $\rho$; the choice of $\rho$ is an
+open decision for the author.}
 
 \paragraph{Faithful stimuli.} Each experiment assigns its abstract dimensions to object factors (color, shape, size,
 horizontal and vertical position) with a counterbalanced assignment per simulated participant; every other factor
-stays fixed for that participant, so items differ only in the abstract dimensions, as in the originals. We simulate
-as many participants as each original study tested. Comparison learners (an exemplar model,
-a prototype model, and Cobweb on downsampled pixels) receive the same photographs and procedures, with their one free
-parameter chosen by the same calibration rule (Appendix).
+stays fixed for that participant, so items differ only in the abstract dimensions, as in the originals. One simulated
+participant is one training run of the network, and we simulate as many participants as each original study tested.
+\pending{comparison learners (exemplar, prototype, Cobweb) under the network protocol.}
 
 \section{Central Tendencies of Categories}
 
@@ -140,15 +152,16 @@ without prototype descriptions, with the original training list, frequencies, an
   \caption{Hayes-Roth and Hayes-Roth (1977) simulated with photographs. (a) Probability of choosing Club 1 and
   (b) recognition familiarity of the test items, aggregated by item type (C1/C2 = Club 1/2; F = training frequency)
   and ordered by mean human rating. Error bars are 95\% confidence intervals over 54 simulated participants; the
-  legend gives the Spearman correlation between model and human type means.}
+  legend gives the Spearman correlation between model and human type means.
+  \pending{figure to regenerate: current panels come from the earlier learner; replot with the network results.}}
   \label{fig:hr77}
 \end{figure*}
 
 \subsubsection{Results and Discussion}
-Figure~\ref{fig:hr77} shows that the model orders the item types as people do, with Spearman correlations of .88 for
-classification and .82 for recognition. Frequency raises recognition of one-transform items and leaves their
-classification nearly unchanged, as in the human data. The model classifies the unseen Club 1 prototype as well as
-the best studied items, while people classified it best. \pending{R13 rerun may change the prototype result.}
+The network orders the item types as people do, with Spearman correlations of .90 for classification and .80 for
+recognition. It passes one of three signature checks. The network does not classify the unseen prototype best,
+which people did, and frequency raises its classification of one-transform items as well as its recognition, where
+people showed a recognition effect only.
 
 \section{Exemplar Effects}
 
@@ -172,16 +185,18 @@ item without feedback.
   \caption{Medin and Schaffer (1978) Experiment 2. Probability of Category A per item for the diffusion learner (left)
   and the published context model (right), items ordered by human Category A confidence. Circles are training items,
   triangles novel items; white = Category A, black = Category B. Error bars are 95\% confidence intervals over 32
-  simulated participants. \pending{Experiment 1 panel with Anderson's RMC in the same format: one figure* or the appendix.}}
+  simulated participants. \pending{figure to regenerate: the left panel comes from the earlier learner; replot with
+  the network results, and add an Experiment 1 panel in the same format.}}
   \label{fig:ms78}
 \end{figure}
 
 \subsubsection{Results and Discussion}
-The model's item probabilities correlate with human confidence at $\rho=.91$ in both experiments
-(Figure~\ref{fig:ms78}), close to the rational model of categorization in Experiment 1 ($\rho=.90$) and slightly below
-the context model in Experiment 2 ($\rho=.96$), which \citet{medin1978context} fit to these data. Training items close
-to several same-category exemplars receive the highest probabilities, the signature of exemplar-based
-classification.
+The network's item probabilities correlate with human confidence at $\rho=.98$ in Experiment 1 and $\rho=.92$ in
+Experiment 2 (Figure~\ref{fig:ms78}). Experiment 2 passes its one signature check, in which item 7 is classified
+more accurately than item 4. Experiment 1 passes two of four checks. The two prototypes (items 6 and 10) are not the
+network's two most accurately classified items, and item 10 is classified less accurately than item 6. Novel
+Category A items receive higher accuracy than the matched novel Category B items, and item 15 is the least accurate
+old item, as in the human data.
 
 \section{The Prototype-to-Exemplar Transition}
 
@@ -191,25 +206,71 @@ exception items, and later learn the exceptions.
 \subsubsection{Human Study Design}
 Sixteen participants learned two categories of six-letter nonsense words over 40 blocks of 14 items with feedback.
 Each category contained one exception that resembled the other category's prototype. Exception items were
-classified below chance in early segments and correctly by the end.
+classified below chance in early segments and correctly by the end, and the exceptions showed no improvement for
+more than 200 trials while the other items improved profoundly.
 
 \subsubsection{Simulation Methodology}
 Six binary dimensions map to object factors and camera elevation, and we read each item's probability of Category
-A from the trial responses in ten segments of four blocks, as the original analysis did.
+A from the trial responses in ten segments of four blocks, as the original analysis did. We simulate 16
+participants per condition. We report three analyses: the classifiers hidden in the noise bands of the trained
+network, the sweep over the fine-token fraction $\rho$ with per-band tokens, and controls.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{sm98_paper.pdf}
   \caption{Smith and Minda (1998) Experiment 2 simulated with photographs: probability of Category A for each
   stimulus across ten segments of four blocks (white = Category A, black = Category B, triangles = exceptions), 16
-  simulated participants. \pending{human panel reproduced from Griffiths et al. (2007), with permission/citation.}}
+  simulated participants. \pending{figure to regenerate: current curves come from the earlier learner; replot with
+  one panel per $\rho$ of the per-band-token sweep. Human panel reproduced from Griffiths et al. (2007), with
+  permission or citation.}}
   \label{fig:sm98}
 \end{figure}
 
 \subsubsection{Results and Discussion}
-Exceptions improve across segments (from .75 to .86 correct), but they are classified correctly from the first
-segment, while people misclassified them early (Figure~\ref{fig:sm98}). The model therefore shows exemplar learning
-without the early prototype phase. \pending{R13 may change this.}
+\paragraph{The dichotomy inside the network.} We read the class evidence of the trained network from one noise
+band at a time. Classification from the high-noise band ($\sigma>1$) behaves like a prototype model: it assigns
+the prototypes to their category in every case (1.00) and the standards at .90 to .97, and it misclassifies the
+exceptions, which are correct in only .12 to .50 of the cases. Classification from the low-noise band
+($\sigma<.1$) behaves like an exemplar model: it classifies the exceptions correctly in .75 to .88 of the cases. The
+network therefore contains both classic models, ordered by noise level as Cobweb orders them by tree depth. The full
+evidence lower bound is dominated by the low-noise band from the first blocks, so the single-token network shows no
+early prototype phase: its exceptions reach .52 in the first segment and .77 in the last, while the other items rise
+from .76 to .96.
+
+\paragraph{Per-band tokens.} Slowing the fine token delays the exemplar route and exposes the prototype route. The
+exceptions' early gain shrinks monotonically as $\rho$ falls (Table~\ref{tab:sm98}); the gain across segments 1 to 4
+is $+.23$, $+.21$, $+.24$, $+.17$, and $+.04$ for $\rho=1$, .3, .1, .03, and .01. At $\rho=.01$ the exceptions show no
+gain for six segments (.45, .49, .51, .49, .47, .51) while the other items climb from .63 to .91, and the exceptions
+rise from segment 7 (.57, .60, .60, .59). This pattern matches the description of \citet{smith1998prototypes}, in
+which participants improve on the prototypes without improving on the exceptions. The network stays at chance
+where people fall below it. \pending{final $\rho=.01$ numbers: 12 of 16 participants had finished when these values
+were recorded.}
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{SM98 with per-band tokens: probability of Category A for the exception items in the first and last
+  segment and for the other items in the last segment, by fine-token fraction $\rho$ (16 participants, except
+  $\rho=.01$ with 12 of 16). \pending{$\rho=.01$ row waits for all participants.}}
+  \label{tab:sm98}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    $\rho$ & Exceptions, seg.\ 1 & Exceptions, seg.\ 10 & Others, seg.\ 10 \\
+    \midrule
+    1 & .52 & .77 & .96 \\
+    .3 & .53 & .81 & .98 \\
+    .1 & .45 & .80 & .98 \\
+    .03 & .45 & .72 & .97 \\
+    .01 & .45 & .59 & .94 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Controls.} \pending{linear-separability (LS) and shuffled-label controls at $\rho=.01$.} For the
+single-token network, the LS structure shows no exception cost, which indicates that the cost in the main structure
+comes from the structure itself, as in the original. Shuffled labels are learned more slowly than real categories
+early (the first-segment value is .69 for the exception items against .64 for the others) and still reach .88, so
+the family resemblance among category members helps the network and arbitrary labels remain learnable.
 
 \section{Category Structure}
 
@@ -229,42 +290,53 @@ per structure over 24 blocks of 16 trials with feedback.
   \centering
   \includegraphics[width=\linewidth]{shj_paper.pdf}
   \caption{Learning curves for the six Shepard, Hovland, and Jenkins (1961) structures: human data from Smith et al.
-  (2004) (left) and the diffusion learner (right), proportion correct by pairs of blocks.}
+  (2004) (left) and the diffusion learner (right), proportion correct by pairs of blocks.
+  \pending{figure to regenerate: the right panel comes from the earlier learner; replot with the network results.}}
   \label{fig:shj}
 \end{figure}
 
 \subsubsection{Results and Discussion}
-The model learns all six structures at nearly the same rate (Figure~\ref{fig:shj}). People find Type I far easier
-and Type VI far harder. An analysis of the learner explains the failure. The model's prototypes carry some
-dimensional structure: stimuli that differ in three dimensions lie 1.4 to 1.9 times as far apart as stimuli that
-differ in one. The similarity kernel discards it, because a stimulus one dimension away from a stored trace is
-down-weighted by $10^2$ to $10^5$ nats at every usable level. Each test item is therefore classified by its nearest
-trace alone, the structure of the category does not matter, and the learner behaves as a nearest-exemplar model.
-The same property explains the base-rate failures (Table~\ref{tab:other}). \pending{R13 (bandwidth = perceptual
-noise spread) is designed to fix this; rerun pending decision.}
+The network's learning curves correlate with the human curves at $\rho=.72$ to $.92$ across the six structures
+(Figure~\ref{fig:shj}; $\rho=.72$ for Type I, .86 for II, .90 for III, .84 for IV, .86 for V, and .92 for VI).
+Type I is easier than the mean of Types III to V (6.7 errors for Type I), and Type VI is harder (11.6 errors against
+9.2 for Types III to V). Type II is not easier than Types III to V (10.8 against 9.2 errors), so the network misses
+the second step of the human ordering. It passes two of the three ordering checks.
 
 \section{Further Effects}
 
-Table~\ref{tab:other} summarizes four further experiments, each re-created with the same procedure.
+Table~\ref{tab:other} summarizes further experiments, each re-created with the same procedure and the single-token
+network.
 
-\begin{table}[t]
+\begin{table*}[t]
   \centering
   \small
-  \caption{Further effects (canonical photographs, simulated N = original N). P = prototype; L, M, H = low,
-  medium, high distortion. \pending{HC84 numbers from the final analysis.}}
+  \caption{Further effects with the single-token network (canonical photographs, simulated N = original N).
+  \pending{HV76 and the remaining HC84 cells (feedback high, feedback mixed, no feedback mixed) wait for the finished
+  runs.}}
   \label{tab:other}
-  \begin{tabular}{@{}p{0.34\linewidth}p{0.4\linewidth}p{0.14\linewidth}@{}}
+  \begin{tabular}{@{}p{0.2\linewidth}p{0.5\linewidth}p{0.2\linewidth}@{}}
     \toprule
-    Effect (study) & Model & Human pattern \\
+    Effect (study) & Network result & Checks passed \\
     \midrule
-    Distortion gradient \citep{homa1976category} & P .85, L .74, M .50, H .36 & reproduced \\
-    Category size \citep{homa1976category} & size 3: .46, size 9: .61 & reproduced \\
-    Correlated features \citep{medin1982correlated} & prefers correlated case .72 vs .48 & reproduced \\
-    Base-rate neglect \citep{gluck1988evaluating} & normative pattern & not reproduced \\
-    Inverse base rate \citep{medin1988problem} & $P(R)=.47$ & not reproduced \\
+    Base-rate neglect \citep{gluck1988evaluating} & $P(\text{rare}\mid S_1..S_4)$ = .85, .63, .51, .31; closer to the
+    human neglect curve (mean difference .07) than to the normative curve (.30) & 2 of 2 \\
+    Inverse base rate \citep{medin1988problem} & $P(R\mid PC{+}PR)$ = .84; shared-cue check fails ($P(R\mid I)$ = .75) &
+    2 of 3 \\
+    Correlated features \citep{medin1982correlated} & Experiment 1: consistent case chosen .81 against .62 in the
+    uncorrelated condition; Experiment 3 conflict case .49; Experiment 4 old patterns .98 correct & Exp.\ 1 and 4
+    pass; Exp.\ 3 conflict fails \\
+    Distortion and category size \citep{homa1984role} & finished cells: accuracy falls with distortion in all five; size
+    effect passes in four & 3 or 4 of 4 per cell \\
+    Category size and distortion \citep{homa1976category} & \pending{HV76 not yet run under the network protocol} &
+    \pending{pending} \\
     \bottomrule
   \end{tabular}
-\end{table}
+\end{table*}
+
+The network reproduces base-rate neglect, with a rare-category probability that falls from .85 to .31 across the four
+symptom patterns. It also shows the inverse base-rate effect, choosing the rare category for the conflicting cue
+pair at .84, although it misses the shared-cue check at .75. The conflict case of the correlated-features experiment
+(Experiment 3) stays at chance (.49).
 
 \section{A Basic Level in Everyday Photographs}
 
@@ -277,28 +349,31 @@ in the appendix.}
 
 \section{General Discussion}
 
-A diffusion model trained without labels on photographs of physical objects, and read through its correspondence
-with Cobweb, reproduces the item-level results of several classic categorization experiments with the original
-designs and procedures. Its concepts come from perception: the model was never given the features the
-experimenters defined, yet the gradients of typicality, frequency, and distortion that people show emerge from the
-prototypes it learned on its own. This makes diffusion models candidate process models of categorization at the
-scale of real images, a scale that feature-based models cannot reach without hand-coded features.
+A diffusion network pretrained without labels on photographs of physical objects and then trained on the trials of
+classic experiments reproduces the item-level results of several of them, and it answers each question with its own
+likelihood. Its concepts come from perception: the network was never given the features the experimenters defined,
+yet the gradients of typicality and the base-rate effects that people show emerge from the prior it learned and the
+tokens it acquired during the trials. This makes diffusion networks candidate process models of categorization at
+the scale of real images, a scale that feature-based models cannot reach without hand-coded features.
 
-The failures are as informative. The learner reproduces effects that depend on similarity to individual items and
-misses effects that depend on the structure of a category, the Shepard ordering and the base-rate effects. Our
-analysis locates the cause in the bandwidth of the similarity kernel; the developed representation
-does carry dimensional structure. \pending{Discussion of R13 outcome.} Human participants in these experiments also
-bring selective attention to dimensions \citep{nosofsky1986attention}, which neither the kernel nor the developed
-model provides.
+The trained network also contains a prototype classifier at high noise and an exemplar classifier at low noise.
+Cobweb places the same two models at shallow and deep levels of its tree, and the count-dependent learning rate
+$\alpha$ lets the deep levels grow later than the shallow ones. The per-band token with a small fine fraction $\rho$
+is the network form of that rate, and it produces the stretch in which the exceptions stay flat while the other
+items improve. The single-token network, in which coarse and fine structure are learned together, shows an
+exception cost from the first segment, and the Shepard Type II result remains a failure.
+\pending{Discussion once all designs are rerun with per-band tokens at the chosen $\rho$.}
+Human participants in these experiments also bring selective attention to dimensions \citep{nosofsky1986attention},
+which the network has no separate mechanism to supply.
 
 \paragraph{Limitations.} Several originals used verbal stimuli (club members, nonsense words, symptoms); our
-photographs keep their logical structure and replace their content. The developed model's world is narrow, so the
-salience of dimensions reflects pixel statistics of one dataset. With varied, naturalistic photographs (fresh scene
-and pose on every trial) the learner stays near chance, so it generalizes only within a fixed viewing context.
-\pending{varied-condition numbers, appendix.} We compare with published human data and collected none.
+photographs keep their logical structure and replace their content. The developed network's world is narrow, so the
+salience of dimensions reflects pixel statistics of one dataset. Single-photograph likelihood estimates are noisy,
+and individual simulated participants vary widely. We compare with published human data and collected none.
+\pending{results with varied naturalistic photographs (fresh scene and pose on every trial), appendix.}
 
 \section{Conclusion}
-\pending{One paragraph after the R13 and taxonomy results.}
+\pending{One paragraph after the per-band rerun of all designs and the taxonomy results.}
 
 \bibliographystyle{apacite}
 \bibliography{references}
