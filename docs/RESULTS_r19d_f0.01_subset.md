@@ -14,13 +14,23 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 | cf82_exp1_correlated | canonical | Diffusion (gradient) | 30 |  | 2/2 |
 | cf82_exp1_uncorrelated | canonical | Diffusion (gradient) | 30 |  | 0/0 |
 | cf82_exp3 | canonical | Diffusion (gradient) | 30 |  | 1/2 |
+| cf82_exp4 | canonical | Diffusion (gradient) | 30 |  | 1/1 |
 | gb88 | canonical | Diffusion (gradient) | 20 | normative_choice=1.00 | 1/2 |
+| me88 | canonical | Diffusion (gradient) | 32 |  | 2/3 |
+| shj_type1 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.82 | 0/0 |
+| shj_type2 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.95 | 0/0 |
+| shj_type3 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.98 | 0/0 |
+| shj_type4 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.94 | 0/0 |
+| shj_type5 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.97 | 0/0 |
+| shj_type6 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.97 | 0/0 |
+| hv76_uniform_low | canonical | Diffusion (gradient) | 36 |  | 3/3 |
+| shj_all | canonical | Diffusion (gradient) | 32 | overall_error_over_types=0.49 | 2/3 |
 
 ## Signature totals
 
 | condition | learner | passed | checked |
 |---|---|---|---|
-| canonical | Diffusion (gradient) | 12 | 17 |
+| canonical | Diffusion (gradient) | 20 | 27 |
 
 ## Signature checks
 
@@ -54,7 +64,25 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **PASS** control: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.608 [0.514,0.702]
 - **FAIL** conflict: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.493 [0.378,0.609]
 
+### cf82_exp4 / canonical / Diffusion (gradient)
+- **PASS** old patterns classified above chance: old accuracy 0.821 (sanity check; no human data)
+
 ### gb88 / canonical / Diffusion (gradient)
 - **PASS** P(Rare|S_i) ordered S1 > S2 > S3 > S4: model 0.29, 0.13, 0.09, 0.01
 - **FAIL** closer to base-rate-neglect curve than to normative (human pattern: qualitative): mean |model-neglect|=0.367, mean |model-normative|=0.143
+
+### me88 / canonical / Diffusion (gradient)
+- **FAIL** inverse base-rate effect: P(R | PC+PR) > .5: P(R)=0.406 [0.226,0.586]
+- **PASS** base rate respected on shared cue: P(R | I) < .5: P(R|I)=0.312
+- **PASS** training items learned (I+PC -> C, I+PR -> R above chance): acc I+PC=1.00 I+PR=0.84
+
+### hv76_uniform_low / canonical / Diffusion (gradient)
+- **PASS** prototype more accurate than high distortions: P=0.94 H=0.37
+- **PASS** accuracy falls with distortion (Low > High, new items): L=0.95 M=0.60 H=0.37
+- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.57 size6=0.66 size9=0.69
+
+### shj_all / canonical / Diffusion (gradient)
+- **PASS** I < II (error): I=13.9 II=24.5
+- **FAIL** II < mean(III,IV,V) (error): II=24.5 III-V=20.4
+- **PASS** mean(III,IV,V) < VI (error): III-V=20.4 VI=27.4
 

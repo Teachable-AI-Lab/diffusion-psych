@@ -503,3 +503,12 @@ separate the two settings; gb88 1/2 - order S1 > S2 > S3 > S4 holds (.29 .13 .09
 normative one (|.14| vs neglect |.37|), whereas setting D shows base-rate neglect (PASS 2/2). Trade-off so far: per-band
 tokens gain SM98 transition and HR77 prototype/frequency, lose MS78 exp2 and GB88 neglect. Remaining: shj, cf82_exp4, me88,
 hv76, hc84.
+R19d f .01 vs setting D on the 17 designs both have finished (09:30, docs/RESULTS_r19d_f0.01_subset.md vs
+RESULTS_r19_D_subset.md; hc84 and hv76_mixed still running at f .01): 20/27 vs 18/27. f .01 gains: sm98 transition (3/3 vs
+2/3), hr77 prototype + frequency dissociation (3/3 vs 1/3), hv76 category-size effect (sizes 3/6/9 .57 .66 .69; D .65 .58
+.50), ME88 base rate on the shared cue (P(R|I) .31; D .75), SHJ learning curves closer to human (rho .82-.98 vs .72-.92;
+slower, errors I 13.9 ... VI 27.4 vs 6.7 ... 11.6). f .01 losses: ME88 inverse base-rate effect (P(R|PC+PR) .41 vs D .84),
+GB88 base-rate neglect (near normative), ms78_exp2. Unchanged: SHJ II < III-V fails in both; ms78_exp1 2/4; cf82 identical.
+Reading: the coarse (high-noise) tokens track category frequency, so with the fine route slowed the network respects base
+rates (GB88 normative, ME88 shared cue, HV76 size); with one token per category (D) the network neglects base rates and
+shows the inverse base-rate effect. Neither setting passes everything; the choice of one learner is the author's.

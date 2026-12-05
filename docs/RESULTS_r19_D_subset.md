@@ -7,36 +7,37 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 
 | design | condition | learner | N | Spearman rho | signatures passed |
 |---|---|---|---|---|---|
+| sm98 | canonical | Diffusion (gradient) | 16 |  | 2/3 |
 | ms78_exp1 | canonical | Diffusion (gradient) | 32 | human_aconf_choice=0.98 | 2/4 |
 | ms78_exp2 | canonical | Diffusion (gradient) | 32 | human_aconf_choice=0.92 | 1/1 |
 | hr77 | canonical | Diffusion (gradient) | 54 | classification=0.90, recognition=0.80 | 1/3 |
-| sm98 | canonical | Diffusion (gradient) | 16 |  | 2/3 |
-| shj_type1 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.72 | 0/0 |
-| shj_type2 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.86 | 0/0 |
-| shj_type3 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.90 | 0/0 |
-| shj_type4 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.84 | 0/0 |
-| shj_type5 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.86 | 0/0 |
-| shj_type6 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.92 | 0/0 |
 | cf82_exp1_correlated | canonical | Diffusion (gradient) | 30 |  | 2/2 |
 | cf82_exp1_uncorrelated | canonical | Diffusion (gradient) | 30 |  | 0/0 |
 | cf82_exp3 | canonical | Diffusion (gradient) | 30 |  | 1/2 |
 | cf82_exp4 | canonical | Diffusion (gradient) | 30 |  | 1/1 |
 | gb88 | canonical | Diffusion (gradient) | 20 | normative_choice=1.00 | 2/2 |
 | me88 | canonical | Diffusion (gradient) | 32 |  | 2/3 |
-| hc84_feedback_low | canonical | Diffusion (gradient) | 24 |  | 3/4 |
-| hc84_feedback_medium | canonical | Diffusion (gradient) | 24 |  | 4/4 |
-| hc84_nofeedback_low | canonical | Diffusion (gradient) | 24 |  | 4/4 |
-| hc84_nofeedback_medium | canonical | Diffusion (gradient) | 24 |  | 4/4 |
-| hc84_nofeedback_high | canonical | Diffusion (gradient) | 24 |  | 4/4 |
+| shj_type1 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.72 | 0/0 |
+| shj_type2 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.86 | 0/0 |
+| shj_type3 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.90 | 0/0 |
+| shj_type4 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.84 | 0/0 |
+| shj_type5 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.86 | 0/0 |
+| shj_type6 | canonical | Diffusion (gradient) | 32 | curve_vs_human=0.92 | 0/0 |
+| hv76_uniform_low | canonical | Diffusion (gradient) | 36 |  | 2/3 |
 | shj_all | canonical | Diffusion (gradient) | 32 | overall_error_over_types=0.49 | 2/3 |
 
 ## Signature totals
 
 | condition | learner | passed | checked |
 |---|---|---|---|
-| canonical | Diffusion (gradient) | 35 | 44 |
+| canonical | Diffusion (gradient) | 18 | 27 |
 
 ## Signature checks
+
+### sm98 / canonical / Diffusion (gradient)
+- **FAIL** exceptions below .5 early (segments 1-3): exception acc 0.62
+- **PASS** exceptions rise later (last 3 > first 3 segments): 0.62 -> 0.71, diff 0.09 [0.04,0.15]
+- **PASS** prototypes and standards correct early (> .5): acc 0.87
 
 ### ms78_exp1 / canonical / Diffusion (gradient)
 - **FAIL** 1: prototypes 6 and 10 most accurate: acc6=1.000 acc10=0.969 top2=['16', '9']
@@ -51,11 +52,6 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **FAIL** prototype classified best (never seen): proto=0.69 t1hi=0.76 t1lo=0.60 t2=0.60
 - **PASS** 1-transform > 2-transform: 1T=0.68 2T=0.60
 - **FAIL** frequency raises recognition, not classification (10 vs 1 presentations, 1-transforms): recog diff 2.72 [1.59,3.85]; class acc diff 0.154 [0.044,0.263]; human recog diff 2.50, human class diff 0.07 (rating units)
-
-### sm98 / canonical / Diffusion (gradient)
-- **FAIL** exceptions below .5 early (segments 1-3): exception acc 0.62
-- **PASS** exceptions rise later (last 3 > first 3 segments): 0.62 -> 0.71, diff 0.09 [0.04,0.15]
-- **PASS** prototypes and standards correct early (> .5): acc 0.87
 
 ### cf82_exp1_correlated / canonical / Diffusion (gradient)
 - **PASS** pair: prefers the correlated-consistent case (> .5): P(choose consistent) = 0.808 [0.732,0.885]
@@ -80,35 +76,10 @@ Spearman rho against the human item ratings in data_human/ (blank where no human
 - **FAIL** base rate respected on shared cue: P(R | I) < .5: P(R|I)=0.750
 - **PASS** training items learned (I+PC -> C, I+PR -> R above chance): acc I+PC=1.00 I+PR=1.00
 
-### hc84_feedback_low / canonical / Diffusion (gradient)
-- **PASS** prototype more accurate than high distortions: P=0.96 H=0.36
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.88 M=0.40 H=0.36
-- **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.71 size6=0.53 size9=0.41
-- **PASS** learning above chance: mean accuracy 0.711 (chance 0.333)
-
-### hc84_feedback_medium / canonical / Diffusion (gradient)
-- **PASS** prototype more accurate than high distortions: P=0.60 H=0.36
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.59 M=0.54 H=0.36
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.46 size6=0.54 size9=0.50
-- **PASS** learning above chance: mean accuracy 0.609 (chance 0.333)
-
-### hc84_nofeedback_low / canonical / Diffusion (gradient)
-- **PASS** prototype more accurate than high distortions: P=0.44 H=0.38
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.43 M=0.38 H=0.38
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.37 size6=0.41 size9=0.41
-- **PASS** learning above chance without feedback (after label matching): mean accuracy 0.417 (chance 0.333)
-
-### hc84_nofeedback_medium / canonical / Diffusion (gradient)
-- **PASS** prototype more accurate than high distortions: P=0.44 H=0.38
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.43 M=0.38 H=0.38
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.37 size6=0.41 size9=0.41
-- **PASS** learning above chance without feedback (after label matching): mean accuracy 0.417 (chance 0.333)
-
-### hc84_nofeedback_high / canonical / Diffusion (gradient)
-- **PASS** prototype more accurate than high distortions: P=0.44 H=0.38
-- **PASS** accuracy falls with distortion (Low > High, new items): L=0.43 M=0.38 H=0.38
-- **PASS** new items: category size 9 more accurate than size 3 (judgement call): size3=0.37 size6=0.41 size9=0.41
-- **PASS** learning above chance without feedback (after label matching): mean accuracy 0.417 (chance 0.333)
+### hv76_uniform_low / canonical / Diffusion (gradient)
+- **PASS** prototype more accurate than high distortions: P=0.96 H=0.37
+- **PASS** accuracy falls with distortion (Low > High, new items): L=0.87 M=0.50 H=0.37
+- **FAIL** new items: category size 9 more accurate than size 3 (judgement call): size3=0.65 size6=0.58 size9=0.50
 
 ### shj_all / canonical / Diffusion (gradient)
 - **PASS** I < II (error): I=6.7 II=10.8
