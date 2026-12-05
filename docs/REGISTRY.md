@@ -479,3 +479,7 @@ participants vary: s04 .44 .48 .39 .31 .25 .35 .33 .45 .55 .62 (Cobweb's full sh
 .20 .22 .24 .37 .31 .45 .54 .39, s13 .26-.48; others above .5 throughout (s09, s10, s14). Controls (partial, 02:59): LS
 (9/16) A7/B7 .63 -> .88 = others .59 -> .91 (no exception cost); shuffled (7/16) .53 -> .80, others .59 -> .87 (slower than
 real categories).
+Figure figures/sm98_network.png (scripts/plot_sm98_network.py): (a) Cobweb; (b) network R19 (one token): exceptions correct
+from segment 2; (c) network R19d f .01: B exception P(A) .59 .54 .53 .55 .53 .53 (misclassified six segments) -> .43 .43 .42
+.40 (crosses at segment 7), A exception near chance then rising; prototypes > standards throughout; (d) inside the network:
+high-noise band misclassifies exceptions every segment, low-noise band classifies them correctly.
