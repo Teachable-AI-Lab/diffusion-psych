@@ -426,3 +426,4 @@ canonical training accuracy > .6 (4 participants). Reported: sm98 canonical (16)
 Tags r19c_g{sigma_p}.
 R19c gate sigma_p 0.9 (job 4942604): .608 .567 .383 .533 (mean .52) FAIL; sm98 at 0.9 cancelled.
 R19c gates sigma_p 0.5: .608 .583 .400 .533 (.53) FAIL; 0.2: .650 .550 .400 .542 (.54) FAIL; sm98 at 0.5/0.2 cancelled. Near-identical across sigma_p -> suspect the read-out (zero weights at start, discrete votes), checked by the sigma_p 0 ablation.
+R19c gate sigma_p 0 (no glimpses, reliability read-out; job 4942613): .975 .967 .917 .917 PASS -> the read-out works; glimpse noise itself prevents token learning (even at .2). sm98 at sigma_p 0 running.
