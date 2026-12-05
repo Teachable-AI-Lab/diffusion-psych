@@ -401,3 +401,8 @@ counterpart of Cobweb's count-dependent alpha). Probe = the clean photograph. si
 canonical training accuracy > .6 (4 participants). Reported: sm98 canonical 16 participants; tags r19b_g{sigma_p}.
 R19b gate sigma_p 0.9 (job 4942070): rule1d_color training accuracy .517 .508 .492 .642 (mean .54) FAIL (< .6); sm98 runs at 0.9 cancelled (not reportable; no exception).
 R19b gate sigma_p 0.5 (job 4942073): .600 .508 .550 .625 (mean .57) FAIL; sm98 runs at 0.5 cancelled.
+R19b gate sigma_p 0.2 (job 4942076): .642 .542 .483 .517 (mean .55) FAIL; sm98 runs at 0.2 cancelled. R19b closed: glimpse
+noise at study breaks token learning at every sigma_p (setting D without glimpses: .94-.99). Reading: the network's class
+evidence lives almost entirely at low noise (R19 structure table: high-noise evidence 1-3 nats vs low-noise tens of nats);
+a token trained on noisy glimpses cannot learn the low-noise detail of the clean probe, and the high-noise route alone is
+too weak to classify.
