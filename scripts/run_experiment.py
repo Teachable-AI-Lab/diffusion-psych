@@ -51,6 +51,8 @@ p.add_argument("--max_nodes", type=int, default=100, help="R16: Cobweb max_nodes
 p.add_argument("--dedupe", action="store_true", help="R16b: one attribute per distinct non-trivial partition")
 p.add_argument("--mass", action="store_true", help="R16c: mass-weighted read-out over the extracted basin hierarchy")
 p.add_argument("--ablate", default="", help="R18 ablations: noprior,nomass,nolabel")
+p.add_argument("--split_sigma", type=float, default=0.0, help="R19d: per-band tokens, fine below this sigma (0 = off)")
+p.add_argument("--fine_ratio", type=float, default=1.0, help="R19d: fine-token update as a fraction of the Adam step")
 p.add_argument("--readout", default="elbo", choices=["elbo", "reliability"], help="R19c: reliability-weighted band vote")
 p.add_argument("--glimpse", type=float, default=0.0, help="R19b: study exposures are glimpses x + sigma eps (diffusion learner)")
 p.add_argument("--feat", default="oracle", choices=["oracle", "bottleneck", "pixel"], help="R18: gausscobweb features")
@@ -86,7 +88,8 @@ if args.learner == "diffusion":
         def __init__(self, s):
             self.L = DiffusionLearner(developed, labels, dev, lr=args.lr, k_steps=args.k, params=args.params,
                                       n_sigma=args.n_sigma, n_eps=args.n_eps, seed=s, optim=args.optim,
-                                      n_noise=args.n_noise, reference=reference)
+                                      n_noise=args.n_noise, reference=reference, split_sigma=args.split_sigma or None,
+                                      fine_ratio=args.fine_ratio)
 
         def classify(self, photos, phase):
             self.L.sigmas = grids[phase]

@@ -437,3 +437,13 @@ R19c sigma_p 0 final (16 participants): exceptions .50 .58 .57 .65 .65 .64 .69 .
 ## every other effect, per-band tokens as a registered follow-up)
 Setting D unchanged (frozen developed network, learned category tokens, Adam lr 1e-2, k 8, ELBO read-out R2), canonical,
 human N, every design: ms78_exp1/2, hr77, shj_type1-6, cf82 (all), gb88, hv76 (both), hc84 (all 8), me88. Tag r19_D.
+
+## R19d (2026-12-04, user "Go for it"): per-band category tokens, slower fine-detail learning (dpsych/learner.py BandTokenModel)
+Measured weakness: the network's exemplar route (sigma < 1: low + mid bands classify exceptions correctly, R19 band
+classifiers) is learned as fast as its prototype route (sigma > 1), so it decides responses from the first blocks.
+Principle (Cobweb's count-dependent alpha, network form): coarse structure is acquired faster than item detail. Each
+category has a COARSE token (used where sigma >= 1) and a FINE token (sigma < 1; the band boundary from the R19 analysis,
+fixed before any R19d run); both start as the null token; the fine token moves fine_ratio of each Adam step. Read-out =
+ELBO (R2). Setting D otherwise. fine_ratio in {1 (= R19, control), 0.3, 0.1, 0.03}, all reported (the alpha analog).
+Gate per ratio: rule1d_color canonical > .6 (4 participants). Reported: sm98 canonical (16); then LS/shuffled at the ratios
+that show a phase change. Tags r19d_f{ratio}.

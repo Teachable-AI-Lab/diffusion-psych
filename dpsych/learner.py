@@ -34,13 +34,17 @@ def build(developed: dict, device) -> EDMPrecond:
 
 class DiffusionLearner:
     def __init__(self, developed: dict, labels, device, lr=1e-3, k_steps=4, n_noise=16, params="all",
-                 n_sigma=24, n_eps=2, seed=0, optim="sgd", reference: EDMPrecond | None = None):
+                 n_sigma=24, n_eps=2, seed=0, optim="sgd", reference: EDMPrecond | None = None,
+                 split_sigma: float | None = None, fine_ratio: float = 1.0):
         self.dev = device
         self.model = build(developed, device)
         with torch.no_grad():
             W = self.model.net.label.weight
             W[1:] = W[0]
         self.ref = reference  # frozen developed model (shared, never trained); needed only for recognition
+        # R19d: per-band tokens (coarse above split_sigma, fine below) and a slower fine-token update (fine_ratio)
+        self.fmodel = BandTokenModel(self.model, split_sigma) if split_sigma else self.model
+        self.fine_ratio = float(fine_ratio)
         self.tok = {lab: 2 + i for i, lab in enumerate(labels)}
         self.labels = list(labels)
         if params == "all":
@@ -79,10 +83,16 @@ class DiffusionLearner:
             for t in toks:
                 lab = torch.full((self.n_noise,), t, device=self.dev, dtype=torch.long)
                 with torch.autocast("cuda", dtype=torch.bfloat16, enabled=self.dev.type == "cuda"):
-                    loss = loss + edm.edm_loss(self.model, xs, lab, generator=self.g).mean()
+                    loss = loss + edm.edm_loss(self.fmodel, xs, lab, generator=self.g).mean()
             self.opt.zero_grad(set_to_none=True)
             loss.backward()
-            self.opt.step()
+            if self.fine_ratio != 1.0:  # R19d: fine tokens move fine_ratio of the Adam step (Adam ignores gradient scale)
+                W = self.model.net.label.weight
+                old = W.data[18:].clone()
+                self.opt.step()
+                W.data[18:] = old + self.fine_ratio * (W.data[18:] - old)
+            else:
+                self.opt.step()
 
     # ------------------------------------------------------------------ responses
     def _ll(self, model, x, toks, band=None, seed=None):
@@ -96,13 +106,13 @@ class DiffusionLearner:
     @torch.no_grad()
     def classify(self, x: torch.Tensor, band=None):
         """p(label | x) for each photograph: (B, L) in the order of self.labels."""
-        ll = self._ll(self.model, x, [self.tok[l] for l in self.labels], band, self._seed())
+        ll = self._ll(self.fmodel, x, [self.tok[l] for l in self.labels], band, self._seed())
         return edm.class_posterior(ll)
 
     @torch.no_grad()
     def loglik(self, x: torch.Tensor, band=None):
         """Relative log p(x | label) for each label: (L, B)."""
-        return self._ll(self.model, x, [self.tok[l] for l in self.labels], band, self._seed())
+        return self._ll(self.fmodel, x, [self.tok[l] for l in self.labels], band, self._seed())
 
     @torch.no_grad()
     def recognize(self, x: torch.Tensor, band=None):
@@ -118,7 +128,23 @@ class DiffusionLearner:
 def band_loglik(learner: DiffusionLearner, x: torch.Tensor, bands) -> torch.Tensor:
     """R19c: relative log p(x | label) restricted to each noise band, from ONE set of ELBO terms (shared noise):
     (n_bands, L, B)."""
-    terms = edm.elbo_terms(learner.model, x.to(learner.dev), [learner.tok[l] for l in learner.labels], learner.sigmas,
+    terms = edm.elbo_terms(learner.fmodel, x.to(learner.dev), [learner.tok[l] for l in learner.labels], learner.sigmas,
                            n_eps=learner.n_eps, seed=learner._seed(), amp=False)
     sg = learner.sigmas.to(terms.device)
     return torch.stack([edm.log_lik_from_terms(terms, sg, b) for b in bands])
+
+
+class BandTokenModel(torch.nn.Module):
+    """R19d: per-band category tokens. Category token t (>= 2) is replaced by its FINE twin t + 16 wherever the noise level
+    is below split_sigma (the exemplar route, R19 structure analysis), and kept (COARSE) above it. Null (0) and lab-context
+    (1) tokens are unchanged. Exposes the wrapped EDMPrecond's call signature."""
+
+    def __init__(self, model, split_sigma: float):
+        super().__init__()
+        self.m, self.split = model, float(split_sigma)
+
+    def forward(self, x, sigma, labels):
+        lab = labels.clone()
+        fine = (lab >= 2) & (sigma.reshape(-1).to(lab.device) < self.split)
+        lab[fine] = lab[fine] + 16
+        return self.m(x, sigma, lab)
