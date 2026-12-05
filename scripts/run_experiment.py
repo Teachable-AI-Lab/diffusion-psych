@@ -51,6 +51,7 @@ p.add_argument("--max_nodes", type=int, default=100, help="R16: Cobweb max_nodes
 p.add_argument("--dedupe", action="store_true", help="R16b: one attribute per distinct non-trivial partition")
 p.add_argument("--mass", action="store_true", help="R16c: mass-weighted read-out over the extracted basin hierarchy")
 p.add_argument("--ablate", default="", help="R18 ablations: noprior,nomass,nolabel")
+p.add_argument("--readout", default="elbo", choices=["elbo", "reliability"], help="R19c: reliability-weighted band vote")
 p.add_argument("--glimpse", type=float, default=0.0, help="R19b: study exposures are glimpses x + sigma eps (diffusion learner)")
 p.add_argument("--feat", default="oracle", choices=["oracle", "bottleneck", "pixel"], help="R18: gausscobweb features")
 p.add_argument("--feature", default="pixel", choices=["pixel", "bottleneck"], help="R12: bottleneck")
@@ -71,7 +72,7 @@ if args.learner == "diffusion":
     import torch
 
     from dpsych import edm
-    from dpsych.learner import DiffusionLearner, build, load_developed
+    from dpsych.learner import DiffusionLearner, band_loglik, build, load_developed
 
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if dev.type != "cuda":
@@ -98,7 +99,42 @@ if args.learner == "diffusion":
             self.L.sigmas = grids["test"]
             return self.L.recognize(data.to_tensor_batch(photos)).cpu().numpy()
 
-    make = Adapter
+    BANDS = ((0.01, 0.1), (0.1, 1.0), (1.0, 20.0))  # R19c: low (exemplar) / mid / high (prototype) noise bands
+
+    class ReliabilityAdapter(Adapter):
+        """R19c read-out: each noise band votes with its own class answer; votes are combined by the Bayes-optimal rule
+        for independent classifiers of known accuracy (weight = log r_b / (1 - r_b)), r_b = (correct_b + 1) / (n_b + 2) =
+        the band's running accuracy on this participant's own training trials (feedback). Early, bands with little track
+        record carry little weight; a band earns weight as it proves reliable."""
+
+        def __init__(self, s):
+            super().__init__(s)
+            self.correct = np.zeros(len(BANDS)); self.n = np.zeros(len(BANDS)); self.last_votes = None
+
+        def classify(self, photos, phase):
+            self.L.sigmas = grids[phase]
+            ll = band_loglik(self.L, data.to_tensor_batch(photos), BANDS).cpu().numpy()  # (nb, L, B)
+            votes = ll.argmax(1)  # (nb, B)
+            r = (self.correct + 1) / (self.n + 2)
+            w = np.log(r / (1 - r))
+            s = np.zeros((votes.shape[1], len(labels)))
+            for b in range(len(BANDS)):
+                s[np.arange(votes.shape[1]), votes[b]] += w[b]
+            p = np.exp(s - s.max(1, keepdims=True)); p /= p.sum(1, keepdims=True)
+            if phase == "train":
+                self.last_votes = votes[:, 0]
+            return p
+
+        def study(self, photo, label):
+            if label is not None and self.last_votes is not None:
+                self.correct += (self.last_votes == labels.index(label)); self.n += 1
+            self.last_votes = None
+            super().study(photo, label)
+
+    if args.readout == "reliability":
+        make = ReliabilityAdapter
+    else:
+        make = Adapter
 elif args.learner == "modes":
     import torch
 

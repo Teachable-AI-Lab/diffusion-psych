@@ -412,3 +412,15 @@ low sigma < .1: exceptions .88 .88 .88 .88 .88 .75 .62 .75 .88 .88, prototypes 1
 lr 1e-3 the same (high: exceptions .38-.50; low: .50 -> .88). The trained network contains both models, by noise level
 (Cobweb tree depth <-> noise level). The full-ELBO response is dominated by the low-noise (exemplar) band from the start,
 hence no early prototype phase in the combined response.
+
+## R19c (2026-12-04, user chose "Reliability-weighted read-out (Recommended)"): band votes weighted by running reliability
+The network (setting D: frozen developed model, learned category tokens, Adam lr 1e-2, k 8) with R19b glimpse encoding at
+study (sigma_p, fresh per trial; probe clean). Read-out (scripts/run_experiment.py ReliabilityAdapter, --readout
+reliability): three noise bands (low .01-.1, mid .1-1, high 1-20; from the R19 structure analysis) each vote with their own
+class answer (band-restricted ELBO, shared noise); the votes are combined by the Bayes-optimal rule for independent
+classifiers of known accuracy, weight_b = log r_b / (1 - r_b), r_b = (correct_b + 1) / (n_b + 2) = the band's running
+accuracy on the participant's own training trials. Prediction: glimpse noise leaves the high band learnable and makes the
+low band unreliable until glimpses accumulate, so responses follow the prototype route early and the exemplar route
+later. sigma_p = 0.9 (registered R8 value) primary; 0.5, 0.2 sweep; 0 = no-glimpse ablation. Gate per sigma_p: rule1d_color
+canonical training accuracy > .6 (4 participants). Reported: sm98 canonical (16); then sm98_ls, sm98_shuf at the primary.
+Tags r19c_g{sigma_p}.

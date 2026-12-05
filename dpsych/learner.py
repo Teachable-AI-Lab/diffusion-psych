@@ -112,3 +112,13 @@ class DiffusionLearner:
         ref = self.ref if self.ref is not None else self.model
         b = self._ll(ref, x, [NULL], band, sd)[0]
         return a - b
+
+
+@torch.no_grad()
+def band_loglik(learner: DiffusionLearner, x: torch.Tensor, bands) -> torch.Tensor:
+    """R19c: relative log p(x | label) restricted to each noise band, from ONE set of ELBO terms (shared noise):
+    (n_bands, L, B)."""
+    terms = edm.elbo_terms(learner.model, x.to(learner.dev), [learner.tok[l] for l in learner.labels], learner.sigmas,
+                           n_eps=learner.n_eps, seed=learner._seed(), amp=False)
+    sg = learner.sigmas.to(terms.device)
+    return torch.stack([edm.log_lik_from_terms(terms, sg, b) for b in bands])
