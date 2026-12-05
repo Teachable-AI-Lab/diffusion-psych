@@ -473,3 +473,9 @@ classification .90 recognition .80 (1/3); shj curves rho .72-.92, order I < III-
 neglect than to normative, |.07| vs |.30|) - the oracle learner failed it; ME88 inverse base-rate effect PASS (P(R|PC+PR)
 .84) - oracle failed; shared-cue check fails (.75); hc84 finished cells 3-4/4. Pending: hv76, hc84 feedback high/mixed,
 nofeedback mixed.
+R19d fine_ratio .01 SM98 final (16 participants): exceptions .45 .50 .52 .52 .50 .51 .57 .59 .62 .58 | others .63 .77 .83
+.87 .88 .90 .91 .92 .93 .93. Flat at chance for six segments while the other items are learned, then rising. Individual
+participants vary: s04 .44 .48 .39 .31 .25 .35 .33 .45 .55 .62 (Cobweb's full shape: below .5, then recovery), s11 .26 .22
+.20 .22 .24 .37 .31 .45 .54 .39, s13 .26-.48; others above .5 throughout (s09, s10, s14). Controls (partial, 02:59): LS
+(9/16) A7/B7 .63 -> .88 = others .59 -> .91 (no exception cost); shuffled (7/16) .53 -> .80, others .59 -> .87 (slower than
+real categories).
