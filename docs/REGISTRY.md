@@ -447,3 +447,4 @@ fixed before any R19d run); both start as the null token; the fine token moves f
 ELBO (R2). Setting D otherwise. fine_ratio in {1 (= R19, control), 0.3, 0.1, 0.03}, all reported (the alpha analog).
 Gate per ratio: rule1d_color canonical > .6 (4 participants). Reported: sm98 canonical (16); then LS/shuffled at the ratios
 that show a phase change. Tags r19d_f{ratio}.
+R19d gates: fine_ratio 0.3 .992 .983 .967 .975 PASS; 0.1 .983 .975 .933 .975 PASS (0.03, 1 pending).
