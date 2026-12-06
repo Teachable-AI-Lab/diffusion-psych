@@ -51,7 +51,7 @@ def mean_shift_groups(X, w, sigma, iters=200, tol=1e-6):
 
 class GaussCobweb:
     def __init__(self, labels, prior_var, kappa, sigmas, max_nodes=100, likelihood="gauss", kernel_bw=0.1, ref=None, label_alpha=None,
-                 label_weight=0.0):
+                 label_weight=0.0, mass_weight=False, groups=None, prior="ref"):
         self.labels = list(labels)
         self.prior_var = prior_var  # scalar or (D,)
         self.kappa = float(kappa)
@@ -68,6 +68,15 @@ class GaussCobweb:
         # absent at test), so its concepts are formed over features + label. Here: the hierarchy (not the likelihood of a
         # test probe) is built over [features, label * label_weight] (one dimension per label; 0 = features only).
         self.label_weight = float(label_weight)
+        # mass_weight: read-out weights p(c|x) ~ n_c p(x|c) (Bayesian posterior; the mixture weights of a diffusion
+        # model's denoiser). Cobweb's predict has no p(c) term but stores most exposures as separate leaves, so a
+        # well-populated region casts many votes (SM98 tree: 201 leaves for 240 standard exposures, one leaf for the
+        # exception), which n_c reproduces.
+        self.mass_weight = bool(mass_weight)
+        # groups: attributes as groups of dimensions (list of index arrays; None = one attribute per dimension). Per
+        # attribute the kernel acts on the group sub-vector. prior: "ref" = p0 from the reference set; "seen" = uniform
+        # over the distinct values the attribute has taken among studied items (Cobweb: alpha spread over attr_vals).
+        self.groups, self.prior = groups, prior
         self.keys, self.X, self.lab = [], [], []
         self._tree = None
 
@@ -124,10 +133,19 @@ class GaussCobweb:
             a = self.label_alpha
             ll = np.log((memw @ match + a) / (n[:, None] + 3 * a)).sum(1)
         elif self.likelihood == "mix":
+            # kernels unnormalised: the normalising constant is common to every node and cancels in the weights
             h = self.kernel_bw
-            K = np.exp(-(f - X) ** 2 / (2 * h * h)) / (np.sqrt(2 * np.pi) * h)                   # (I, D)
-            p0 = (np.exp(-(f - self.ref) ** 2 / (2 * h * h)) / (np.sqrt(2 * np.pi) * h)).mean(0)  # (D,)
-            ll = np.log((memw @ K + self.kappa * p0[None, :]) / (n[:, None] + self.kappa)).sum(1)
+            groups = self.groups if self.groups is not None else [np.array([d]) for d in range(X.shape[1])]
+            ll = np.zeros(len(n))
+            for gi in groups:
+                xg, Xg = f[0, gi], X[:, gi]
+                K = np.exp(-((xg - Xg) ** 2).sum(1) / (2 * h * h))                              # (I,)
+                if self.prior == "seen":  # uniform over the attribute's distinct studied values
+                    vals = np.unique(np.round(Xg, 6), axis=0)
+                    p0 = np.exp(-((xg - vals) ** 2).sum(1) / (2 * h * h)).mean()
+                else:
+                    p0 = np.exp(-((xg - self.ref[:, gi]) ** 2).sum(1) / (2 * h * h)).mean()
+                ll += np.log((memw @ K + self.kappa * p0) / (n + self.kappa) + 1e-300)
         else:
             ll = -0.5 * (np.log(2 * np.pi * v) + (f - mu) ** 2 / v).sum(1)
         heap, order = [(-ll[0], 0)], []
@@ -137,6 +155,7 @@ class GaussCobweb:
             for c in children[a]:
                 heapq.heappush(heap, (-ll[c], c))
         order = np.array(order)
-        wts = np.exp(ll[order] - ll[order].max())
+        lw = ll[order] + (np.log(n[order]) if self.mass_weight else 0.0)
+        wts = np.exp(lw - lw.max())
         wts /= wts.sum()
         return (wts[:, None] * p_lab[order]).sum(0), wts, ll[order]

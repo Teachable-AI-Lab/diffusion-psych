@@ -7,6 +7,8 @@ results/**/subj_*.json
 results/**/*smoke*/
 results/**/*debugsnap*/
 figures/
+!paper/cogsci27/figures/
+!paper/cogsci27/figures/*.pdf
 docs/RESULTS_draft.md
 results/summary_draft.json
 results/**/*draft*/
