@@ -27,10 +27,8 @@ sbatch scripts/run_track2_step1.sbatch
 # Causal ALCOVE separable-vs.-integral SHJ control
 sbatch scripts/run_shj_attention_causal.sbatch
 
-# Regenerate all 7 publication figures (figures/cogsci27_e2e/ -> paper/cogsci27/figures/)
-/coc/flash10/ksingara3/miniconda3/envs/dpsych/bin/python scripts/make_stimuli_and_arch_figures.py
-/coc/flash10/ksingara3/miniconda3/envs/dpsych/bin/python scripts/plot_cogsci27_figures.py
-cp figures/cogsci27_e2e/*.pdf paper/cogsci27/figures/
+# Regenerate all 5 consolidated publication figures (figures/cogsci27_final/ -> paper/cogsci27/figures/)
+/coc/flash10/ksingara3/miniconda3/envs/dpsych/bin/python scripts/build_final_paper_figures.py
 
 # Compile 6-page CogSci 2027 manuscript
 cd paper/cogsci27 && /coc/flash10/ksingara3/miniconda3/envs/tex/bin/tectonic -X compile main.tex
