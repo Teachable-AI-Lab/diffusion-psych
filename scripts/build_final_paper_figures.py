@@ -5,7 +5,7 @@ Outputs (to figures/cogsci27_final/ and paper/cogsci27/figures/):
   fig2_track1_taxonomy.{pdf,png}        -- Track 1 zero-shot natural categories (2x2, Page 3)
   fig3_sm98_case_study.{pdf,png}        -- Track 2A SM98 case study + wave + modes (2x2, Page 4)
   fig4_track2_breadth.{pdf,png}         -- Track 2 breadth: HR77, HV76, MS78, SHJ (2x2, Page 5)
-  fig5_cobweb_bridge.{pdf,png}          -- Direct Cobweb<->RCG bridge & ALCOVE SHJ (1x3, Page 6)
+  fig5_visual_story_and_ablation.{pdf,png} -- Real-photo RCG noise hierarchy + capacity ablation + SHJ control (Page 6)
 """
 from __future__ import annotations
 
@@ -130,7 +130,7 @@ def plot_fig1_framework(meta, by_name):
                     color=cap_c, fontweight="bold" if ec == C_VER else "normal", linespacing=1.08)
 
     # ---- TOP HALF (y = 3.10 .. 6.18): Architecture & Cobweb <-> Diffusion Bridge ----
-    ax.text(0.14, 6.08, "(a) End-to-End Representation Diffusion Proxy & Cobweb ↔ Diffusion Architecture",
+    ax.text(0.14, 6.08, "(a) End-to-End Representation Diffusion Proxy Architecture",
             ha="left", va="center", fontsize=9.8, fontweight="bold", color=C_BLK)
 
     # Stage 1: Photo
@@ -170,11 +170,11 @@ def plot_fig1_framework(meta, by_name):
     arrow(8.58, 4.78, 8.88, 4.58)
     arrow(8.58, 4.25, 8.88, 3.68)
 
-    # Cobweb <-> Diffusion Bridge Strip (2 clean lines, generous margins inside w=8.40)
+    # Theoretical Motivation Strip (concise citation of prior Cobweb <-> Diffusion theory)
     box(0.14, 3.06, 8.40, 0.68, "",
-        "Cobweb ↔ Diffusion Bridge:   Tree Depth ↔ Noise Level $t$   |   Node Gaussians ↔ Score-Ascent Modes of $p_t(z_t)$\n"
-        "Category Utility $I(Z;C)$ ↔ Denoising / I-MMSE   |   Prior Pseudocount $\\alpha$ ↔ Prior Anchor $\\lambda\\|\\Delta\\theta_c\\|^2$ + Native $x_0$-Loss",
-        fc="#F1F5F9", ec="#64748B", lw=1.2, body_fs=7.1)
+        "Why Diffusion? (Wang et al., 2026a,b):  Noise $t$ ↔ Abstraction Depth  ·  Modes of $p_t(z_t)$ ↔ Prototypes\n"
+        "Integrated Denoising ↔ Category Utility (I-MMSE)  ·  Prior Anchor + $x_0$-Loss → Coarse-to-Fine Wave",
+        fc="#F1F5F9", ec="#64748B", lw=1.2, body_fs=6.8)
     arrow(6.70, 3.76, 6.70, 3.86, "", col="#64748B")
     arrow(8.56, 3.40, 8.88, 3.56, "", col="#64748B")
 
@@ -231,25 +231,25 @@ def plot_fig1_framework(meta, by_name):
     p3 = FancyBboxPatch((8.76, 0.08), 3.70, 2.56, boxstyle="round,pad=0.04,rounding_size=0.12",
                         facecolor="#FFFFFF", edgecolor="#CBD5E1", linewidth=1.2)
     ax.add_patch(p3)
-    ax.text(10.61, 2.55, "Track 2B: Varied CelebA Faces (MS78 · SHJ)",
+    ax.text(10.61, 2.56, "Track 2B: Varied CelebA Faces (MS78 · SHJ)",
             ha="center", va="top", fontsize=8.0, fontweight="bold", color=C_PNK)
     cf = np.load(CELEBA_6)
     c2i = {str(c): cf["images"][i] for i, c in enumerate(cf["codes"])}
     face_specs = [
-        ("0000\nF·Yng·Neut", "0000", "#475569"),
-        ("0011\nF·Acc·Smil", "0011", C_BLU),
-        ("1011\nM·Acc·Smil", "1011", C_BLU),
-        ("1111\nM·Old·Acc", "1111", C_VER),
+        ("0000\nF·Yng\nNoAcc·Neut", "0000", "#475569"),
+        ("0011\nF·Yng\nAcc·Smile", "0011", C_BLU),
+        ("1011\nM·Yng\nAcc·Smile", "1011", C_BLU),
+        ("1111\nM·Old\nAcc·Smile", "1111", C_VER),
     ]
     for i, (lbl, code, col) in enumerate(face_specs):
-        place_photo(c2i[code], 8.91 + i * 0.87, 1.38, 0.78, 0.78, ec=col, lw=1.6, caption=lbl, cap_c="#1E293B", cap_fs=6.2)
-    pr3 = FancyBboxPatch((8.86, 0.17), 3.50, 0.72, boxstyle="round,pad=0.03,rounding_size=0.08",
+        place_photo(c2i[code], 8.91 + i * 0.87, 1.50, 0.76, 0.76, ec=col, lw=1.6, caption=lbl, cap_c="#1E293B", cap_fs=5.7)
+    pr3 = FancyBboxPatch((8.86, 0.16), 3.50, 0.72, boxstyle="round,pad=0.03,rounding_size=0.08",
                          facecolor="#F8FAFC", edgecolor="#94A3B8", linewidth=0.9)
     ax.add_patch(pr3)
-    ax.text(10.61, 0.83, "Out-of-Domain Face Prompt (Zero Face Tuning):",
-            ha="center", va="top", fontsize=6.7, fontweight="bold", color=C_BLK)
-    ax.text(10.61, 0.60, "Map 4-bit code (Male, Old, Acc, Smile) to a unique celebrity.\nStudy 9 faces (MS78) or 8/block (SHJ); test unseen faces.",
-            ha="center", va="top", fontsize=6.25, color="#334155", linespacing=1.28)
+    ax.text(10.61, 0.82, "Out-of-Domain Face Prompt (4 Binary Features):",
+            ha="center", va="top", fontsize=6.6, fontweight="bold", color=C_BLK)
+    ax.text(10.61, 0.59, "Code = (Sex, Age, Accessory, Smile) → unique celebrity/trial.\nStudy 9 faces (MS78) or 8/block (SHJ); test unseen faces.",
+            ha="center", va="top", fontsize=6.15, color="#334155", linespacing=1.28)
 
     save(fig, "fig1_framework_and_prompts", tight=False)
 
@@ -541,71 +541,109 @@ def plot_fig4_breadth():
 
 
 # =============================================================================
-# FIGURE 5: Direct Cobweb <-> Diffusion Bridge & ALCOVE SHJ (1x3, Page 6)
+# FIGURE 5: Visual Diffusion Story + Adaptation Ablation + SHJ Control (Page 6)
 # =============================================================================
-def plot_fig5_bridge():
-    cb = json.load(open(os.path.join(ROOT, "results", "track1_cobweb_bridge.json")))
-    t1 = json.load(open(os.path.join(ROOT, "results", "track1_natural_rcg.json")))
+def plot_fig5_visual_story(meta, by_name):
     sd = json.load(open(os.path.join(ROOT, "results", "shj_separable_vs_integral.json")))
-    t_ref = t1["t_ref"]
+    lora = json.load(open(os.path.join(ROOT, "results", "track2_step1_lora_k2_x0norm.json")))
+    dft = json.load(open(os.path.join(ROOT, "results", "track2_step1_direct_ft_x0norm.json")))
+    emb = json.load(open(os.path.join(ROOT, "results", "track2_step1_emb_only_x0norm.json")))
 
-    fig, axs = plt.subplots(1, 3, figsize=(10.8, 2.75))
+    fig = plt.figure(figsize=(11.4, 3.05))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.65, 1.0, 0.95], wspace=0.28)
 
-    # (a) Depth x Noise ARI Heatmap
-    ax = axs[0]
-    mat = np.array(cb["cobweb_rdm_ari_matrix"])[1:, :]
-    keep_ti = [i for i, t in enumerate(t_ref) if 50 <= t <= 600]
-    mat_sub = mat[:, keep_ti]
-    ts_sub = [t_ref[i] for i in keep_ti]
-    im = ax.imshow(mat_sub, aspect="auto", cmap="YlGnBu", vmin=0.0, vmax=0.65, origin="upper")
-    best_x = [int(np.argmax(mat_sub[r])) for r in range(mat_sub.shape[0])]
-    ax.plot(best_x, np.arange(mat_sub.shape[0]), "-o", color=C_VER, lw=1.7, ms=4, label="Best-matching $t$")
-    ax.set_yticks(np.arange(8)); ax.set_yticklabels([f"d={d}" for d in range(1, 9)], fontsize=7.2)
-    xt_pos = list(range(0, len(ts_sub), 3))
-    ax.set_xticks(xt_pos); ax.set_xticklabels([str(ts_sub[i]) for i in xt_pos], fontsize=7.2)
-    ax.set_xlabel("Diffusion Noise $t$ (fine $\\rightarrow$ coarse)")
-    ax.set_ylabel("Cobweb Depth $d$")
-    rho_dt, p_dt = cb["depth_vs_noise_spearman"]["rho"], cb["depth_vs_noise_spearman"]["p"]
-    ax.set_title(f"(a) Depth $\\leftrightarrow$ Noise ($\\rho={rho_dt:.2f}$, $p={p_dt:.3f}$)")
-    cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03)
-    cbar.set_label("ARI", fontsize=7.2); cbar.ax.tick_params(labelsize=6.8)
-    ax.legend(loc="lower left", frameon=True, framealpha=0.9, edgecolor="none", fontsize=6.6)
+    # ---- (a) Visual Story: Real Photos Merging Across RCG's Unconditional Noise Hierarchy ----
+    ax = fig.add_subplot(gs[0, 0])
+    ax.set_xlim(0, 10.4); ax.set_ylim(0, 5.25)
+    ax.axis("off")
+    ax.set_title("(a) Emergent Concept Hierarchy in Unconditional RCG", fontsize=8.9, fontweight="bold", pad=5)
 
-    # (b) Parallel Jolicoeur Isolation
-    ax = axs[1]
-    sps = ["bald eagle", "robin", "goldfinch", "king penguin", "ostrich", "flamingo"]
-    rdm_mrg = [t1["exp1_3_jolicoeur"][s]["merged_with_other_birds_by_t"]["500"] for s in sps]
-    cob_mrg = [cb["cobweb_jolicoeur_merge"][s] for s in sps]
-    x = np.arange(len(sps)); w = 0.36
-    ax.bar(x - w / 2, rdm_mrg, width=w, color=C_BLU, label="Unconditional RCG ($t=500$)")
-    ax.bar(x + w / 2, cob_mrg, width=w, color=C_GRN, label="Unsupervised Cobweb (basic)")
-    ax.axvline(2.5, color=C_GRY, ls=":", lw=1.1)
-    ax.text(1.0, 0.81, "Typical Birds\n(merge into 'bird')", ha="center", fontsize=6.8, color=C_BLU, fontweight="bold")
-    ax.text(4.0, 0.32, "Atypical Birds\n(0–1% merged)", ha="center", fontsize=6.8, color=C_VER, fontweight="bold")
-    ax.set_xticks(x)
-    ax.set_xticklabels(["Eagle", "Robin", "Finch", "Penguin", "Ostrich", "Flamingo"], fontsize=7.0, rotation=16)
-    ax.set_ylim(0, 1.06); ax.set_ylabel("Merged w/ Other Birds")
-    ax.set_title("(b) Parallel Atypical-Bird Isolation")
-    ax.legend(loc="upper right", frameon=True, framealpha=0.92, edgecolor="none", fontsize=6.3)
+    def slim_arrow(x1, y1, x2, y2, col="#64748B", lw=1.25):
+        arr = FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="-|>,head_length=4.5,head_width=2.5",
+                              color=col, linewidth=lw)
+        ax.add_patch(arr)
 
-    # (c) Separable vs Integral SHJ Control
-    ax = axs[2]
+    # Left noise-level rail
+    slim_arrow(0.78, 0.70, 0.78, 4.78, col="#475569", lw=1.35)
+    ax.text(0.32, 4.60, "$t\\!=\\!700$\nRoot", ha="center", va="center", fontsize=6.2, color="#334155", fontweight="bold")
+    ax.text(0.32, 2.86, "$t\\!=\\!500$\nBasic", ha="center", va="center", fontsize=6.2, color=C_BLU, fontweight="bold")
+    ax.text(0.32, 1.12, "$t\\!=\\!400$\nSub.", ha="center", va="center", fontsize=6.2, color=C_GRN, fontweight="bold")
+
+    # Top Root Node (t=700, 1 mode)
+    root_p = FancyBboxPatch((2.65, 4.35), 5.85, 0.62, boxstyle="round,pad=0.04,rounding_size=0.14",
+                            facecolor="#F1F5F9", edgecolor="#475569", lw=1.3)
+    ax.add_patch(root_p)
+    ax.text(5.575, 4.66, "Global Visual Prior ($t=700$, 1 mode)", ha="center", va="center", fontsize=6.7, fontweight="bold", color=C_BLK)
+
+    # Middle Basic Tier (t=500-550)
+    mid_boxes = [
+        (1.04, 2.50, 2.74, 0.72, "Shared 'Bird' Basin\n(30–40% typ. merge)", "#EFF6FF", C_BLU),
+        (3.96, 2.50, 1.38, 0.72, "Penguin\n(0% mrg)", "#FFF7ED", C_VER),
+        (5.52, 2.50, 1.38, 0.72, "Ostrich\n(0% mrg)", "#FFF7ED", C_VER),
+        (7.08, 2.50, 1.48, 0.72, "Car Basin\n(SM98 A)", "#F0FDF4", C_GRN),
+        (8.74, 2.50, 1.54, 0.72, "Boat Basin\n(SM98 Exc)", "#FDF4FF", C_PNK),
+    ]
+    for bx, by, bw, bh, lbl, fc, ec in mid_boxes:
+        p = FancyBboxPatch((bx, by), bw, bh, boxstyle="round,pad=0.03,rounding_size=0.12",
+                           facecolor=fc, edgecolor=ec, lw=1.3)
+        ax.add_patch(p)
+        ax.text(bx + bw / 2, by + bh / 2, lbl, ha="center", va="center", fontsize=5.45, fontweight="bold", color=ec, linespacing=1.18)
+        slim_arrow(bx + bw / 2, by + bh + 0.05, 5.575, 4.30, col="#94A3B8", lw=1.05)
+
+    # Bottom Subordinate Tier (t=400): 6 crisp real photos!
+    sub_items = [
+        (1.16, "Robin",      get_val_photos(meta, by_name, "robin", 1, 2, res=112)[0],        C_BLU, 2.15),
+        (2.54, "Goldfinch",  get_val_photos(meta, by_name, "goldfinch", 1, 1, res=112)[0],    C_BLU, 2.68),
+        (4.07, "Penguin",    get_val_photos(meta, by_name, "king penguin", 1, 1, res=112)[0], C_VER, 4.63),
+        (5.63, "Ostrich",    get_val_photos(meta, by_name, "ostrich", 1, 2, res=112)[0],      C_VER, 6.19),
+        (7.26, "Sports Car", get_val_photos(meta, by_name, "sports car", 1, 0, res=112)[0],   C_GRN, 7.82),
+        (8.94, "Schooner",   get_val_photos(meta, by_name, "schooner", 1, 1, res=112)[0],     C_PNK, 9.50),
+    ]
+    for sx, lbl, im, col, target_x in sub_items:
+        iax = ax.inset_axes([sx / 10.4, 0.54 / 5.25, 1.12 / 10.4, 1.12 / 5.25])
+        iax.imshow(im); iax.set_xticks([]); iax.set_yticks([])
+        for sp in iax.spines.values():
+            sp.set_visible(True); sp.set_edgecolor(col); sp.set_linewidth(1.5)
+        ax.text(sx + 0.56, 0.42, lbl, ha="center", va="top", fontsize=6.0, color=col, fontweight="bold")
+        slim_arrow(sx + 0.56, 1.72, target_x, 2.45, col=col, lw=1.25)
+
+    # ---- (b) Adaptation Capacity Ablation (How Little Adaptation Is Needed?) ----
+    ax = fig.add_subplot(gs[0, 1])
+    metrics = ["SM98\nExc", "HV76\nLow", "HV76\nSz 9", "MS78\n($\\rho$)"]
+    v_emb = [emb["exp2_1_sm98"]["rdm_nls"]["exc"]["mean"][-1], emb["exp2_3_hv76"]["low_dist"]["mean"],
+             emb["exp2_3_hv76"]["size9"]["mean"], emb["exp2_4a_ms78_exp2"]["spearman_human"]]
+    v_dft = [dft["exp2_1_sm98"]["rdm_nls"]["exc"]["mean"][-1], dft["exp2_3_hv76"]["low_dist"]["mean"],
+             dft["exp2_3_hv76"]["size9"]["mean"], dft["exp2_4a_ms78_exp2"]["spearman_human"]]
+    v_lor = [lora["exp2_1_sm98"]["rdm_nls"]["exc"]["mean"][-1], lora["exp2_3_hv76"]["low_dist"]["mean"],
+             lora["exp2_3_hv76"]["size9"]["mean"], lora["exp2_4a_ms78_exp2"]["spearman_human"]]
+    x = np.arange(len(metrics)); w = 0.25
+    ax.bar(x - w, v_emb, width=w, color=C_SKY, label="Emb-Only (0.0004%)")
+    ax.bar(x,     v_dft, width=w, color=C_GRN, label="Direct-FT (0 added)")
+    ax.bar(x + w, v_lor, width=w, color=C_BLU, label="LoRA $r\\!=\\!2$ (0.26%)")
+    ax.axhline(0.5, color=C_BLK, ls=":", lw=0.8, alpha=0.6)
+    ax.set_xticks(x); ax.set_xticklabels(metrics, fontsize=7.2)
+    ax.set_ylim(0.35, 1.12); ax.set_ylabel("Accuracy / Correlation")
+    ax.set_title("(b) Adaptation Capacity Ablation", fontsize=9.0, fontweight="bold")
+    ax.legend(loc="upper left", frameon=False, fontsize=6.2, ncol=1)
+
+    # ---- (c) Separable 3-Bit vs. Integral Holistic Face SHJ Control ----
+    ax = fig.add_subplot(gs[0, 2])
     sep, intg = sd["separable_3bit"], sd["integral_celeba"]["varied_faces"]
-    lbls = ["Proto\n(iso)", "Proto\n(+Attn)", "GCM\n(iso)", "GCM\n(+Attn)", "Cobweb\n(iso)"]
-    keys = ["proto_iso", "proto_attn", "gcm_iso", "gcm_attn", "cobweb_iso"]
-    ik = ["prototype_iso", "prototype_attn", "gcm_iso", "gcm_attn", "cobweb_iso"]
+    lbls = ["Proto\n(iso)", "Proto\n(+Attn)", "GCM\n(iso)", "GCM\n(+Attn)"]
+    keys = ["proto_iso", "proto_attn", "gcm_iso", "gcm_attn"]
+    ik = ["prototype_iso", "prototype_attn", "gcm_iso", "gcm_attn"]
     x2 = np.arange(len(lbls))
     ax.bar(x2 - 0.19, [sep[k]["II"] - sep[k]["IV"] for k in keys], width=0.36, color=C_BLU, label="Separable 3-bit")
     ax.bar(x2 + 0.19, [intg[k]["II"] - intg[k]["IV"] for k in ik], width=0.36, color=C_VER, label="Integral Faces (256-d)")
     ax.axhline(0, color=C_BLK, lw=0.9)
-    ax.axhspan(-1.5, 0.0, color=C_GRN, alpha=0.08)
-    ax.text(-0.35, -0.82, "Human II < IV", ha="left", va="center", fontsize=6.8, color=C_GRN, fontweight="bold")
-    ax.set_xticks(x2); ax.set_xticklabels(lbls, fontsize=7.0)
+    ax.axhspan(-1.3, 0.0, color=C_GRN, alpha=0.09)
+    ax.text(-0.35, -0.78, "Human II < IV", ha="left", va="center", fontsize=6.7, color=C_GRN, fontweight="bold")
+    ax.set_xticks(x2); ax.set_xticklabels(lbls, fontsize=7.2)
     ax.set_ylim(-1.15, 4.0); ax.set_ylabel("Type II $-$ Type IV Error")
-    ax.set_title("(c) Separable vs. Integral SHJ Control")
-    ax.legend(loc="upper right", frameon=False, fontsize=6.6)
+    ax.set_title("(c) Holistic Face SHJ Diagnosis", fontsize=9.0, fontweight="bold")
+    ax.legend(loc="upper right", frameon=False, fontsize=6.4)
 
-    save(fig, "fig5_cobweb_bridge", w_pad=1.2)
+    save(fig, "fig5_visual_story_and_ablation", tight=False)
 
 
 def main():
@@ -617,7 +655,7 @@ def main():
     plot_fig2_track1()
     plot_fig3_sm98(meta, by_name)
     plot_fig4_breadth()
-    plot_fig5_bridge()
+    plot_fig5_visual_story(meta, by_name)
 
 
 if __name__ == "__main__":
