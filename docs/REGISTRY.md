@@ -531,3 +531,27 @@ Analysis fix (12:20): the no-feedback "learning above chance" check now compares
 matched_chance). On the bugged results it gives .417 vs chance .418 -> FAIL, as it should (docs/RESULTS_r19_D_nofbbug_subset.md).
 The other no-feedback checks (P > H, L > H, size) also passed on chance responses after matching (.44 vs .38); they are read
 only together with the chance check.
+
+
+---
+## Round-5 Pre-Registration (2026-12-09, committed BEFORE launching final v4 / 60000+ runs)
+
+- **Code locked:** `dpsych/cond_rdm_learner.py` (`ConditionalRDMLearner`, Shared-Backbone Prior-Factored Class-Conditional RDM), `scripts/run_r5_final_suite.py`.
+- **Single frozen configuration across ALL 8 Track 2 paradigms (selected strictly on pilot pools `rcg_track2_pools.npz` and legacy `rcg_celeba6_128_z.npz` with pilot seeds 9000+; ZERO `v4` or ID-disjoint CelebA peeking):**
+  - `rank=8`, `use_t_mod=True`, `lr=2.0e-4`, `cond_lr_mult=2.0`, `k_steps=1`, `n_noise=16`, `prior_wd=1e-4`, `beta_post=0.2`, `score_scale=2.0`, `prior_factor_train=True`, `loss_weight="inv_var"`, `n_eps=4`, `eval_fp32=True`.
+- **Primary architectures compared head-to-head on identical seeds:**
+  1. `tabula_cond_rdm`: Tabula-Rasa `ConditionalRDMLearner` (randomly initialized backbone via `make_truly_untrained`, zero ImageNet pretraining advantage, zero external classifier head, zero stored exemplars).
+  2. `pre_cond_rdm`: Pretrained ImageNet-prior $\theta_0$ `ConditionalRDMLearner` (exact same frozen config, testing developmental-prior transfer vs. proactive interference).
+  3. Matched baselines (`baselines_v5`): `Cobweb`, `GCM (c=16)` + `FixedEmptyGCM`, `GCM c-sweep {0.5,1,2,4,8,16}`, `Prototype (c=16)`, `MLP (1e-3)`, `Slow-MLP (1e-4)`, `Rising-c GCM`, exact RCG-schedule `Multi-t KDE` (`betas = linspace(sqrt(0.0015), sqrt(0.0195), 1000)^2`), `Multi-c GCM`.
+- **Pre-registered held-out data, sample sizes, and fresh seed ranges (homogeneous L40S GPUs):**
+  - ImageNet-val cache: `results/rcg_track2_valonly_disjoint_v4.npz` (0/480 pilot overlap in study & test; 15 tr / 15 va per class).
+  - CelebA-6 cache: `results/rcg_celeba6_id_disjoint_z.npz` (0/720 celebrity-ID overlap).
+  - SM98 all 3 pre-test-passing pairs: `car_boat` (`60000+`, N=24; LS `60300+` N=16; Shuf `60400+` N=16; modes `N=12`), `car_dog` (`61000+`, N=24; modes `N=12`), `boat_dog` (`61500+`, N=24); full `fp32/n_eps=32` per-$t$ across all N=24.
+  - HR77 (`62000+`, N=24): studied-centroid + independent class-mean prototypes, hard accuracy, scale-free recognition AUROC, coarse (500..700) vs fine (100..300) fuzzy-trace AUROC, GCM $c$-sweep.
+  - HV76 (`63000+`, N=24): Standard 3/6/9 size transfer, Low vs High distortion, response-rate balance.
+  - HC84 (`64000+`, N=24): Feedback vs soft-EM No-Feedback, Hungarian permutation accuracy vs 50k-rep null (.427), degeneracy count, % > p95 (.50), measured logit std.
+  - GB88 (`65000+`, N=24): exact marginal $P(\text{Rare} \mid S_i=1)$ and single-symptom `(1,0,0,0)` for likelihood-only (`no_prior`) and full Bayes (`with_prior`) + ablations (`unfactored_ce`, `gen_only_b0`).
+  - MS78 Exp 1 (`66000+`, N=24) & Exp 2 Balanced 5:5 (`66500+`, N=24) & Original 5:4 (`66200+`, N=24).
+  - CF82 Exp 1 correlated/uncorrelated (`67000+`/`67100+`, N=24) & Exp 4 (`67500+`, N=24).
+  - SHJ Varied Faces & Canonical-8 (`68000+`, N=16, Types I, II, IV, VI).
+- **Track 1 controls already completed:** `scripts/pilot_r5_track1.py` -> `results/pilot_r5_track1.json` (50,000 stratified ImageNet-1k train-fit KMeans/Ward/KDE controls + unified-readout Tanaka 2005 Basic-vs-Subordinate expertise + held-out breed transfer + labeled non-diffusion baselines).
