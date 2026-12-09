@@ -152,13 +152,17 @@ def _sm98_pair_run(mlp, ac, v4, famA, famB, seed_base, N=24, n_segs=16,
                 epsA = L.eps_adapter("A"); epsB = L.eps_adapter("B")
                 def _gap(Z_q, own_eps, opp_eps):
                     Zt = torch.from_numpy(Z_q).to(dev, dtype=torch.float32)[:, :, None, None]
-                    m_own, _, _ = zw_core.batched_adam_ascent(
-                        own_eps, Zt, 500, zw_core.make_lr_fn("adaptive", 0.3, own_eps.scheduler),
-                        100, seed=seed_base + s * 17 + seg, show_progress=False,
+                    ab5 = own_eps.scheduler.alphas_cumprod[500].to(dev)
+                    g_m = torch.Generator(device=dev).manual_seed(seed_base + s * 17 + seg)
+                    x0_s = ab5.sqrt() * Zt + (1.0 - ab5).sqrt() * torch.randn(Zt.shape, device=dev, generator=g_m)
+                    t_lab = torch.full((len(Z_q),), 500, device=dev, dtype=torch.long)
+                    m_own = zw_core.batched_adam_ascent(
+                        own_eps, own_eps.scheduler, x0_s.clone(), t_lab,
+                        zw_core.make_lr_fn("adaptive", 0.3, own_eps.scheduler), 100, clamp_range=None,
                     )
-                    m_opp, _, _ = zw_core.batched_adam_ascent(
-                        opp_eps, Zt, 500, zw_core.make_lr_fn("adaptive", 0.3, opp_eps.scheduler),
-                        100, seed=seed_base + s * 17 + seg, show_progress=False,
+                    m_opp = zw_core.batched_adam_ascent(
+                        opp_eps, opp_eps.scheduler, x0_s.clone(), t_lab,
+                        zw_core.make_lr_fn("adaptive", 0.3, opp_eps.scheduler), 100, clamp_range=None,
                     )
                     d_own = (m_own.reshape(len(Z_q), -1) - Zt.reshape(len(Z_q), -1)).norm(dim=1)
                     d_opp = (m_opp.reshape(len(Z_q), -1) - Zt.reshape(len(Z_q), -1)).norm(dim=1)
