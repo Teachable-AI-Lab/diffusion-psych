@@ -396,3 +396,132 @@ def kmeans_cluster_predict(Z_tr: np.ndarray, Z_te: np.ndarray, k: int = 3, n_ini
             best_C = C
     d2_te = np.sum((np.asarray(Z_te, dtype=np.float64)[:, None, :] - best_C[None, :, :]) ** 2, axis=2)
     return np.argmin(d2_te, axis=1)
+
+
+class DIVALearner:
+    """DIVA (Divergent Autoencoder; Kurtz, 2007) — generative category-conditional reconstruction model.
+
+    Architecture: shared nonlinear hidden layer h = tanh(x W_in + b_in) feeding separate per-category
+    linear reconstruction decoders x_hat_c = h W_out[c] + b_out[c] (plus an optional unconditional head
+    for recognition familiarity). Classifies by negative squared reconstruction error (Kurtz, 2007,
+    Eq. 1-3; zero cross-entropy). Supports supervised trials, soft-EM unsupervised trials, and
+    missing-feature inference — serving as the direct single-scale reconstruction precursor to
+    multi-scale denoising diffusion.
+    """
+
+    def __init__(
+        self,
+        labels: list[str] | tuple[str, ...],
+        dim: int = 256,
+        hidden: int = 64,
+        lr: float = 0.02,
+        beta_dec: float = 4.0,
+        use_prior: bool = True,
+        em_temp: float = 0.5,
+        weight_decay: float = 1e-4,
+        seed: int = 0,
+    ):
+        self.labels = list(labels)
+        self.n_cls = len(self.labels)
+        self.dim = int(dim)
+        self.hidden = int(hidden)
+        self.lr = float(lr)
+        self.beta_dec = float(beta_dec)
+        self.use_prior = bool(use_prior)
+        self.em_temp = float(em_temp)
+        self.weight_decay = float(weight_decay)
+
+        rng = np.random.default_rng(seed)
+        scale_in = 1.0 / np.sqrt(max(self.dim, 1))
+        self.W_in = rng.normal(0.0, scale_in, size=(self.dim, self.hidden)).astype(np.float64)
+        self.b_in = np.zeros(self.hidden, dtype=np.float64)
+        # Zero-initialized category output heads ensure exact chance at Trial 0
+        self.W_out = np.zeros((self.n_cls, self.hidden, self.dim), dtype=np.float64)
+        self.b_out = np.zeros((self.n_cls, self.dim), dtype=np.float64)
+        # Unconditional head for recognition familiarity
+        self.W_null = np.zeros((self.hidden, self.dim), dtype=np.float64)
+        self.b_null = np.zeros(self.dim, dtype=np.float64)
+        self.counts = np.zeros(self.n_cls, dtype=np.float64)
+        self.n_unsup = 0
+        self.n_study = 0
+
+    def _forward_all(self, Z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Return (h (B, H), x_hat (B, C, D))."""
+        h = np.tanh(Z @ self.W_in + self.b_in[None, :])  # (B, H)
+        x_hat = np.einsum("bh,chd->bcd", h, self.W_out) + self.b_out[None, :, :]
+        return h, x_hat
+
+    def loglik(self, Z: np.ndarray) -> np.ndarray:
+        """Per-category negative squared reconstruction error scores (B, C)."""
+        Z = np.asarray(Z, dtype=np.float64)
+        if Z.ndim == 1:
+            Z = Z[None, :]
+        _, x_hat = self._forward_all(Z)
+        mse = np.mean((Z[:, None, :] - x_hat) ** 2, axis=2)  # (B, C)
+        return -0.5 * self.beta_dec * mse
+
+    def _step_channel(self, z: np.ndarray, ci: int, weight: float = 1.0):
+        h = np.tanh(z @ self.W_in + self.b_in)  # (H,)
+        x_hat = h @ self.W_out[ci] + self.b_out[ci]  # (D,)
+        err = (x_hat - z) * (2.0 * weight / self.dim)  # d(mse)/d(x_hat)
+        g_Wout = np.outer(h, err)
+        g_bout = err
+        g_h = err @ self.W_out[ci].T
+        g_pre = g_h * (1.0 - h ** 2)
+        g_Win = np.outer(z, g_pre)
+        g_bin = g_pre
+        self.W_out[ci] -= self.lr * (g_Wout + self.weight_decay * self.W_out[ci])
+        self.b_out[ci] -= self.lr * g_bout
+        self.W_in -= self.lr * (g_Win + self.weight_decay * self.W_in)
+        self.b_in -= self.lr * g_bin
+
+    def _step_null(self, z: np.ndarray):
+        h = np.tanh(z @ self.W_in + self.b_in)
+        x_hat = h @ self.W_null + self.b_null
+        err = (x_hat - z) * (2.0 / self.dim)
+        self.W_null -= self.lr * (np.outer(h, err) + self.weight_decay * self.W_null)
+        self.b_null -= self.lr * err
+
+    def study(self, z: np.ndarray, label: str | None):
+        z = np.asarray(z, dtype=np.float64).reshape(-1)
+        self._step_null(z)
+        if label is None:
+            if self.n_unsup < self.n_cls:
+                q = np.zeros(self.n_cls, dtype=np.float64)
+                q[self.n_unsup] = 1.0
+            else:
+                ll = self.loglik(z)[0]
+                q = _softmax(ll * self.em_temp, axis=0)
+            self.n_unsup += 1
+            for ci in range(self.n_cls):
+                self.counts[ci] += q[ci]
+                if q[ci] > 1e-4:
+                    self._step_channel(z, ci, weight=float(q[ci]))
+            self.n_study += 1
+            return
+        yi = self.labels.index(label)
+        self.counts[yi] += 1.0
+        self._step_channel(z, yi, weight=1.0)
+        self.n_study += 1
+
+    def classify(self, Z: np.ndarray, use_prior: bool | None = None) -> np.ndarray:
+        ll = self.loglik(Z)
+        up = self.use_prior if use_prior is None else use_prior
+        if up and self.counts.sum() > 0:
+            pi = (self.counts + 1.0) / (self.counts.sum() + self.n_cls)
+            ll = ll + np.log(pi)[None, :]
+        return _softmax(ll, axis=1)
+
+    def recognize(self, Z: np.ndarray) -> np.ndarray:
+        """Familiarity: reduction in unconditional reconstruction error relative to zero-head baseline."""
+        Z = np.asarray(Z, dtype=np.float64)
+        if Z.ndim == 1:
+            Z = Z[None, :]
+        if self.n_study == 0:
+            return np.zeros(len(Z), dtype=np.float64)
+        h = np.tanh(Z @ self.W_in + self.b_in[None, :])
+        x_hat = h @ self.W_null + self.b_null[None, :]
+        mse_trained = np.mean((Z - x_hat) ** 2, axis=1)
+        mse_init = np.mean(Z ** 2, axis=1)
+        return 0.5 * self.beta_dec * (mse_init - mse_trained)
+

@@ -18,6 +18,7 @@ and matched evaluation across 10 model families:
 from __future__ import annotations
 
 import csv
+import inspect
 import math
 import os
 from itertools import permutations
@@ -28,7 +29,7 @@ import torch.nn as nn
 from scipy.stats import pearsonr, spearmanr
 from sklearn.metrics import adjusted_rand_score, roc_auc_score
 
-from dpsych.cog_baselines import ALCOVELearner, OnlineGaussianLearner, SUSTAINLearner
+from dpsych.cog_baselines import ALCOVELearner, DIVALearner, OnlineGaussianLearner, SUSTAINLearner
 from dpsych.designs import (
     correlated_feature_exp1,
     correlated_feature_exp3,
@@ -362,19 +363,39 @@ def make_model(name: str, labels: list[str] | tuple[str, ...], dim: int, seed: i
     if name == "ce_only":
         return PureGenDiffusionLearner(
             labels=labels, dim=dim, device=device, immse_eta=0.0, alpha_diff=0.0, beta_post=1.0,
+            alpha_null=kw.get("alpha_null", 0.5),
             post_temp=1.0, lr=kw.get("lr", 3e-3), k_steps=kw.get("k_steps", 2),
             use_prior=kw.get("use_prior", True), seed=seed,
+        )
+    if name == "ce_only_att":
+        return PureGenDiffusionLearner(
+            labels=labels, dim=dim, device=device, immse_eta=kw.get("immse_eta", 2.0),
+            immse_ema=kw.get("immse_ema", 0.08), immse_floor=kw.get("immse_floor", 0.05),
+            immse_t_gate=kw.get("immse_t_gate", "noise"),
+            alpha_diff=0.0, beta_post=1.0, alpha_null=kw.get("alpha_null", 0.5),
+            post_temp=1.0, lr=kw.get("lr", 3e-3), k_steps=kw.get("k_steps", 2),
+            use_prior=kw.get("use_prior", True), seed=seed,
+        )
+    if name == "diva":
+        return DIVALearner(
+            labels=labels, dim=dim, hidden=kw.get("diva_hidden", 16), lr=kw.get("diva_lr", 0.05),
+            beta_dec=kw.get("diva_beta", 4.0), use_prior=kw.get("use_prior", True),
+            em_temp=kw.get("diva_em_temp", 1.0), seed=seed,
         )
     if name == "cobweb":
         return SimpleCobweb(labels=labels, dim=dim, alpha=kw.get("cobweb_alpha", 0.25), seed=seed)
     if name == "gcm":
         return SimpleGCM(labels=labels, c=kw.get("gcm_c", 3.5), use_prior=kw.get("use_prior", True), seed=seed)
+    if name == "gcm_c2":
+        return SimpleGCM(labels=labels, c=2.0, use_prior=kw.get("use_prior", True), seed=seed)
     if name == "prototype":
         return SimplePrototype(labels=labels, c=kw.get("proto_c", 3.5), use_prior=False, seed=seed)
     if name == "alcove":
         return ALCOVELearner(labels=labels, dim=dim, c=kw.get("alcove_c", 3.5), phi=2.5, lr_w=0.15, lr_a=0.08, seed=seed)
     if name == "sustain":
         return SUSTAINLearner(labels=labels, dim=dim, r=1.5, beta=2.0, d_dec=5.0, eta=0.12, tau=0.35, seed=seed)
+    if name == "sustain_pub":
+        return SUSTAINLearner(labels=labels, dim=dim, r=9.01, beta=1.252, d_dec=16.92, eta=0.092, tau=0.35, seed=seed)
     if name == "online_gauss":
         return OnlineGaussianLearner(labels=labels, dim=dim, var_prior=1.0, prior_n=1.5, temp=1.0,
                                      use_prior=kw.get("use_prior", True), em_temp=0.5)
@@ -437,6 +458,7 @@ def run_shj_all6(model_name: str, n_seeds: int = 16, n_blocks: int = 12, device:
         des = shj(t_idx)
         err_sums = []
         acc_means = []
+        pcor_means = []
         block_curves = []
         for s in range(n_seeds):
             rng = np.random.default_rng(10000 + t_idx * 100 + s)
@@ -444,33 +466,46 @@ def run_shj_all6(model_name: str, n_seeds: int = 16, n_blocks: int = 12, device:
             flips = rng.choice([-1.0, 1.0], size=3)
             m = make_model(model_name, des.labels, dim=3, seed=10000 + t_idx * 100 + s, device=device, **kw)
             b_acc = []
+            b_pcor = []
             for blk in range(n_blocks):
                 order = rng.permutation(len(des.train))
                 cor = 0
+                pcor = 0.0
                 for idx in order:
                     it = des.train[int(idx)]
                     x = _bits_to_pm1(it.code, perm, flips)
                     p = m.classify(x)[0]
+                    true_i = des.labels.index(it.label)
                     pred = des.labels[int(np.argmax(p))]
                     cor += int(pred == it.label)
+                    pcor += float(p[true_i])
                     m.study(x, it.label)
                 b_acc.append(cor / len(des.train))
+                b_pcor.append(pcor / len(des.train))
             block_curves.append(b_acc)
             acc_means.append(float(np.mean(b_acc)))
+            pcor_means.append(float(np.mean(b_pcor)))
             err_sums.append(float(np.sum([1.0 - a for a in b_acc])))
         per_type[f"type{t_idx}"] = {
             "acc_mean": float(np.mean(acc_means)),
             "acc_se": float(np.std(acc_means, ddof=1) / math.sqrt(n_seeds)),
+            "pcor_mean": float(np.mean(pcor_means)),
+            "pcor_se": float(np.std(pcor_means, ddof=1) / math.sqrt(n_seeds)),
             "err_sum_mean": float(np.mean(err_sums)),
             "err_sum_se": float(np.std(err_sums, ddof=1) / math.sqrt(n_seeds)),
             "acc_raw": acc_means,
+            "pcor_raw": pcor_means,
             "curve_mean": np.mean(block_curves, axis=0).tolist(),
         }
     m_vec = [per_type[f"type{i}"]["acc_mean"] for i in range(1, 7)]
+    p_vec = [per_type[f"type{i}"]["pcor_mean"] for i in range(1, 7)]
     h_vec = [human[f"type{i}"] for i in range(1, 7)]
     rho = float(spearmanr(m_vec, h_vec).statistic)
     r_val = float(pearsonr(m_vec, h_vec).statistic)
+    rho_pcor = float(spearmanr(p_vec, h_vec).statistic)
+    r_pcor = float(pearsonr(p_vec, h_vec).statistic)
     t2_lt_t4 = per_type["type2"]["acc_mean"] > per_type["type4"]["acc_mean"]
+    t2_lt_t4_pcor = per_type["type2"]["pcor_mean"] > per_type["type4"]["pcor_mean"]
     full_order = (
         per_type["type1"]["acc_mean"] > per_type["type2"]["acc_mean"]
         and per_type["type2"]["acc_mean"] > per_type["type4"]["acc_mean"]
@@ -480,7 +515,10 @@ def run_shj_all6(model_name: str, n_seeds: int = 16, n_blocks: int = 12, device:
         "per_type": per_type,
         "spearman_vs_human": rho,
         "pearson_vs_human": r_val,
+        "spearman_pcor_vs_human": rho_pcor,
+        "pearson_pcor_vs_human": r_pcor,
         "type2_beats_type4": bool(t2_lt_t4),
+        "type2_beats_type4_pcor": bool(t2_lt_t4_pcor),
         "classic_order_1_2_4_6": bool(full_order),
         "human_acc": human,
     }
@@ -787,9 +825,10 @@ def run_gb88(model_name: str, n_seeds: int = 24, device: str = "cuda", **kw) -> 
             studied_pats.append((bits, v))
             m.study(v, lab)
 
-        # Evaluate on all 15 patterns (likelihood-only AND with prior where supported)
-        P_lik = m.classify(pat_vecs, use_prior=False)[:, 0] if "use_prior" in m.classify.__code__.co_varnames else m.classify(pat_vecs)[:, 0]
-        P_pri = m.classify(pat_vecs, use_prior=True)[:, 0] if "use_prior" in m.classify.__code__.co_varnames else P_lik
+        # Evaluate on all 15 patterns (likelihood-only AND with prior where supported; inspect.signature works with @torch.no_grad)
+        _has_up = "use_prior" in inspect.signature(m.classify).parameters
+        P_lik = m.classify(pat_vecs, use_prior=False)[:, 0] if _has_up else m.classify(pat_vecs)[:, 0]
+        P_pri = m.classify(pat_vecs, use_prior=True)[:, 0] if _has_up else P_lik
         rhos_pm.append(float(spearmanr(P_pri, true_post).statistic))
 
         # Exact marginal P(Rare | S_i=1) over participant's studied patterns
@@ -830,8 +869,9 @@ def run_me88(model_name: str, n_seeds: int = 24, device: str = "cuda", **kw) -> 
             for code, lab in block:
                 m.study(enc(code), lab)
         X_te = np.stack([enc((1, 1, 0)), enc((1, 0, 1)), enc((1, 0, 0)), enc((0, 1, 1))])
-        P_pri = m.classify(X_te, use_prior=True) if "use_prior" in m.classify.__code__.co_varnames else m.classify(X_te)
-        P_lik = m.classify(X_te, use_prior=False) if "use_prior" in m.classify.__code__.co_varnames else P_pri
+        _has_up = "use_prior" in inspect.signature(m.classify).parameters
+        P_pri = m.classify(X_te, use_prior=True) if _has_up else m.classify(X_te)
+        P_lik = m.classify(X_te, use_prior=False) if _has_up else P_pri
         pC_IPC.append(float(P_pri[0, 0]))
         pR_IPR.append(float(P_pri[1, 1]))
         pC_I_pri.append(float(P_pri[2, 0]))
@@ -905,10 +945,11 @@ def run_hv76_classic(model_name: str, n_seeds: int = 24, dim: int = 12, device: 
 def run_hc84_full(model_name: str, n_seeds: int = 16, dim: int = 12, device: str = "cuda", **kw) -> dict:
     sigmas = {"low": 0.40, "med": 0.70, "high": 1.05}
     out = {}
+    dist_offsets = {"low": 0, "med": 100, "high": 200, "mixed": 300}
     for dist in ("low", "med", "high", "mixed"):
         fb_accs, nofb_accs = [], []
         for s in range(n_seeds):
-            rng = np.random.default_rng(90000 + hash(dist) % 1000 + s)
+            rng = np.random.default_rng(90000 + dist_offsets[dist] + s)
             protos = rng.normal(0.0, 1.0, size=(3, dim)).astype(np.float32)
             protos = protos / np.maximum(np.std(protos, axis=1, keepdims=True), 1e-6)
             study_items = []
@@ -938,11 +979,9 @@ def run_hc84_full(model_name: str, n_seeds: int = 16, dim: int = 12, device: str
                 nofb_accs.append(float("nan"))
             else:
                 m_nf = make_model(model_name, ("0", "1", "2"), dim=dim, seed=92000 + s, device=device, **kw)
-                # Shared first-3 seeding (1 exemplar per category) to break label symmetry cleanly
-                order0 = [0, 3, 9] + [i for i in range(len(study_items)) if i not in (0, 3, 9)]
-                for ep in range(3):
-                    ord_ep = order0 if ep == 0 else rng.permutation(len(study_items)).tolist()
-                    for idx in ord_ep:
+                # Genuinely random trial order (NO oracle class-ordered initial trials!)
+                for _ep in range(3):
+                    for idx in rng.permutation(len(study_items)).tolist():
                         m_nf.study(study_items[int(idx)][0], None)
                 preds = np.argmax(m_nf.classify(X_te), axis=1)
                 nofb_accs.append(hungarian_acc(y_te, preds, k=3))

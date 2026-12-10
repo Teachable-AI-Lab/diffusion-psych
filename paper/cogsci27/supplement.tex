@@ -1,6 +1,7 @@
 \documentclass[10pt,letterpaper]{article}
 \usepackage[margin=0.75in]{geometry}
 \usepackage[hidelinks]{hyperref}
+\usepackage{apacite}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{graphicx}
@@ -8,9 +9,7 @@
 \usepackage{microtype}
 
 \title{\textbf{Supplementary Material:}\\
-Diffusion Models for Human Categorization at Naturalistic Scale:\\
-15-Paradigm Classic Canon, Mutual-Information Attention, Prototype Synthesis,\\
-Three-Dimensional Shapes Bridge, and Extended Naturalistic Audits}
+Diffusion Models for Human Categorization at Naturalistic Scale}
 \author{Anonymous CogSci Submission}
 \date{}
 
@@ -18,54 +17,74 @@ Three-Dimensional Shapes Bridge, and Extended Naturalistic Audits}
 \maketitle
 
 \section{Overview}
-This anonymous technical supplement provides complete quantitative tables, statistical tests, and visual diagnostics across all three stimulus regimes evaluated with the identical pure-generative Tweedie diffusion learner ($\beta{=}0$, zero cross-entropy) and matched cognitive, clustering, kernel, and neural baselines:
+This anonymous technical supplement provides complete programmatic tables, model-neutral scoring criteria, statistical tests, and visual diagnostics across all three stimulus regimes:
 \begin{enumerate}
-  \item \textbf{Suite~A (15-Paradigm Classic Cognitive Canon and Five-Dataset Human Fit):} All eight Track~2 paradigms plus Medin and Edelson (1988) inverse base-rate effect, Anderson (1974) / Reder and Ross (1983) fan effect, Murphy and Smith (1982) basic-level tool taxonomy, calibrated Posner and Keele (1968, 1970) nine-dot delayed forgetting, Yamauchi and Markman (1998) missing-feature inference and prototype synthesis, Nosofsky (1988) exemplar frequency and typicality gradient, and Garner (1974) / Kruschke (1992) filtration versus condensation ($N{=}16\text{--}24$ matched seeds across 11 models), directly compared against all five published human datasets (Smith, Minda, \& Washburn, 2004; Medin \& Schaffer, 1978 Experiments~1 and~2; Hayes-Roth \& Hayes-Roth, 1977 classification and recognition).
-  \item \textbf{Suite~B (Three-Dimensional Shapes Visual Bridge):} Real rendered $64{\times}64$ color scenes encoded by the \emph{exact same} frozen self-supervised Vision Transformer 256-dimensional encoder (plus unsupervised 8-dimensional independent component unmixing fitted strictly on training views) across all 10 models ($N{=}12$).
-  \item \textbf{Suite~C (Extended Confirmatory Naturalistic Audits on Leak-Free ImageNet and Identity-Disjoint Celebrity Faces):} Full two-by-three visual-difficulty factorial (Easy cross-superordinate, Medium cross-basic, Hard fine-grained dog breeds; $N{=}24$), naturalistic Posner and Keele (1970) under 8-pixel physical Gaussian blur ($N{=}24$), identity-disjoint celebrity-face inverse base-rate testing ($N{=}24$), and paired all-six-pair naturalistic exception evaluation comparing uniform coordinate-wise mutual-information attention ($\eta{=}1.5$) against isotropic pure generative diffusion ($N{=}24$).
+  \item \textbf{Suite~A (Exploratory 15-Paradigm Classic Feature Benchmark and Five-Dataset Human Fit):} All 15 classic cognitive paradigms evaluated across 15 models---including ONE unified noise-gated diffusion model ($p{=}1$, $\eta{=}2.0$), uniform-attention diffusion ($p{=}0$), isotropic diffusion, Cross-Entropy Only, Cross-Entropy Only + Attention, DIVA \cite{kurtz2007diva}, GCM ($c{=}3.5$ and $c{=}2.0$; \citeNP{nosofsky1986attention}), SUSTAIN (default and Love et al., 2004 parameters; \citeNP{love2004sustain}), ALCOVE \cite{kruschke1992alcove}, Prototype, Online Gaussian, Cobweb \cite{gennari1989models}, and MLP---on fresh deterministic seeds ($N{=}24$, zero pilot overlap on Shepard--Hovland--Jenkins, genuinely random clustering trial order, both argmax and $p(\text{correct})$ scoring, and fixed prior readouts).
+  \item \textbf{Suite~B (3DShapes Visual Bridge; \citeNP{burgess20183dshapes}):} Real rendered $64{\times}64$ scenes encoded by the exact same frozen self-supervised Vision Transformer used on ImageNet and CelebA, reporting both gains (Type~II above face chance) and failures (Type~II$<$IV across all models; diffusion exceptions at $.25$ and negative Item~$7{-}4$).
+  \item \textbf{Suite~C (Extended Naturalistic Audits):} Full random-order two-by-three visual-difficulty factorial (Easy, Medium, Hard fine-grained dog breeds: \emph{golden retriever}, \emph{German shepherd}, \emph{Siberian husky}), dev-pool hyperparameter tuning for clustering baselines, single-factor Separate-Adapter Cross-Entropy Only ablations, trivial class-mean synthesis comparison, and matched 5:1 / 20:1 attention controls.
 \end{enumerate}
 
-\section{Pure-Generative Mutual-Information Selective Attention}
-By the mutual-information and minimum-squared-error identity (Guo, Shamai, \& Verd\'u, 2005), the mutual information between feature dimension $j \in \{1,\dots,D\}$ and category label $C$ equals half the signal-to-noise-integrated gap between unconditional and class-conditional minimum squared error:
+\section{Denoising-Trained Model with Label-Derived Feature Attention}
+By the mutual-information and minimum-squared-error identity \cite{guo2005mutual}, the total mutual information between a vector $Z \in \mathbb{R}^D$ and category label $C$ equals half the signal-to-noise-integrated gap between unconditional and class-conditional vector minimum squared error:
 \begin{equation}
-I(Z_j; C) = \frac{1}{2}\int_0^\infty \Big(\mathrm{Error}_j(Z_j \mid Z_t) - \mathrm{Error}_j(Z_j \mid Z_t, C)\Big)\,d\,\mathrm{snr}(t).
+I(Z; C) = \frac{1}{2}\int_0^\infty \Big(\mathrm{MMSE}(Z \mid Z_t) - \mathrm{MMSE}(Z \mid Z_t, C)\Big)\,d\,\mathrm{snr}(t).
 \end{equation}
-On each labeled trial $(z, c)$ (unlabeled soft expectation--maximization trials keep uniform $w_j{=}1$ because $I(Z_j; C)$ requires labels), the denoiser computes per-dimension Tweedie squared error under both the null token ($e_{\varnothing,j}$) and the true class ($e_{c,j}$), updating a moving average $\widehat{I}_j \leftarrow (1{-}\rho)\widehat{I}_j + \rho(e_{\varnothing,j} - e_{c,j})$. While the denoising loss stays unweighted across all $D$ dimensions (preserving full-manifold denoising), classification scores weight dimension $j$ by scale-invariant normalized attention
+Note an important theoretical distinction: this identity applies to the \emph{full vector} $Z$, not marginally to each coordinate $Z_j$ when the denoiser conditions on all coordinates of $Z_t$. On each labeled trial $(z, c)$ (unlabeled trials keep uniform $w_j{=}1$), the denoiser records the per-coordinate Tweedie-weighted squared error gap $e_{\varnothing,j} - e_{c,j}$ and updates a moving average $\widehat{g}_j \leftarrow (1{-}\rho)\widehat{g}_j + \rho(e_{\varnothing,j} - e_{c,j})$. Because each coordinate is denoised given the remaining coordinates of $Z_t$, $\widehat{g}_j$ acts as a \emph{label-derived conditional feature-relevance score} rather than marginal $I(Z_j; C)$---explaining why it successfully identifies relevant coordinates even on exclusive-or (Type~II), where marginal $I(Z_j; C){=}0$ for every coordinate. While the denoising training loss remains unweighted across all $D$ coordinates ($\beta{=}0$, zero cross-entropy), classification scores at test time weight coordinate $j$ by
 \begin{equation}
-w_j(t) = D \cdot \mathrm{softmax}\!\left(\eta(t)\,\frac{\max(0, \widehat{I}_j)}{\max(\mathrm{mean}(\max(0, \widehat{I})), \epsilon)}\right)_j, \qquad \frac{1}{D}\sum_{j=1}^D w_j(t) = 1,
+w_j(t) = D \cdot \mathrm{softmax}\!\left(\eta(t)\,\frac{\max(0, \widehat{g}_j)}{\max(\mathrm{mean}(\max(0, \widehat{g})), \epsilon)}\right)_j, \qquad \frac{1}{D}\sum_{j=1}^D w_j(t) = 1,
 \end{equation}
-with noise-variance gating $\eta(t) = \eta_0 (1{-}\bar{\alpha}_t)^p$. Setting $p{=}0$ recovers uniform attention across scales; setting $p{>}0$ keeps fine noise scales isotropic (preserving exemplar and exception fidelity) while focusing coarse noise scales on diagnostic rule dimensions. This mechanism introduces \emph{zero} discriminative cross-entropy gradients ($\beta{=}0$) and is identically uniform ($w_j{=}1$) at Trial~0.
+with noise-variance gating $\eta(t) = \eta_0 (1{-}\bar{\alpha}_t)^p$ ($p{=}1$ in our unified model; $p{=}0$ gives uniform attention). Because $w_j(t)$ uses labels and reweights test-time scores, the resulting classifier is \emph{denoising-trained with label-derived feature attention at test} rather than an unweighted likelihood.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/fig_supp1_scorecard_and_clustering.pdf}
-  \caption{Cross-paradigm classic scorecard and naturalistic unsupervised clustering. (a)~Objective 15-paradigm by 11-model scorecard heatmap: Noise-Gated Pure Generative diffusion ($\beta{=}0$) achieves 14/15 human signatures (uniform attention and isotropic diffusion 13/15), versus at most 8/15 for all non-diffusion baselines. (b)~Complete 10-model three-epoch naturalistic unsupervised clustering (Homa \& Cultice, 1984; $N{=}24$, 95\% confidence intervals): Separate Pure Generative diffusion ($.729$) significantly beats all six online baselines ($p{\le}.0034$) with zero collapsed seeds.}
+  \caption{Programmatic model-neutral scorecard and naturalistic clustering. (a)~15-paradigm scorecard generated directly from the saved programmatic audit (emerald checkmark = pass, slate dot = fail, gray `n/a' = not applicable; zero hand-typed cells, zero model-specific per-$t$ bypasses). (b)~Three-epoch naturalistic unlabeled clustering ($N{=}24$, 95\% confidence intervals), including DIVA ($.595$), dev-tuned Soft-Prototype ($.710$) and Online Gaussian ($.711$), and true-zero-denoise Separate Cross-Entropy Only ($.333$ chance).}
   \label{fig:supp1}
 \end{figure}
 
-\section{Suite A: Complete 15-Paradigm Classic Cognitive Scorecard}
-Tables~\ref{tab:c12} and~\ref{tab:human5} report complete objective quantitative coverage across all 15 classic paradigms and all five published human datasets (Figure~\ref{fig:supp1}a). Noise-Gated Pure Generative diffusion ($\beta{=}0$) achieves \textbf{14 of 15} human signatures (uniform attention and isotropic diffusion \textbf{13/15}), far ahead of Supervised and Unsupervised Cluster Network (8/15), Generalized Context Model and Online Gaussian (7/15), Cross-Entropy Only and Prototype (6/15), and Cobweb, Attention Learning Covering Map, and Multilayer Perceptron (4/15). Removing generative denoising (Cross-Entropy Only, $\alpha_d{=}0$) collapses unsupervised clustering to chance ($.333$ across all four distortion levels vs.\ $.936\text{--}.986$ for Pure Generative diffusion), erases context-theory exemplar differences ($10{-}6{=}+.001, 7{-}4{=}+.001$), flattens scale-space missing-feature inference ($p{=}.185$), and eliminates the six-type Type~II$>$IV ordering, basic-level inverted-U, and Posner--Keele delayed-forgetting crossover. The inverse base-rate effect (Medin \& Edelson, 1988) is the sole paradigm missed by pure generative likelihoods (mutual-information attention lifts rare-disease choice on ambiguous compounds from $.274$ to $.325$, whereas error-driven Cross-Entropy Only gives $.716$), aligning directly with Kruschke's (2001) error-driven attention-shift account.
+\section{Suite A: Programmatic Model-Neutral 15-Paradigm Scorecard}
+All 15 paradigm pass/fail cells in Figure~\ref{fig:supp1}a and Tables~\ref{tab:c12}--\ref{tab:human5} are computed programmatically from saved JSONs under strictly model-neutral criteria applied identically to every model (no special per-$t$ bypasses on exceptions or feature inference; explicit `n/a' where a model lacks an unlabeled or feature-inference readout):
+(1)~Six-type order: strictly $\text{I} > \text{II} > \text{IV} > \text{VI}$ (argmax reported in heatmap; $p(\text{correct})$ reported in Table~\ref{tab:human5});
+(2)~Context theory Exp.~2: $\rho{\ge}.65$ and Item~$7{-}4{>}.01$;
+(3)~False recognition: classification and recognition $\rho{\ge}.70$ and prototype $>$ frequency-1 recognition;
+(4)~Classic exceptions: strictly online mastery (Segment~1 $<.50$ and Segment~10 $>.80$);
+(5)~Correlated features Exp.~1: correlated $>$ unrelated by $>.05$ (Exp.~4 reported separately);
+(6)~Base-rate probability matching: Spearman $\rho{\ge}.85$ against exact posterior and $S_1{-}S_4{>}.10$ with prior;
+(7)~Inverse base-rate: $P(C\mid I){>}.50$ and $P(R\mid PC{+}PR){>}.50$ with prior;
+(8)~Category size: prototype $\ge$ low $>$ high distortion and Size~9 $>$ Size~3;
+(9)~Unsupervised clustering (genuinely random trial order): high-distortion unlabeled $\ge .70$;
+(10)~Fan effect: strictly monotonic memory margin $\text{Fan~1} > \text{Fan~2} > \text{Fan~3}$ (margin $>10^{-4}$);
+(11)~Basic-level tools: strictly $\text{Basic} > \text{Superordinate}$ and $\text{Basic} > \text{Subordinate}$ (zero tolerance);
+(12)~Calibrated Posner--Keele forgetting: $\text{drop}_{\text{old}} > \text{drop}_{\text{proto}} + .02$ and $p_{\text{int}}<.05$ (baselines use 24-draw noisy probes);
+(13)~Missing-feature inference: default readout prototype classification $\ge .85$, prototype inference $\ge .75$, exemplar inference $\ge .65$;
+(14)~Exemplar frequency: local shift $>.03$, $p<.05$, positive typicality gap;
+(15)~Linear diagonal filtration vs.\ condensation \cite{gottwald1975filtering,kruschke1993human}: filtration $>$ condensation, condensation $>.55$, $p<.05$.
 
 \begin{table}[h]
 \centering
-\caption{Suite~A quantitative metrics across the core 12 classic paradigms ($N{=}16$; calibrated Posner \& Keele delayed forgetting $N{=}24$). `Pass' counts objective pre-specified human signatures out of 12.}
+\caption{Suite~A quantitative metrics across classic paradigms ($N{=}24$; $N{=}16$ on clustering and basic level). Bold marks the best value per column across all evaluated models (dashes indicate not applicable).}
 \label{tab:c12}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lcccccccccc@{}}
+\begin{tabular}{@{}lccccccccc@{}}
 \toprule
-\textbf{Model} & \textbf{Pass} & \textbf{Six-Type $\rho$ (II$-$IV)} & \textbf{Context E2 $\rho$ (7$-$4)} & \textbf{False Recog. Cls/Rec} & \textbf{Exceptions ($t{=}100{\to}800$)} & \textbf{Correlated / Unrelated} & \textbf{Unlabeled High} & \textbf{Fan Monotonic} & \textbf{Basic (Sup/Bas/Sub)} & \textbf{Forgetting $p$ (Cross)} \\
+\textbf{Model} & \textbf{Pass} & \textbf{Six-Type $\rho$ (arg/pcor)} & \textbf{Context E2 $\rho$ (7$-$4)} & \textbf{False Rec. Cls/Rec} & \textbf{Online Exc. (1$\to$10)} & \textbf{Corr.\ Exp.~4 (C/U)} & \textbf{Unlab.\ High (Rand)} & \textbf{Basic (Sup/Bas/Sub)} & \textbf{Forgetting (Old/Pro, $p_{\text{int}}$)} \\
 \midrule
-\textbf{Attention Diffusion ($\beta{=}0$)} & \textbf{11/12} & \textbf{.943 ($+.238$)} & .730 ($+.020$) & .791 / \textbf{.842} & .969 $\to$ .531 & \textbf{.781 / .328} & \textbf{.936} & \textbf{Yes} & \textbf{.777 / .917 / .859} & \textbf{1.3e-4 (Yes)} \\
-\textbf{Isotropic Diffusion ($\beta{=}0$)} & \textbf{10/12} & .600 ($-.039$) & .791 ($+.058$) & .849 / \textbf{.846} & \textbf{1.00 $\to$ .000} & .766 / .328 & \textbf{.951} & \textbf{Yes} & .949 / .948 / .907 & \textbf{1.7e-2 (Yes)} \\
-Cross-Entropy Only ($\alpha_d{=}0$) & 5/12 & .600 ($-.028$) & .795 ($+.001$) & .869 / .861 & 1.00 $\to$ .562 & .781 / .359 & .333 & Yes & .961 / .953 / .892 & 4.7e-2 (No) \\
+Cross-Entropy + Attention & \textbf{13/15} & .829 / .829 & .791 ($+.014$) & .862 / .822 & .26 $\to$ .96 & .30 / .65 & .333 & .76 / .90 / .68 & .97/.72 $\to$ .76/.67 (3.9e-3) \\
+Noise-Gated Diffusion ($p{=}1$) & 11/15 & \textbf{.943} / \textbf{.943} & .768 ($+.019$) & .830 / .825 & .24 $\to$ .40 & .34 / .68 & .861 & .85 / .94 / .89 & .99/.85 $\to$ .75/.79 (7.0e-3) \\
+Uniform Att.\ Diffusion ($p{=}0$) & 10/15 & \textbf{.943} / \textbf{.943} & .709 ($+.017$) & .844 / .825 & .29 $\to$ .39 & .41 / .61 & \textbf{.921} & .73 / .89 / .81 & .91/.67 $\to$ .74/.74 (4.4e-3) \\
+Cross-Entropy Only & 8/15 & .600 / .600 & \textbf{.825} ($+.003$) & .867 / \textbf{.858} & .40 $\to$ .96 & .24 / .75 & .333 & .96 / .95 / .90 & 1.0/.90 $\to$ .98/.92 (.29) \\
+Isotropic Diffusion & 8/15 & .600 / .486 & .783 ($+.057$) & .863 / .832 & .09 $\to$ .43 & .32 / .68 & .908 & .95 / .95 / .91 & .99/.88 $\to$ .91/.90 (.032) \\
 \midrule
-Generalized Context Model & 6/12 & .600 ($-.011$) & .688 ($+.035$) & .897 / .449 & --- & 1.00 / .508 & .661 & Yes & .941 / .936 / .874 & 5.5e-2 (No) \\
-Cluster Network & 6/12 & .714 ($-.010$) & .745 ($+.156$) & .848 / .801 & --- & .547 / .516 & .828 & Yes & .931 / .936 / .874 & 9.3e-1 (No) \\
-Online Gaussian & 5/12 & .429 ($-.717$) & .624 ($-.033$) & .846 / .790 & --- & .500 / .500 & .837 & No & .962 / .974 / .958 & 1.2e-1 (No) \\
-Prototype & 4/12 & .429 ($-.682$) & .653 ($-.072$) & .886 / .773 & --- & .500 / .500 & .924 & No & .941 / .936 / .874 & 2.1e-2 (No) \\
-Attention Learning Covering Map & 4/12 & .714 ($-.004$) & .714 ($+.002$) & .905 / $-.573$ & --- & 1.00 / .500 & --- & No & .932 / .936 / .734 & 4.6e-1 (No) \\
-Cobweb & 3/12 & .600 ($-.011$) & .783 ($+.001$) & .907 / .451 & --- & 1.00 / .484 & .701 & No & .945 / .936 / .899 & 3.0e-1 (No) \\
-Multilayer Perceptron & 3/12 & .600 ($-.043$) & .764 ($+.003$) & .893 / .326 & --- & .531 / .500 & --- & Yes & .904 / .882 / .816 & 9.8e-3 (No) \\
+SUSTAIN (default) & 11/15 & .714 / .714 & .745 ($+.156$) & .848 / .801 & .60 $\to$ .97 & .41 / .58 & .717 & .93 / .94 / .87 & 1.0/.69 $\to$ .95/.86 (\textbf{5.8e-4}) \\
+SUSTAIN (Love et al.\ 2004) & 8/15 & .600 / .600 & .745 ($+.150$) & .840 / .798 & .57 $\to$ .97 & .49 / .44 & .685 & .92 / .94 / .87 & 1.0/.68 $\to$ .92/.83 (9.3e-4) \\
+GCM ($c{=}2.0$) & 7/15 & .486 / .486 & .778 ($+.065$) & .896 / .775 & .71 $\to$ \textbf{1.00} & .44 / .56 & .461 & .93 / .93 / .87 & 1.0/.83 $\to$ .99/.89 (.10) \\
+GCM ($c{=}3.5$) & 6/15 & .486 / .486 & .688 ($+.035$) & .897 / .449 & .78 $\to$ \textbf{1.00} & .43 / .57 & .635 & .94 / .94 / .87 & 1.0/.83 $\to$ 1.0/.90 (.08) \\
+Online Gaussian & 7/15 & .429 / .486 & .624 ($-.033$) & .846 / .790 & .03 $\to$ .00 & .28 / .72 & .744 & .96 / \textbf{.97} / .96 & .98/.92 $\to$ .89/.78 (.13) \\
+ALCOVE & 6/13 & .486 / \textbf{.943} & .714 ($+.002$) & .905 / $-.573$ & .44 $\to$ \textbf{1.00} & \textbf{.99} / .01 & --- & .93 / .94 / .73 & 1.0/.62 $\to$ .94/.72 (.017) \\
+MLP & 5/13 & .600 / .600 & .764 ($+.003$) & .889 / .321 & .17 $\to$ \textbf{1.00} & .25 / .75 & --- & .90 / .88 / .82 & 1.0/.92 $\to$ 1.0/.92 (1.0) \\
+Prototype & 5/14 & .429 / .486 & .653 ($-.072$) & .886 / .773 & .03 $\to$ .00 & .33 / .67 & .822 & .94 / .94 / .87 & .90/.99 $\to$ .91/.99 (.43) \\
+Cobweb & 4/14 & .486 / .486 & .783 ($+.001$) & \textbf{.907} / .451 & .78 $\to$ \textbf{1.00} & .42 / .58 & .638 & .95 / .94 / .90 & 1.0/.78 $\to$ 1.0/.88 (.07) \\
+DIVA \cite{kurtz2007diva} & 3/15 & .714 / .600 & .618 ($-.012$) & .806 / .610 & .83 $\to$ \textbf{1.00} & .66 / .34 & .561 & .85 / .80 / .70 & 1.0/.82 $\to$ .99/.83 (.63) \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -73,50 +92,54 @@ Multilayer Perceptron & 3/12 & .600 ($-.043$) & .764 ($+.003$) & .893 / .326 & -
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/fig_supp2_classic_details.pdf}
-  \caption{Detailed classic-canon signatures ($N{=}16\text{--}24$). (a)~Classic Smith and Minda (1998) per-scale phase transition: Isotropic Pure Generative diffusion preserves $1.00$ typicals across all noise scales while exceptions transition from $1.00$ ($t{=}100$) to $0.00$ ($t{\ge}500$), whereas Cross-Entropy Only stays flat. (b)~Murphy and Smith (1982) 16-tool taxonomy: Attention Diffusion uniquely produces the basic-level inverted-U ($.917 > .859$ subordinate, $.777$ superordinate; unsupervised mode Adjusted Rand Index $.898$). (c)~Garner (1974) / Kruschke (1992) filtration versus condensation: Noise-Gated Diffusion achieves $.969$ versus $.739$ ($+.230$ advantage, $2{,}818{\times}$ attention ratio), outperforming nonlinear baselines while Prototype and Online Gaussian fail condensation below chance ($.27\text{--}.30$).}
+  \caption{Honest classic-canon diagnostics ($N{=}16\text{--}24$). (a)~Online exception learning curves on Smith and Minda (1998): ALCOVE, DIVA, and Cross-Entropy + Attention master exceptions ($.96\text{--}1.00$), whereas Noise-Gated Diffusion stays near $.40$ under its all-scale readout. (b)~Basic-level tool taxonomy (Murphy \& Smith, 1982): all five models showing a strict basic-level inverted-U (Noise-Gated Diffusion, CE+Att., SUSTAIN, ALCOVE, Online Gaussian). (c)~Linear diagonal filtration vs.\ condensation (Gottwald \& Garner, 1975; Kruschke, 1993).}
   \label{fig:supp2}
 \end{figure}
 
-\paragraph{Noise-Gated Mutual-Information Attention Unifies All 15 Paradigms (14/15).}
-Modulating attention strength by forward noise variance $\eta(t){=}\eta_0(1{-}\bar{\alpha}_t)^p$ keeps fine-$t$ scores isotropic while applying full mutual-information attention at coarse $t$. On Shepard--Hovland--Jenkins Types~I--VI, Noise-Gated Pure Generative diffusion ($\beta{=}0$) reaches $\rho{=}.943, r{=}.940$ at $p{=}1$ (Type~II $.896 >$ Type~IV $.706$) and achieves \textbf{exact six-of-six human rank-order correlation $\rho{=}1.000, r{=}.954$} at $p{=}2$ ($.982 > .894 > .755 > .749 > .740 > .648$, matching Smith, Minda, \& Washburn, 2004: I $>$ II $>$ III $>$ V $>$ IV $>$ VI). It also restores $1.000$ fine-scale exception accuracy on Smith and Minda (1998) ($1.000{\to}.500$), recovers Nosofsky's (1988) local exemplar frequency shift ($+.126, p{=}9.1{\times}10^{-6}$, typicality gap $+.517$; uniform attention $p{=}.108$), passes Garner's (1974) filtration versus condensation ($.969$ vs.\ $.739$, $2{,}818{\times}$ learned attention ratio; Figure~\ref{fig:supp2}c), and passes Yamauchi and Markman's (1998) scale-space missing-feature inference ($1.000$ exemplar; $.052{\to}.990$ unseen prototype transition, $p{=}3.9{\times}10^{-25}$; reverse-diffusion prototype synthesis cosine $+.829$).
-
 \begin{table}[h]
 \centering
-\caption{Quantitative alignment across all five published human datasets (Spearman $\rho$ plus six-type Pearson $r$) and the three extended generative paradigms (missing-feature inference, exemplar frequency, filtration vs.\ condensation; $N{=}24$).}
+\caption{Five-dataset human fit (Spearman $\rho$, plus 4-dataset non-six-type mean) and extended classic paradigms ($N{=}24$). Bold marks the best value per column.}
 \label{tab:human5}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcccccc|cccc@{}}
 \toprule
-\textbf{Model} & \textbf{Six-Type $r$} & \textbf{Six-Type $\rho$} & \textbf{Context E1} & \textbf{Context E2} & \textbf{False Recog. Cls/Rec} & \textbf{Mean 5} & \textbf{Feature Inference} & \textbf{Frequency Shift ($p$)} & \textbf{Filtration / Cond.} & \textbf{15-Canon} \\
+\textbf{Model} & \textbf{Six-Type $r$} & \textbf{Six-Type $\rho$} & \textbf{Context E1} & \textbf{Context E2} & \textbf{Mean 5} & \textbf{Mean 4 (Non-Six-Type)} & \textbf{Default Inf.\ (Pro)} & \textbf{Synth.\ Cos.} & \textbf{Freq.\ Shift} & \textbf{Lin.\ Filt/Cond} \\
 \midrule
-\textbf{Noise-Gated Diffusion ($\beta{=}0$)} & \textbf{.940} (.954$^\star$) & \textbf{.943} (\textbf{1.00}$^\star$) & --- & --- & --- & --- & \textbf{1.00 (.05$\to$.99)} & \textbf{+.126 (9e-6)} & \textbf{.969 / .739} & \textbf{14/15} \\
-\textbf{Attention Diffusion ($\beta{=}0$)} & .918 & \textbf{.943} & .578 & .730 & .791 / .842 & \textbf{.777} & \textbf{1.00 (.05$\to$.97)} & +.044 (.11) & \textbf{.968 / .758} & \textbf{13/15} \\
-\textbf{Isotropic Diffusion ($\beta{=}0$)} & .783 & .600 & .662 & .791 & .849 / .846 & .750 & \textbf{1.00 (.05$\to$.98)} & \textbf{+.314 (7e-8)} & \textbf{.934 / .685} & \textbf{13/15} \\
-Cross-Entropy Only ($\alpha_d{=}0$) & .763 & .600 & .694 & .795 & .869 / .861 & .764 & flat ($p{=}.19$) & +.085 (.26) & .959 / .798 & 6/15 \\
+Cross-Entropy + Attention & .901 & .829 & .788 & .791 & \textbf{.818} & .816 & .891 & .799 & $+.24$ & .92 / .82 \\
+Noise-Gated Diffusion ($p{=}1$) & \textbf{.932} & \textbf{.943} & .704 & .768 & .814 & .782 & .589 (.03$\to$.98$^\dagger$) & .847 & $+.11$ & \textbf{.94} / .82 \\
+Uniform Att.\ Diffusion ($p{=}0$) & .906 & \textbf{.943} & .578 & .709 & .780 & .739 & .542 & .849 & $+.00$ & \textbf{.94} / .77 \\
+Cross-Entropy Only & .740 & .600 & .750 & \textbf{.825} & .780 & .825 & \textbf{1.00} & \textbf{.947} & $+.24$ & .92 / .92 \\
+Isotropic Diffusion & .799 & .600 & .662 & .783 & .748 & .785 & .578 & .850 & $+.24$ & .86 / .89 \\
 \midrule
-Cluster Network & .891 & .714 & .537 & .745 & .848 / .801 & .729 & 1.00 / 1.00 & +.334 (2e-8) & .947 / .832 & 8/15 \\
-Generalized Context Model & .868 & .600 & .948 & .688 & .897 / .449 & .716 & 1.00 / .000 & +.298 ($<10^{-9}$) & .945 / .840 & 7/15 \\
-Online Gaussian & .536 & .429 & .118 & .624 & .846 / .790 & .561 & 1.00 / 1.00 & +.300 ($<10^{-9}$) & .969 / .272$^\dagger$ & 7/15 \\
-Prototype & .553 & .429 & .108 & .653 & .886 / .773 & .569 & 1.00 / 1.00 & +.311 ($<10^{-9}$) & .957 / .300$^\dagger$ & 6/15 \\
-Cobweb & .868 & .600 & .735 & .783 & .907 / .451 & .695 & 1.00 / .000 & +.221 (2e-13) & .945 / .840 & 4/15 \\
-Attention Learning Covering Map & .946 & .714 & .984 & .714 & .905 / $-.573$ & .549 & --- & +.000 (1.00) & .960 / .926 & 4/15 \\
-Multilayer Perceptron & .715 & .600 & .834 & .764 & .893 / .326 & .683 & --- & +.284 (2e-11) & .913 / .780 & 4/15 \\
+SUSTAIN (default) & .836 & .714 & .537 & .745 & .743 & .750 & .984 & --- & \textbf{$+.33$} & .89 / .85 \\
+SUSTAIN (Love et al.\ 2004) & .681 & .600 & .542 & .745 & .716 & .745 & \textbf{1.00} & --- & $+.27$ & .89 / .83 \\
+GCM ($c{=}2.0$) & .788 & .486 & .895 & .778 & .766 & \textbf{.836} & .000 (.00$\to$1.0$^\ddagger$) & --- & $+.20$ & .90 / .92 \\
+GCM ($c{=}3.5$) & .790 & .486 & .948 & .688 & .693 & .745 & .000 & --- & $+.30$ & .91 / .92 \\
+Online Gaussian & .538 & .429 & .118 & .624 & .561 & .594 & \textbf{1.00} & --- & $+.30$ & .93 / .92 \\
+ALCOVE & .910 & .486 (.943$^\star$) & \textbf{.984} & .714 & .509 & .514 & --- & --- & $+.00$ & .93 / .91 \\
+MLP & .692 & .600 & .834 & .764 & .681 & .702 & --- & --- & $+.29$ & .86 / .88 \\
+Prototype & .546 & .429 & .092 & .653 & .566 & .601 & --- & --- & $+.31$ & .83 / .91 \\
+Cobweb & .790 & .486 & .735 & .783 & .673 & .719 & --- & --- & $+.22$ & .90 / .92 \\
+DIVA \cite{kurtz2007diva} & .627 & .714 & .240 & .618 & .598 & .569 & .255 & --- & $+.00$ & .65 / .59 \\
 \bottomrule
 \end{tabular}}
 \vspace{2pt}
-\footnotesize{$^\star$Noise-variance exponent $p{=}2$ achieves exact six-of-six human rank order ($\rho{=}1.000, r{=}.954$). $^\dagger$Linear Prototype and Online Gaussian fail exclusive-or condensation below chance ($.27\text{--}.30$). `Feature Inference' lists exemplar-context accuracy and prototype-context accuracy (for diffusion, the fine $t{=}100 \to$ coarse $t{=}800$ scale-space transition).}
+\footnotesize{$^\star$ALCOVE scores $\rho{=}.943$ under $p(\text{correct})$ scoring. $^\dagger$Across noise scale $t{=}100{\to}800$, Noise-Gated Diffusion transitions $.031{\to}.979$ ($p{=}2.7{\times}10^{-23}$); $^\ddagger$GCM shows an analogous $.000{\to}1.00$ jump when lowering specificity $c{=}0.5{\to}0.3$. Note Cross-Entropy Only achieves higher classic prototype synthesis cosine ($.947$) than diffusion ($.847$).}
 \end{table}
 
-\section{Suites B and C: Three-Dimensional Shapes Bridge and Extended Naturalistic Audits}
-\paragraph{Three-Dimensional Shapes Visual Bridge.}
-Encoding 320 real rendered $64{\times}64$ three-dimensional scenes through the \emph{exact same} frozen self-supervised Vision Transformer used for ImageNet photographs and celebrity faces lifts held-out-viewpoint exclusive-or (Type~II) accuracy well above the $.50$ celebrity-face chance floor across every model (Isotropic Diffusion $.557$, Attention Diffusion $.570$, Cobweb $.570$, Prototype $.573$, Multilayer Perceptron $.583$, Online Gaussian $.594$, Attention Learning Covering Map $.630$, Cluster Network $.635$, Generalized Context Model $.654$) and flips Medin and Schaffer (1978) Item~$7{-}4$ positive across all seven baselines ($+.026$ to $+.092$). However, \emph{zero of ten} models achieve Type~II above Type~IV on the raw 256-dimensional visual embeddings \emph{or} after 100\% unsupervised 8-dimensional independent component unmixing fitted strictly on training views (Attention Diffusion $.552 < .615$, Covering Map $.609 < .674$, Cluster Network $.596 < .682$), proving that the frozen Vision Transformer nonlinearly entangles visual factors across dimensions rather than merely applying an orthogonal rotation.
+\section{Suites B and C: 3DShapes Bridge and Extended Naturalistic Audits}
+\paragraph{3DShapes Visual Bridge.}
+Encoding 320 rendered $64{\times}64$ 3DShapes images \cite{burgess20183dshapes} through the identical frozen self-supervised Vision Transformer lifts held-out-viewpoint Type~II above the $.50$ celebrity-face floor across every model (Isotropic Diffusion $.557$, Attention Diffusion $.570$, Cobweb $.570$, Prototype $.573$, MLP $.583$, Online Gaussian $.594$, ALCOVE $.630$, SUSTAIN $.635$, GCM $.654$), yet \emph{zero of ten} models achieve Type~II$>$IV on raw 256-dimensional vectors or after 8-dimensional independent component unmixing on training views. Moreover, both diffusion variants \emph{fail} 3DShapes exceptions (ending near $.25$ with no scale shift, while GCM, ALCOVE, and SUSTAIN reach $1.00$), show negative Medin--Schaffer Item~$7{-}4$ ($-.005$ isotropic, $-.037$ attention), and reverse correlated features ($.458$ vs.\ $.604$).
 
-\paragraph{Extended Confirmatory Audits on Leak-Free ImageNet and Identity-Disjoint Celebrity Faces ($N{=}24$).}
+\paragraph{Extended Naturalistic Controls ($N{=}24$).}
 \begin{itemize}
-  \item \textbf{Two-by-Three Visual-Difficulty Factorial (Homa \& Cultice, 1984):} Isotropic Pure Generative diffusion achieves Easy (cross-superordinate) $.976/.953$ (Feedback / Unlabeled), Medium (cross-basic) \textbf{$.968/.965$} (first over all online models and exceeding offline 20-start 3-Means $.942$), and Hard Fine-Grained Dog Breeds (\emph{golden retriever}, \emph{German shepherd}, \emph{pug}) \textbf{$.935$} with Feedback (first by $+5.3$ points over Prototype $.882$ and Generalized Context Model $.881$) versus $.700$ Unlabeled ($+23.5$-point feedback-by-difficulty crossover; Cobweb Unlabeled $.501$).
-  \item \textbf{Naturalistic Posner--Keele Blur Transfer:} Under 8-pixel physical Gaussian image blur, Isotropic Pure Generative diffusion achieves \textbf{$.708$} on disjoint unseen category prototypes versus $.566$ on individual unseen photographs ($+14.2$ points, tied first with Generalized Context Model and exceeding Prototype $.639$, Cobweb $.583$, Online Gaussian $.528$, Multilayer Perceptron $.667$, and Cross-Entropy Only $.653$).
-  \item \textbf{Naturalistic Celebrity-Face Inverse Base-Rate Test:} Replicates the pretrained anti-neglect mechanism (Separate+Pretrained rare choice on ambiguous compounds $= .049$), whereas Isotropic Pure Generative diffusion recovers $.338$ (common choice on imperfect predictors $= .607$) and Attention Diffusion lifts rare choice to $.395$ (imperfect common $= .544$, exceeding Cobweb $.279$, Generalized Context Model $.235$, and Multilayer Perceptron $.273$).
-  \item \textbf{Boundary of Coordinate-Wise Attention in Entangled Natural-Image Embeddings (All Six Pairs):} On 1:20 exception-skewed naturalistic categories (matched seeds, $N{=}24$), uniform coordinate-wise attention ($\eta{=}1.5$) over-concentrates on majority typical axes across all six family pairs (unseen exceptions drop relative to isotropic diffusion: Car--Boat $.350$ vs.\ $.598$, Car--Dog $.204$ vs.\ $.433$, Boat--Dog $.267$ vs.\ $.683$, Car--Bird $.315$ vs.\ $.554$, Boat--Bird $.706$ vs.\ $.779$, Dog--Bird $.263$ vs.\ $.769$) while keeping typicals at $.942\text{--}.996$. Under less extreme 5:1 skew (Car--Boat, $N{=}16$), noise-variance gating $\eta(t){=}\eta_0(1{-}\bar{\alpha}_t)$ restores studied exception accuracy ($.867{\to}.938$, matching isotropic $.945$) and fine-scale unseen exceptions ($.606$ vs.\ $.597$). Thus, noise-gated mutual-information attention is optimal on separable dimensions (14/15 classic canon), whereas rotationally invariant isotropic pure generative diffusion is optimal on entangled natural-photograph embeddings.
+  \item \textbf{Random-Order Two-by-Three Visual Difficulty (No Oracle Seeding):} Using deterministic seeds, genuinely random initial trial order, and uniform $\tau_{\text{em}}{=}0.05$ on \emph{golden retriever}, \emph{German shepherd}, and \emph{Siberian husky}, Separate Scratch diffusion ranks first with feedback on Medium ($.968$) and Hard dog breeds ($.899$ vs.\ Prototype $.869$, MLP $.814$, Cobweb $.794$, Online Gaussian $.778$, GCM $.765$, SUSTAIN $.719$, DIVA $.560$) and first unlabeled among all eight online models on Hard dog breeds ($.826$ vs.\ Soft-Prototype $.760$, Online Gaussian $.704$, Prototype $.650$, SUSTAIN $.636$, DIVA $.583$, GCM $.574$, Cobweb $.501$; offline 3-Means $.865$), while tying Soft-Prototype on Medium ($.879$ vs.\ $.883$) and placing third on Easy ($.832$ vs.\ $.918, .886$).
+  \item \textbf{Matched Attention vs.\ Isotropic Controls on Photos:} Comparing attention ($\eta{=}1.5$) against isotropic diffusion under strictly matched exception skew shows no significant difference on unseen Car--Boat exceptions at either 5:1 skew ($.556$ vs.\ $.581, p{=}.39$) or 20:1 skew ($.328$ vs.\ $.347, p{=}.50$; $N{=}16$). On identity-disjoint celebrity faces, measured attention Type~II accuracy is $.504$ (error sum $5.95 \pm 0.07$), matching isotropic chance.
+  \item \textbf{Naturalistic Synthesis Sanity Check:} On 25 held-out Car--Boat photos per class, reverse-diffusion synthesis achieves $+.868$ unseen-prototype cosine and $1.000$ two-way identification and nearest-neighbor class match (vs.\ Cross-Entropy Only $+.094/.579/.572$, cosine $p{=}7.5{\times}10^{-21}$), but a trivial baseline returning the 25-photo training class mean achieves $+.965$ cosine and $1.000/1.000$ (beating diffusion in 24/24 seeds), so prototype sampling is a generative sanity check rather than an advantage over centroid averaging.
+  \item \textbf{2$\times$2 Setup Note and Unfavorable Results:} In the Track~2 two-by-two clustering factorial, scratch arms used $\tau_{\text{em}}{=}0.05$ while pretrained arms used $0.25$; naturalistic delayed forgetting hit ceiling ($1.00$ for both old and prototype across scales); and on identity-disjoint celebrity-face inverse base-rate testing, every model scored ${\le}.50$ (ALCOVE $.500$, SUSTAIN $.465$, Prototype $.433$, Attention Diffusion $.395$, Isotropic $.338$, Cobweb $.279$, MLP $.273$, GCM $.235$, Separate+Pretrained $.049$), reproducing no human inverse base-rate shift.
 \end{itemize}
+
+\bibliographystyle{apacite}
+\bibliography{references}
 
 \end{document}

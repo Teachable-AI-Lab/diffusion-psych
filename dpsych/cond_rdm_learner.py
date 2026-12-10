@@ -350,8 +350,10 @@ class ConditionalRDMLearner:
             self.n_unsup += 1
             self.counts += q.cpu().numpy()
             z_b = z.unsqueeze(0).expand(self.n_noise, -1)
-            # I(Z_j; C) is defined for labeled category C; unlabeled EM stays cleanly isotropic (w_j = 1).
+            # Respect alpha_diff on unlabeled trials: CE-Only (alpha_diff=0) has zero denoising loss!
             use_null = lab_context and (self.alpha_null > 0)
+            if self.alpha_diff <= 0.0 and not use_null:
+                return
             conds = list(range(self.n_cls)) + ([self.adapter.null_idx] if use_null else [])
             for _ in range(self.k_steps):
                 t = torch.randint(self.t_min, self.t_max, (self.n_noise,), device=self.dev, generator=self.g)
@@ -360,14 +362,15 @@ class ConditionalRDMLearner:
                 z_t = ab.sqrt() * z_b + (1.0 - ab).sqrt() * eps
                 with torch.autocast("cuda", dtype=self.train_amp, enabled=self.train_amp != torch.float32):
                     losses, _ = self._batched_losses_and_scores(z_b, z_t, t, ab, conds)
-                    loss = (q * losses[:self.n_cls]).sum()
+                    loss = self.alpha_diff * (q * losses[:self.n_cls]).sum()
                     if use_null:
                         loss = loss + self.alpha_null * losses[-1]
                     if self.prior_wd > 0:
                         loss = loss + self.prior_wd * self.adapter.l2_norm_sq()
-                self.opt.zero_grad(set_to_none=True)
-                loss.backward()
-                self.opt.step()
+                if loss.requires_grad:
+                    self.opt.zero_grad(set_to_none=True)
+                    loss.backward()
+                    self.opt.step()
             return
 
         yi = self.labels.index(label)
