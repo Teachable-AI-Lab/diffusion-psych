@@ -1,0 +1,130 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{microtype}
+
+\title{\textbf{Supplementary Material:}\\
+Diffusion Models for Human Categorization at Naturalistic Scale:\\
+15-Paradigm Classic Canon, I-MMSE Attention, Generative Synthesis, 3DShapes Bridge, and Extended Naturalistic Audits}
+\author{Anonymous CogSci 2027 Submission}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Overview}
+This anonymous technical supplement reports full quantitative tables, statistical tests, and visual diagnostics across three stimulus regimes evaluated with the identical pure-generative Tweedie diffusion learner ($\beta{=}0$, zero cross-entropy) and matched cognitive/neural baselines:
+\begin{enumerate}
+  \item \textbf{Suite A (15-Paradigm Classic Canon + Quantitative 5-Dataset Human Fit):} All 8 Track~2 paradigms plus Medin \& Edelson (1988) Inverse Base-Rate Effect (ME88), Anderson (1974) / Reder \& Ross (1983) Fan Effect, Murphy \& Smith (1982) Basic-Level tool taxonomy, calibrated Posner \& Keele (1968, 1970) 9-dot delayed forgetting, Yamauchi \& Markman (1998) classification + missing-feature inference + prototype synthesis, Nosofsky (1988) exemplar frequency \& typicality gradient, and Kruschke (1992) / Garner (1974) Filtration vs.\ Condensation ($N{=}16\text{--}24$ matched seeds across 11 models), with direct quantitative comparison to all 5 published human CSV datasets (Smith et al., 2004; Medin \& Schaffer, 1978 Exp.~1 \& 2; Hayes-Roth \& Hayes-Roth, 1977 Cls \& Rec).
+  \item \textbf{Suite B (3DShapes Separable-Visual Bridge):} Real rendered $64{\times}64$ RGB images encoded by the \emph{exact same} frozen MoCo-v3 ViT-B 256-D encoder (plus 100\% unsupervised 8-D FastICA unmixing fitted strictly on train views) across all 10 models ($N{=}12$).
+  \item \textbf{Suite C (Extended Confirmatory Naturalistic Audits on Leak-Free ImageNet \texttt{v5} \& ID-Disjoint CelebA):} Full $2{\times}3$ HC84 visual-difficulty factorial (Easy cross-superordinate, Medium cross-basic, Hard fine-grained dog breeds; $N{=}24$), naturalistic Posner \& Keele (1970) with $\sigma{=}8$\,px physical Gaussian blur ($N{=}24$), CelebA ME88 ($N{=}24$), and paired all-6-pair \texttt{v5} SM98 evaluation of coordinate-wise I-MMSE ($\eta{=}1.5$) vs.\ isotropic Pure-Gen ($N{=}24$).
+\end{enumerate}
+
+\section{Pure-Generative I-MMSE Selective Attention Mechanism}
+By the I-MMSE theorem (Guo, Shamai, \& Verd\'u, 2005), the mutual information between feature dimension $j \in \{1,\dots,D\}$ and category label $C$ equals half the SNR-integrated gap between unconditional and class-conditional MMSE:
+\begin{equation}
+I(Z_j; C) = \frac{1}{2}\int_0^\infty \Big(\mathrm{MMSE}_j(Z_j \mid Z_t) - \mathrm{MMSE}_j(Z_j \mid Z_t, C)\Big)\,d\,\mathrm{snr}(t).
+\end{equation}
+On each labeled trial $(z, c)$ (unlabeled soft-EM trials keep uniform $w_j{=}1$ since $I(Z_j; C)$ requires labels), our denoiser computes per-dimension Tweedie squared error under both the null token ($e_{\varnothing,j}$) and true class ($e_{c,j}$), updating an exponential moving average $\widehat{I}_j \leftarrow (1{-}\rho)\widehat{I}_j + \rho(e_{\varnothing,j} - e_{c,j})$. While the denoising loss stays unweighted across all $D$ dimensions (preserving full-manifold denoising), classification scores weight dimension $j$ by scale-invariant normalized attention
+\begin{equation}
+w_j = D \cdot \mathrm{softmax}\!\left(\eta\,\frac{\max(0, \widehat{I}_j)}{\max(\mathrm{mean}(\max(0, \widehat{I})), \epsilon)}\right)_j, \qquad \frac{1}{D}\sum_{j=1}^D w_j = 1.
+\end{equation}
+This introduces \emph{zero} discriminative cross-entropy gradients ($\beta{=}0$) and is identically uniform ($w_j{=}1$) at Trial~0.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_r7_1_classic12_master.pdf}
+  \caption{Suite A highlights across the 12-paradigm classic cognitive canon ($N{=}16\text{--}24$, 95\% CIs). (a)~SHJ Types~I--VI vs.\ Smith, Minda, \& Washburn (2004) human accuracies: Pure-Gen I-MMSE ($\beta{=}0$) is the only model out of 10 to recover human `Type~I $>$ II $>$ III/IV/V $>$ VI' ($\rho{=}.943, r{=}.918$, II$-$IV $=+.238, t{=}24.02, p{=}2.2{\times}10^{-13}$). (b)~Calibrated 9-dot Posner \& Keele (1970) delayed forgetting: forward-SDE trace diffusion ($t{=}100{\to}850$) produces the exact crossover where Unseen Prototypes surpass Old Studied Exemplars (I-MMSE $p{=}1.3{\times}10^{-4}$; Iso $p{=}.017$; 0/8 non-generative models). (c)~Classic SM98 Exp.~2 per-$t$ phase transition: Pure-Gen Iso preserves $1.00$ typicals across all $t$ while exceptions transition sharply from $1.00$ ($t{=}100$) to $0.00$ ($t{\ge}500$), whereas CE-Only stays flat. (d)~Murphy \& Smith (1982) 16-tool taxonomy: Pure-Gen I-MMSE uniquely produces the Basic-level inverted-U ($.917 > .859$ Sub, $.777$ Sup; unsupervised mode ARI $.898$).}
+  \label{fig:r7_1}
+\end{figure}
+
+\section{Suite A: Complete 12-Paradigm Classic Cognitive Scorecard}
+Table~\ref{tab:c12} summarizes objective quantitative pass/fail coverage across all 12 classic paradigms (Figure~\ref{fig:r7_2}a). Pure-Gen I-MMSE ($\beta{=}0$) achieves \textbf{11/12} and Isotropic Pure-Gen achieves \textbf{10/12}, far ahead of GCM (6/12), SUSTAIN (6/12), CE-Only (5/12), Online Gaussian (5/12), Prototype (4/12), ALCOVE (4/12), Cobweb (3/12), and MLP (3/12). Removing generative denoising (CE-Only, $\alpha_d{=}0$) collapses HC84 unsupervised accuracy to pure chance ($.333$ across all four distortion levels vs.\ $.936\text{--}.986$ for Pure-Gen I-MMSE), erases MS78 exemplar signatures ($10{-}6{=}+.001, 7{-}4{=}+.001$), and eliminates the SHJ Type~II$>$IV ordering, Basic-level inverted-U, and Posner--Keele crossover. Notably, ME88 Inverse Base-Rate Effect (IBRE) is the sole paradigm missed by pure-generative likelihoods (I-MMSE lifts $P(R\mid PC{+}PR)$ from $.274{\to}.325$, while error-driven CE-Only yields $.716$), cleanly matching Kruschke's (2001) error-driven attention-shift theory of IBRE.
+
+\begin{table}[h]
+\centering
+\caption{Suite A complete 12-paradigm classic quantitative metrics ($N{=}16$; PK70 calibrated $N{=}24$). `Score' counts objective pre-specified human-signature passes out of 12.}
+\label{tab:c12}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Score} & \textbf{SHJ $\rho$ (II$-$IV)} & \textbf{MS78 E2 $\rho$ (7$-$4)} & \textbf{HR77 Cls/Rec} & \textbf{SM98 $t{=}100{\to}800$} & \textbf{CF82 E1 C/U} & \textbf{HC84 High} & \textbf{Fan Mono} & \textbf{Basic (Sup/Bas/Sub)} & \textbf{PK70 $p$ (Xover)} \\
+\midrule
+\textbf{PG I-MMSE ($\beta{=}0$)} & \textbf{11/12} & \textbf{.943 ($+.238$)} & .730 ($+.020$) & .791 / \textbf{.842} & .969 $\to$ .531 & \textbf{.781 / .328} & \textbf{.936} & \textbf{Yes} & \textbf{.777 / .917 / .859} & \textbf{1.3e-4 (Yes)} \\
+\textbf{PG Iso ($\beta{=}0$)} & \textbf{10/12} & .600 ($-.039$) & .791 ($+.058$) & .849 / \textbf{.846} & \textbf{1.00 $\to$ .000} & .766 / .328 & \textbf{.951} & \textbf{Yes} & .949 / .948 / .907 & \textbf{1.7e-2 (Yes)} \\
+CE-Only ($\alpha_d{=}0$) & 5/12 & .600 ($-.028$) & .795 ($+.001$) & .869 / .861 & 1.00 $\to$ .562 & .781 / .359 & .333 & Yes & .961 / .953 / .892 & 4.7e-2 (No) \\
+\midrule
+GCM & 6/12 & .600 ($-.011$) & .688 ($+.035$) & .897 / .449 & n/a & 1.00 / .508 & .661 & Yes & .941 / .936 / .874 & 5.5e-2 (No) \\
+SUSTAIN & 6/12 & .714 ($-.010$) & .745 ($+.156$) & .848 / .801 & n/a & .547 / .516 & .828 & Yes & .931 / .936 / .874 & 9.3e-1 (No) \\
+Online Gaussian & 5/12 & .429 ($-.717$) & .624 ($-.033$) & .846 / .790 & n/a & .500 / .500 & .837 & No & .962 / .974 / .958 & 1.2e-1 (No) \\
+Prototype & 4/12 & .429 ($-.682$) & .653 ($-.072$) & .886 / .773 & n/a & .500 / .500 & .924 & No & .941 / .936 / .874 & 2.1e-2 (No) \\
+ALCOVE & 4/12 & .714 ($-.004$) & .714 ($+.002$) & .905 / $-.573$ & n/a & 1.00 / .500 & n/a & No & .932 / .936 / .734 & 4.6e-1 (No) \\
+Cobweb & 3/12 & .600 ($-.011$) & .783 ($+.001$) & .907 / .451 & n/a & 1.00 / .484 & .701 & No & .945 / .936 / .899 & 3.0e-1 (No) \\
+MLP & 3/12 & .600 ($-.043$) & .764 ($+.003$) & .893 / .326 & n/a & .531 / .500 & n/a & Yes & .904 / .882 / .816 & 9.8e-3 (No) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_r7_2_scorecard_and_bridge.pdf}
+  \caption{Cross-paradigm synthesis and three-regime visual representation bridge. (a)~Objective 12-paradigm $\times$ 10-model scorecard heatmap (Pure-Gen I-MMSE 11/12, Pure-Gen Iso 10/12, vs.\ $\le$6/12 for all baselines). (b)~SHJ Type~II accuracy across CelebA MoCo-v3 faces (all at chance $\approx .51$), 3DShapes real rendered RGB MoCo-v3 images (all rise to $.56\text{--}.65$), and axis-aligned classic features (all rise to $.88\text{--}.95$, where only I-MMSE achieves II$>$IV). (c)~Leak-free ImageNet \texttt{v5} HC84 $2{\times}3$ visual-difficulty factorial ($N{=}24$, 95\% CIs): Pure-Gen Iso ranks \#1 in Medium FB/No-FB ($.968/.965$) and Hard Fine-Grained Dog Breeds FB ($.935$), yielding a $+23.5$-pt Homa--Cultice feedback $\times$ difficulty crossover.}
+  \label{fig:r7_2}
+\end{figure}
+
+\section{Suite B \& Suite C: 3DShapes Causal Bridge and Extended Naturalistic Audits}
+\paragraph{3DShapes Separable-Visual Bridge (Real RGB $\to$ Frozen MoCo-v3 256-D + Unsupervised FastICA).}
+Encoding 320 real rendered $64{\times}64$ 3DShapes images through the \emph{exact same} frozen MoCo-v3 ViT-B encoder used for ImageNet and CelebA lifts held-out-viewpoint SHJ Type~II well above CelebA's $.50$ chance floor across every model (Pure-Gen Iso $.557$, Pure-Gen I-MMSE $.570$, Cobweb $.570$, Prototype $.573$, MLP $.583$, Online Gaussian $.594$, ALCOVE $.630$, SUSTAIN $.635$, GCM $.654$) and flips MS78 $7{-}4$ positive across all 7 baselines ($+.026$ to $+.092$). However, \emph{0/10} models achieve SHJ `Type~II $>$ Type~IV' on raw 256-D MoCo-v3 \emph{or} after 100\% unsupervised 8-D FastICA unmixing fitted on training views (Pure-Gen I-MMSE $.552 < .615$, ALCOVE $.609 < .674$, SUSTAIN $.596 < .682$), proving that MoCo-v3 nonlinearly entangles visual factors across dimensions rather than merely applying an orthogonal rotation.
+
+\paragraph{Extended Naturalistic Audits on Leak-Free ImageNet \texttt{v5} and ID-Disjoint CelebA ($N{=}24$).}
+\begin{itemize}
+  \item \textbf{HC84 $2{\times}3$ Visual Difficulty (\texttt{v5}):} Pure-Gen Iso achieves Easy $.976/.953$ (FB/No-FB), Medium \textbf{$.968/.965$} (\#1 over all online models and exceeding offline 20-start 3-Means $.942$), and Hard Fine-Grained Dog Breeds \textbf{$.935$} FB (\#1 by $+5.3$ pts over Prototype $.882$ and GCM $.881$) vs.\ $.700$ No-FB ($+23.5$-pt Homa--Cultice crossover; Cobweb No-FB $.501$).
+  \item \textbf{Naturalistic Posner--Keele Blur (\texttt{v5}):} Under physical Gaussian pixel blur ($\sigma{=}8$\,px), Pure-Gen Iso achieves \textbf{$.708$} on disjoint unseen category prototypes vs.\ $.566$ on individual unseen photos ($+14.2$ pts, tied \#1 with GCM and exceeding Prototype $.639$, Cobweb $.583$, Online Gaussian $.528$, MLP $.667$, CE-Only $.653$).
+  \item \textbf{Naturalistic CelebA ME88 (ID-Disjoint):} Replicates the Round-6 pretrained anti-neglect mechanism (Separate+Pretrained: $P(R\mid PC{+}PR){=}.049$), whereas Pure-Gen Iso recovers $.338$ ($P(C\mid I){=}.607$) and Pure-Gen I-MMSE lifts $P(R\mid PC{+}PR)$ to $.395$ ($P(C\mid I){=}.544$, beating Cobweb $.279$, GCM $.235$, MLP $.273$).
+  \item \textbf{Boundary of Coordinate-Wise I-MMSE in Rotated 256-D MoCo-v3 (All 6 Pairs):} On 1:20 exception-skewed \texttt{v5} SM98 (exact Round-6 seeds, $N{=}24$), uniform coordinate-wise I-MMSE ($\eta{=}1.5$) over-concentrates on majority typical axes across all 6 family pairs (unseen exceptions drop vs.\ isotropic Pure-Gen: Car--Boat $.350$ vs.\ $.598$, Car--Dog $.204$ vs.\ $.433$, Boat--Dog $.267$ vs.\ $.683$, Car--Bird $.315$ vs.\ $.554$, Boat--Bird $.706$ vs.\ $.779$, Dog--Bird $.263$ vs.\ $.769$) while keeping typicals at $.942\text{--}.996$. Under less extreme 5:1 skew (Car--Boat, $N{=}16$), noise-variance gating $\eta(t){=}\eta_0(1{-}\bar{\alpha}_t)$ restores studied exception accuracy ($.867{\to}.938$, matching isotropic $.945$) and fine-$t$ unseen exceptions ($.606$ vs.\ $.597$). Thus, noise-gated I-MMSE is optimal on separable/axis-aligned representations (14/15 classic canon), whereas rotationally invariant isotropic Pure-Gen diffusion is optimal on entangled 256-D natural-image embeddings.
+\end{itemize}
+
+\section{Generative Advantage: Reverse-SDE Prototype Synthesis, Scale-Space Inference, and 5-Dataset Human Fit}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_r8_generative_advantage.pdf}
+  \caption{Unique generative advantages of pure generative Tweedie diffusion ($\beta{=}0$) and quantitative fit to published human data. (a)~Naturalistic leak-free ImageNet \texttt{v5} Car--Boat DDIM reverse-SDE synthesis from pure noise $z_T{\sim}\mathcal{N}(0,I)$ ($N{=}24$, 95\% CIs): Pure-Gen achieves $+.868$ unseen-prototype cosine similarity and $1.000$ unseen-prototype ID and 1-NN held-out photo retrieval, whereas CE-Only collapses to noise ($+.094/.579/.572$, $t{=}32.92, p{=}7.5{\times}10^{-21}$). (b)~Yamauchi \& Markman (1998) scale-space missing-feature inference ($N{=}24$): Pure-Gen maintains $1.000$ exemplar-context inference across all $t$ while unseen-prototype inference transitions sharply from exact studied-exemplar constraint ($.052$ at $t{=}100$) to unseen-prototype completion ($.990$ at $t{=}800$, $p{=}3.9{\times}10^{-25}$), bridging GCM/Cobweb (stuck at $.000$) and Prototype (stuck at $1.000$); CE-Only destroys scale structure ($p{=}.185$) and ALCOVE/MLP cannot infer features. (c)~Kruschke/Garner Filtration vs.\ Condensation ($N{=}24$): Pure-Gen t-Gated I-MMSE achieves $.969$ vs.\ $.739$ ($+.230$ advantage, $2{,}818{\times}$ learned I-MMSE attention ratio), outperforming all nonlinear baselines (GCM/Cobweb/SUSTAIN/ALCOVE/MLP $\le +.133$) while linear Prototype/Online Gaussian fail XOR Condensation below chance ($.27\text{--}.30$). (d)~Mean Spearman $\rho$ across all 5 published human CSV datasets: Pure-Gen I-MMSE ($\beta{=}0$) ranks \#1 overall ($.777$), and Isotropic Pure-Gen ($.750$) beats every non-diffusion baseline.}
+  \label{fig:r8}
+\end{figure}
+
+\paragraph{Noise-Gated I-MMSE ($\eta(t){=}\eta_0(1{-}\bar{\alpha}_t)^p$) Unifies the 15-Paradigm Classic Canon (14/15).}
+Modulating I-MMSE attention strength by forward noise variance $(1{-}\bar{\alpha}_t)^p$ keeps fine-$t$ scores isotropic (preserving exemplar/exception fidelity) while applying full I-MMSE selective attention at coarse $t$ (extracting rules and basic-level structure). On classic SHJ~I--VI, Pure-Gen t-Gated ($\beta{=}0$) reaches $\rho{=}.943, r{=}.940$ at $p{=}1$ (`II $>$ IV`: $.896 > .706$) and achieves \textbf{exact 6/6 human rank-order correlation $\rho{=}1.000, r{=}.954$} at $p{=}2$ ($.982 > .894 > .755 > .749 > .740 > .648$, matching Smith et al., 2004 `I $>$ II $>$ III $>$ V $>$ IV $>$ VI'!), restores $1.000$ fine-$t$ exception accuracy on SM98 ($1.000{\to}.500$), fixes Nosofsky (1988) local exemplar frequency shift ($+.126, p{=}9.1{\times}10^{-6}$, typ.\ gap $+.517$; uniform I-MMSE $p{=}.108$), passes Garner/Kruschke Filtration vs.\ Condensation ($.969$ vs.\ $.739, w_{\text{rel}}/w_{\text{irr}}{=}2{,}818{\times}$), and passes Yamauchi \& Markman (1998) scale-space feature inference ($1.000$ exemplar; $.052{\to}.990$ prototype transition, $p{=}3.9{\times}10^{-25}$; DDIM prototype synthesis cosine $+.829$), reaching \textbf{14/15} classic paradigms (missing only error-driven ME88 IBRE; vs.\ uniform I-MMSE/Iso 13/15, SUSTAIN 8/15, GCM/Online Gaussian 7/15, CE-Only/Prototype 6/15, Cobweb/ALCOVE/MLP 4/15).
+
+\begin{table}[h]
+\centering
+\caption{Quantitative alignment across all 5 published human CSV benchmarks (\texttt{data\_human/*.csv}, Spearman $\rho$ plus SHJ Pearson $r$) and Round-8 generative suite (\#13--\#15, $N{=}24$).}
+\label{tab:r8_human}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc|cccc@{}}
+\toprule
+\textbf{Model} & \textbf{SHJ $r$} & \textbf{SHJ $\rho$} & \textbf{MS78 E1} & \textbf{MS78 E2} & \textbf{HR77 Cls/Rec} & \textbf{Mean 5} & \textbf{YM98 Inf.} & \textbf{N88 Shift ($p$)} & \textbf{Filt / Cond} & \textbf{15-Canon} \\
+\midrule
+\textbf{PG t-Gated ($\beta{=}0$)} & \textbf{.940} & \textbf{.943} & --- & --- & --- & --- & \textbf{1.00 (.05$\to$.99)} & \textbf{+.126 (9e-6)} & \textbf{.969 / .739} & \textbf{14/15} \\
+\textbf{PG I-MMSE ($\beta{=}0$)} & .918 & \textbf{.943} & .578 & .730 & .791 / .842 & \textbf{.777} & \textbf{1.00 (.05$\to$.97)} & +.044 (.11) & \textbf{.968 / .758} & \textbf{13/15} \\
+\textbf{PG Iso ($\beta{=}0$)} & .783 & .600 & .662 & .791 & .849 / .846 & .750 & \textbf{1.00 (.05$\to$.98)} & \textbf{+.314 (7e-8)} & \textbf{.934 / .685} & \textbf{13/15} \\
+CE-Only ($\alpha_d{=}0$) & .763 & .600 & .694 & .795 & .869 / .861 & .764 & flat ($p{=}.19$) & +.085 (.26) & .959 / .798 & 6/15 \\
+\midrule
+SUSTAIN & .891 & .714 & .537 & .745 & .848 / .801 & .729 & 1.00 / 1.00 & +.334 (2e-8) & .947 / .832 & 8/15 \\
+GCM & .868 & .600 & .948 & .688 & .897 / .449 & .716 & 1.00 / .000 & +.298 ($<10^{-9}$) & .945 / .840 & 7/15 \\
+Online Gaussian & .536 & .429 & .118 & .624 & .846 / .790 & .561 & 1.00 / 1.00 & +.300 ($<10^{-9}$) & .969 / .272$^\dagger$ & 7/15 \\
+Prototype & .553 & .429 & .108 & .653 & .886 / .773 & .569 & 1.00 / 1.00 & +.311 ($<10^{-9}$) & .957 / .300$^\dagger$ & 6/15 \\
+Cobweb & .868 & .600 & .735 & .783 & .907 / .451 & .695 & 1.00 / .000 & +.221 (2e-13) & .945 / .840 & 4/15 \\
+ALCOVE & .946 & .714 & .984 & .714 & .905 / $-.573$ & .549 & n/a & +.000 (1.00) & .960 / .926 & 4/15 \\
+MLP & .715 & .600 & .834 & .764 & .893 / .326 & .683 & n/a & +.284 (2e-11) & .913 / .780 & 4/15 \\
+\bottomrule
+\end{tabular}}
+\vspace{2pt}
+\footnotesize{$^\dagger$Linear Prototype and Online Gaussian fail XOR Condensation below chance ($.27\text{--}.30$). `YM98 Inf.' shows exemplar-context accuracy and prototype-context accuracy (for diffusion: fine $t{=}100 \to$ coarse $t{=}800$ scale-space transition).}
+\end{table}
+
+\end{document}

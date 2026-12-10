@@ -229,6 +229,7 @@ class ConditionalRDMLearner:
         immse_eta: float = 0.0,
         immse_ema: float = 0.05,
         immse_floor: float = 0.05,
+        immse_t_gate: str = "none",
         seed: int = 0,
     ):
         self.dev = device
@@ -259,6 +260,7 @@ class ConditionalRDMLearner:
         self.immse_eta = float(immse_eta)
         self.immse_ema = float(immse_ema)
         self.immse_floor = float(immse_floor)
+        self.immse_t_gate = str(immse_t_gate)
         self.immse_mi = torch.zeros(base_mlp.input_proj.in_features, device=device, dtype=torch.float32)
         self.counts = np.zeros(self.n_cls, dtype=np.float64)
         self.n_unsup = 0
@@ -291,13 +293,25 @@ class ConditionalRDMLearner:
             return torch.clamp(snr, max=5.0)
         return torch.ones_like(ab)
 
-    def attention_weights(self) -> torch.Tensor:
+    def attention_weights(self, ab_t: torch.Tensor | None = None) -> torch.Tensor:
         D = self.immse_mi.shape[0]
         if self.immse_eta <= 0.0:
-            return torch.ones(D, device=self.dev, dtype=torch.float32)
+            if ab_t is None:
+                return torch.ones(D, device=self.dev, dtype=torch.float32)
+            return torch.ones(len(ab_t), D, device=self.dev, dtype=torch.float32)
         pos = torch.clamp(self.immse_mi, min=0.0)
         scale = torch.clamp(pos.mean(), min=self.immse_floor)
-        return D * torch.softmax(self.immse_eta * (pos / scale), dim=0)
+        norm_mi = pos / scale
+        if ab_t is None or self.immse_t_gate == "none":
+            w = D * torch.softmax(self.immse_eta * norm_mi, dim=0)
+            return w if ab_t is None else w.unsqueeze(0).expand(len(ab_t), -1)
+        if self.immse_t_gate == "noise":
+            gate = (1.0 - ab_t).unsqueeze(1)
+        elif self.immse_t_gate == "noise2":
+            gate = ((1.0 - ab_t) ** 2).unsqueeze(1)
+        else:
+            raise ValueError(f"Unknown immse_t_gate={self.immse_t_gate}")
+        return D * torch.softmax(self.immse_eta * gate * norm_mi.unsqueeze(0), dim=1)
 
     def _batched_losses_and_scores(
         self, z_b: torch.Tensor, z_t: torch.Tensor, t: torch.Tensor, ab: torch.Tensor, cond_list: list[int],
@@ -430,7 +444,7 @@ class ConditionalRDMLearner:
         none_pos = [li for li, ci in enumerate(cond_indices) if ci is None]
         # Apply I-MMSE attention only for class scores (not unconditional PMI recognition)
         use_w = (self.immse_eta > 0) and all((ci is not None and ci < self.n_cls) for ci in cond_indices)
-        w_dim = self.attention_weights().view(1, 1, 1, -1) if use_w else None
+        w_dim = self.attention_weights(self.ac[ts]).view(1, 1, S, -1) if use_w else None
 
         for _ in range(ne):
             eps = torch.randn((B, S, Z.shape[1]), device=self.dev, generator=g)
@@ -523,6 +537,32 @@ class ConditionalRDMLearner:
                   n_eps: int | None = None, force_fp32: bool | None = None) -> np.ndarray:
         sc = self._scores(Z, [self.adapter.null_idx, None], t_band=t_band, n_eps=n_eps, force_fp32=force_fp32)
         return (sc[0] - sc[1]).cpu().numpy()
+
+    @torch.no_grad()
+    def sample_category(
+        self,
+        label: str | None = None,
+        n_samples: int = 16,
+        n_steps: int = 40,
+        seed: int = 0,
+    ) -> np.ndarray:
+        """Deterministic DDIM reverse-SDE synthesis z_0 ~ p_theta(z | c) from pure Gaussian noise."""
+        c_idx = self.adapter.null_idx if label is None else self.labels.index(label)
+        D = self.immse_mi.shape[0]
+        g_s = torch.Generator(device=self.dev).manual_seed(int(seed))
+        z = torch.randn((n_samples, D), generator=g_s, device=self.dev, dtype=torch.float32)
+        ts = np.linspace(self.t_max, max(1, self.t_min // 2), n_steps).astype(int)
+        for i, t_cur in enumerate(ts):
+            t_vec = torch.full((n_samples,), int(t_cur), device=self.dev, dtype=torch.long)
+            ab_t = self.ac[int(t_cur)]
+            z0_hat = self.adapter(self.base_mlp, z, t_vec, c_idx).float()
+            if i == len(ts) - 1:
+                z = z0_hat
+            else:
+                ab_prev = self.ac[int(ts[i + 1])]
+                eps_hat = (z - ab_t.sqrt() * z0_hat) / torch.clamp((1.0 - ab_t).sqrt(), min=1e-5)
+                z = ab_prev.sqrt() * z0_hat + (1.0 - ab_prev).sqrt() * eps_hat
+        return z.cpu().numpy()
 
     def eps_adapter(self, label: str | None = None):
         ci = None if label is None else (self.adapter.null_idx if label == "__null__" else self.labels.index(label))

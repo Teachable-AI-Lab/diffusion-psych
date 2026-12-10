@@ -1,0 +1,511 @@
+{
+  "models": {
+    "cobweb": {
+      "shj_varied_3dshapes": {
+        "per_type": {
+          "type1": {
+            "acc_mean": 0.7899305555555555,
+            "err_sum_mean": 2.5208333333333335,
+            "err_sum_se": 0.6358589494025807,
+            "heldout_view_acc": 0.7552083333333334,
+            "heldout_view_se": 0.04314951360084954
+          },
+          "type2": {
+            "acc_mean": 0.5642361111111112,
+            "err_sum_mean": 5.229166666666667,
+            "err_sum_se": 0.19513091306177818,
+            "heldout_view_acc": 0.5703125,
+            "heldout_view_se": 0.016376348111289074
+          },
+          "type3": {
+            "acc_mean": 0.6701388888888888,
+            "err_sum_mean": 3.9583333333333335,
+            "err_sum_se": 0.21171497897700184,
+            "heldout_view_acc": 0.6796875,
+            "heldout_view_se": 0.026684767619686457
+          },
+          "type4": {
+            "acc_mean": 0.6996527777777777,
+            "err_sum_mean": 3.6041666666666665,
+            "err_sum_se": 0.13486923146499946,
+            "heldout_view_acc": 0.7005208333333334,
+            "heldout_view_se": 0.026499293485674275
+          },
+          "type5": {
+            "acc_mean": 0.6041666666666666,
+            "err_sum_mean": 4.75,
+            "err_sum_se": 0.42999515501146446,
+            "heldout_view_acc": 0.6666666666666666,
+            "heldout_view_se": 0.029629711831746244
+          },
+          "type6": {
+            "acc_mean": 0.4713541666666667,
+            "err_sum_mean": 6.34375,
+            "err_sum_se": 0.22672163298555426,
+            "heldout_view_acc": 0.5390625,
+            "heldout_view_se": 0.008708131703479886
+          }
+        },
+        "spearman_vs_human": 0.48571428571428577,
+        "heldout_spearman_vs_human": 0.48571428571428577,
+        "type2_beats_chance": false,
+        "type2_beats_type4_train": false,
+        "type2_beats_type4_heldout": false
+      },
+      "ms78_exp2_3dshapes": {
+        "spearman_obs": 0.8734464724567937,
+        "item7_minus_item4": 0.08986367508131167,
+        "proto6_minus_old4": 0.19565717247695016
+      },
+      "sm98_6factor_3dshapes": {
+        "exc_seg1": 0.3125,
+        "exc_fin": 0.3541666666666667,
+        "typ_fin": 0.78125
+      },
+      "cf82_3dshapes": {
+        "exp1_corr": 0.5833333333333334,
+        "exp1_uncorr": 0.6041666666666666,
+        "corr_gt_uncorr": false
+      },
+      "me88_3dshapes": {
+        "pC_given_I": 0.5742409024006675,
+        "pR_given_PCPR": 0.4924954162725246
+      }
+    },
+    "gcm": {
+      "shj_varied_3dshapes": {
+        "per_type": {
+          "type1": {
+            "acc_mean": 0.8697916666666666,
+            "err_sum_mean": 1.5625,
+            "err_sum_se": 0.39122113602504566,
+            "heldout_view_acc": 0.8255208333333334,
+            "heldout_view_se": 0.020877675348734873
+          },
+          "type2": {
+            "acc_mean": 0.7013888888888888,
+            "err_sum_mean": 3.5833333333333335,
+            "err_sum_se": 0.20833333333333334,
+            "heldout_view_acc": 0.6536458333333334,
+            "heldout_view_se": 0.02621862226976749
+          },
+          "type3": {
+            "acc_mean": 0.7847222222222222,
+            "err_sum_mean": 2.5833333333333335,
+            "err_sum_se": 0.1437897946674417,
+            "heldout_view_acc": 0.7161458333333334,
+            "heldout_view_se": 0.02015650081082698
+          },
+          "type4": {
+            "acc_mean": 0.8038194444444445,
+            "err_sum_mean": 2.3541666666666665,
+            "err_sum_se": 0.10416666666666667,
+            "heldout_view_acc": 0.7682291666666666,
+            "heldout_view_se": 0.01607235234137659
+          },
+          "type5": {
+            "acc_mean": 0.759548611111111,
+            "err_sum_mean": 2.8854166666666665,
+            "err_sum_se": 0.2502169197805066,
+            "heldout_view_acc": 0.6901041666666666,
+            "heldout_view_se": 0.019786058814774535
+          },
+          "type6": {
+            "acc_mean": 0.6440972222222222,
+            "err_sum_mean": 4.270833333333333,
+            "err_sum_se": 0.1276548871059005,
+            "heldout_view_acc": 0.6067708333333334,
+            "heldout_view_se": 0.017398554949501068
+          }
+        },
+        "spearman_vs_human": 0.48571428571428577,
+        "heldout_spearman_vs_human": 0.48571428571428577,
+        "type2_beats_chance": true,
+        "type2_beats_type4_train": false,
+        "type2_beats_type4_heldout": false
+      },
+      "ms78_exp2_3dshapes": {
+        "spearman_obs": 0.7905430784608947,
+        "item7_minus_item4": 0.08821212485253711,
+        "proto6_minus_old4": 0.09131196789044749
+      },
+      "sm98_6factor_3dshapes": {
+        "exc_seg1": 0.7708333333333334,
+        "exc_fin": 1.0,
+        "typ_fin": 1.0
+      },
+      "cf82_3dshapes": {
+        "exp1_corr": 0.6041666666666666,
+        "exp1_uncorr": 0.6458333333333334,
+        "corr_gt_uncorr": false
+      },
+      "me88_3dshapes": {
+        "pC_given_I": 0.661125063444418,
+        "pR_given_PCPR": 0.4102838731194111
+      }
+    },
+    "prototype": {
+      "shj_varied_3dshapes": {
+        "per_type": {
+          "type1": {
+            "acc_mean": 0.7916666666666666,
+            "err_sum_mean": 2.5,
+            "err_sum_se": 0.6221526047814665,
+            "heldout_view_acc": 0.7552083333333334,
+            "heldout_view_se": 0.03975863296445214
+          },
+          "type2": {
+            "acc_mean": 0.5434027777777778,
+            "err_sum_mean": 5.479166666666667,
+            "err_sum_se": 0.18064052002457112,
+            "heldout_view_acc": 0.5729166666666666,
+            "heldout_view_se": 0.017345321102286176
+          },
+          "type3": {
+            "acc_mean": 0.6666666666666666,
+            "err_sum_mean": 4.0,
+            "err_sum_se": 0.1982403652746898,
+            "heldout_view_acc": 0.65625,
+            "heldout_view_se": 0.027470283530985393
+          },
+          "type4": {
+            "acc_mean": 0.6996527777777777,
+            "err_sum_mean": 3.6041666666666665,
+            "err_sum_se": 0.10752172672149438,
+            "heldout_view_acc": 0.703125,
+            "heldout_view_se": 0.020892435106922545
+          },
+          "type5": {
+            "acc_mean": 0.611111111111111,
+            "err_sum_mean": 4.666666666666667,
+            "err_sum_se": 0.3431324802316141,
+            "heldout_view_acc": 0.6432291666666666,
+            "heldout_view_se": 0.03296845453814659
+          },
+          "type6": {
+            "acc_mean": 0.4791666666666667,
+            "err_sum_mean": 6.25,
+            "err_sum_se": 0.22350089824238187,
+            "heldout_view_acc": 0.515625,
+            "heldout_view_se": 0.011214696290082397
+          }
+        },
+        "spearman_vs_human": 0.48571428571428577,
+        "heldout_spearman_vs_human": 0.48571428571428577,
+        "type2_beats_chance": false,
+        "type2_beats_type4_train": false,
+        "type2_beats_type4_heldout": false
+      },
+      "ms78_exp2_3dshapes": {
+        "spearman_obs": 0.7905430784608947,
+        "item7_minus_item4": 0.06305843582768823,
+        "proto6_minus_old4": 0.12656372316488015
+      },
+      "sm98_6factor_3dshapes": {
+        "exc_seg1": 0.22916666666666666,
+        "exc_fin": 0.25,
+        "typ_fin": 0.8663194444444445
+      },
+      "cf82_3dshapes": {
+        "exp1_corr": 0.5625,
+        "exp1_uncorr": 0.5416666666666666,
+        "corr_gt_uncorr": true
+      },
+      "me88_3dshapes": {
+        "pC_given_I": 0.610194631573411,
+        "pR_given_PCPR": 0.504849934084713
+      }
+    },
+    "alcove": {
+      "shj_varied_3dshapes": {
+        "per_type": {
+          "type1": {
+            "acc_mean": 0.8645833333333334,
+            "err_sum_mean": 1.625,
+            "err_sum_se": 0.43054537296528717,
+            "heldout_view_acc": 0.8541666666666666,
+            "heldout_view_se": 0.027827055407036203
+          },
+          "type2": {
+            "acc_mean": 0.7039930555555555,
+            "err_sum_mean": 3.5520833333333335,
+            "err_sum_se": 0.2216172122436032,
+            "heldout_view_acc": 0.6302083333333334,
+            "heldout_view_se": 0.023026167454143615
+          },
+          "type3": {
+            "acc_mean": 0.7699652777777777,
+            "err_sum_mean": 2.7604166666666665,
+            "err_sum_se": 0.14714641535051085,
+            "heldout_view_acc": 0.7135416666666666,
+            "heldout_view_se": 0.020293673287629585
+          },
+          "type4": {
+            "acc_mean": 0.7803819444444445,
+            "err_sum_mean": 2.6354166666666665,
+            "err_sum_se": 0.11037377668997325,
+            "heldout_view_acc": 0.7369791666666666,
+            "heldout_view_se": 0.019786058814774538
+          },
+          "type5": {
+            "acc_mean": 0.743923611111111,
+            "err_sum_mean": 3.0729166666666665,
+            "err_sum_se": 0.18235253312850863,
+            "heldout_view_acc": 0.6822916666666666,
+            "heldout_view_se": 0.020293673287629585
+          },
+          "type6": {
+            "acc_mean": 0.6276041666666666,
+            "err_sum_mean": 4.46875,
+            "err_sum_se": 0.14848110404214998,
+            "heldout_view_acc": 0.5833333333333334,
+            "heldout_view_se": 0.01897487207340329
+          }
+        },
+        "spearman_vs_human": 0.48571428571428577,
+        "heldout_spearman_vs_human": 0.48571428571428577,
+        "type2_beats_chance": false,
+        "type2_beats_type4_train": false,
+        "type2_beats_type4_heldout": false
+      },
+      "ms78_exp2_3dshapes": {
+        "spearman_obs": 0.6202950372193162,
+        "item7_minus_item4": 0.03529969185301538,
+        "proto6_minus_old4": 0.05401647591000261
+      },
+      "sm98_6factor_3dshapes": {
+        "exc_seg1": 0.5,
+        "exc_fin": 1.0,
+        "typ_fin": 1.0
+      },
+      "cf82_3dshapes": {
+        "exp1_corr": 0.5416666666666666,
+        "exp1_uncorr": 0.4166666666666667,
+        "corr_gt_uncorr": true
+      },
+      "me88_3dshapes": {
+        "pC_given_I": 0.6453104745380287,
+        "pR_given_PCPR": 0.43491420500256056
+      }
+    },
+    "sustain": {
+      "shj_varied_3dshapes": {
+        "per_type": {
+          "type1": {
+            "acc_mean": 0.8220486111111112,
+            "err_sum_mean": 2.1354166666666665,
+            "err_sum_se": 0.47185419965527836,
+            "heldout_view_acc": 0.7786458333333334,
+            "heldout_view_se": 0.04274036815928724
+          },
+          "type2": {
+            "acc_mean": 0.6041666666666666,
+            "err_sum_mean": 4.75,
+            "err_sum_se": 0.2203002427817477,
+            "heldout_view_acc": 0.6354166666666666,
+            "heldout_view_se": 0.025611985485413866
+          },
+          "type3": {
+            "acc_mean": 0.6840277777777777,
+            "err_sum_mean": 3.7916666666666665,
+            "err_sum_se": 0.2060480722569568,
+            "heldout_view_acc": 0.6875,
+            "heldout_view_se": 0.018042195912175808
+          },
+          "type4": {
+            "acc_mean": 0.7118055555555555,
+            "err_sum_mean": 3.4583333333333335,
+            "err_sum_se": 0.15488672954743088,
+            "heldout_view_acc": 0.7421875,
+            "heldout_view_se": 0.01928106812570771
+          },
+          "type5": {
+            "acc_mean": 0.6675347222222223,
+            "err_sum_mean": 3.9895833333333335,
+            "err_sum_se": 0.29454411251486884,
+            "heldout_view_acc": 0.6770833333333334,
+            "heldout_view_se": 0.025611985485413866
+          },
+          "type6": {
+            "acc_mean": 0.529513888888889,
+            "err_sum_mean": 5.645833333333333,
+            "err_sum_se": 0.09464013445946201,
+            "heldout_view_acc": 0.5364583333333334,
+            "heldout_view_se": 0.012062253033008521
+          }
+        },
+        "spearman_vs_human": 0.48571428571428577,
+        "heldout_spearman_vs_human": 0.48571428571428577,
+        "type2_beats_chance": false,
+        "type2_beats_type4_train": false,
+        "type2_beats_type4_heldout": false
+      },
+      "ms78_exp2_3dshapes": {
+        "spearman_obs": 0.8319947754588443,
+        "item7_minus_item4": 0.026348720005522592,
+        "proto6_minus_old4": 0.03522501141287414
+      },
+      "sm98_6factor_3dshapes": {
+        "exc_seg1": 0.5416666666666666,
+        "exc_fin": 1.0,
+        "typ_fin": 1.0
+      },
+      "cf82_3dshapes": {
+        "exp1_corr": 0.625,
+        "exp1_uncorr": 0.5833333333333334,
+        "corr_gt_uncorr": true
+      },
+      "me88_3dshapes": {
+        "pC_given_I": 0.623716590878063,
+        "pR_given_PCPR": 0.4227169299902311
+      }
+    },
+    "online_gauss": {
+      "shj_varied_3dshapes": {
+        "per_type": {
+          "type1": {
+            "acc_mean": 0.795138888888889,
+            "err_sum_mean": 2.4583333333333335,
+            "err_sum_se": 0.570198441444961,
+            "heldout_view_acc": 0.7630208333333334,
+            "heldout_view_se": 0.040244123163255686
+          },
+          "type2": {
+            "acc_mean": 0.584201388888889,
+            "err_sum_mean": 4.989583333333333,
+            "err_sum_se": 0.13715377668732262,
+            "heldout_view_acc": 0.59375,
+            "heldout_view_se": 0.017627377338055195
+          },
+          "type3": {
+            "acc_mean": 0.6623263888888888,
+            "err_sum_mean": 4.052083333333333,
+            "err_sum_se": 0.19550968581498657,
+            "heldout_view_acc": 0.6901041666666666,
+            "heldout_view_se": 0.03112150032554065
+          },
+          "type4": {
+            "acc_mean": 0.6918402777777777,
+            "err_sum_mean": 3.6979166666666665,
+            "err_sum_se": 0.1273066840072794,
+            "heldout_view_acc": 0.7265625,
+            "heldout_view_se": 0.020033781248143968
+          },
+          "type5": {
+            "acc_mean": 0.6119791666666666,
+            "err_sum_mean": 4.65625,
+            "err_sum_se": 0.32389270868981324,
+            "heldout_view_acc": 0.671875,
+            "heldout_view_se": 0.031368147869416454
+          },
+          "type6": {
+            "acc_mean": 0.47482638888888884,
+            "err_sum_mean": 6.302083333333333,
+            "err_sum_se": 0.14552863189771353,
+            "heldout_view_acc": 0.5442708333333334,
+            "heldout_view_se": 0.009775484290749328
+          }
+        },
+        "spearman_vs_human": 0.48571428571428577,
+        "heldout_spearman_vs_human": 0.48571428571428577,
+        "type2_beats_chance": false,
+        "type2_beats_type4_train": false,
+        "type2_beats_type4_heldout": false
+      },
+      "ms78_exp2_3dshapes": {
+        "spearman_obs": 0.8157101802096498,
+        "item7_minus_item4": 0.09191808344575521,
+        "proto6_minus_old4": 0.1327512478024042
+      },
+      "sm98_6factor_3dshapes": {
+        "exc_seg1": 0.2708333333333333,
+        "exc_fin": 0.3333333333333333,
+        "typ_fin": 0.9097222222222223
+      },
+      "cf82_3dshapes": {
+        "exp1_corr": 0.5416666666666666,
+        "exp1_uncorr": 0.5833333333333334,
+        "corr_gt_uncorr": false
+      },
+      "me88_3dshapes": {
+        "pC_given_I": 0.6250083204147303,
+        "pR_given_PCPR": 0.541633905243733
+      }
+    },
+    "mlp": {
+      "shj_varied_3dshapes": {
+        "per_type": {
+          "type1": {
+            "acc_mean": 0.7734375,
+            "err_sum_mean": 2.71875,
+            "err_sum_se": 0.5466246721443971,
+            "heldout_view_acc": 0.7890625,
+            "heldout_view_se": 0.03810376488844957
+          },
+          "type2": {
+            "acc_mean": 0.5190972222222222,
+            "err_sum_mean": 5.770833333333333,
+            "err_sum_se": 0.1877103197520428,
+            "heldout_view_acc": 0.5833333333333334,
+            "heldout_view_se": 0.02442924874908036
+          },
+          "type3": {
+            "acc_mean": 0.6258680555555557,
+            "err_sum_mean": 4.489583333333333,
+            "err_sum_se": 0.24784026069876608,
+            "heldout_view_acc": 0.6744791666666666,
+            "heldout_view_se": 0.027593444172493313
+          },
+          "type4": {
+            "acc_mean": 0.6475694444444444,
+            "err_sum_mean": 4.229166666666667,
+            "err_sum_se": 0.21087465159868957,
+            "heldout_view_acc": 0.7213541666666666,
+            "heldout_view_se": 0.01607235234137659
+          },
+          "type5": {
+            "acc_mean": 0.5746527777777778,
+            "err_sum_mean": 5.104166666666667,
+            "err_sum_se": 0.31488985167335687,
+            "heldout_view_acc": 0.640625,
+            "heldout_view_se": 0.020892435106922545
+          },
+          "type6": {
+            "acc_mean": 0.44097222222222227,
+            "err_sum_mean": 6.708333333333333,
+            "err_sum_se": 0.1687839004481916,
+            "heldout_view_acc": 0.5078125,
+            "heldout_view_se": 0.0078125
+          }
+        },
+        "spearman_vs_human": 0.48571428571428577,
+        "heldout_spearman_vs_human": 0.48571428571428577,
+        "type2_beats_chance": false,
+        "type2_beats_type4_train": false,
+        "type2_beats_type4_heldout": false
+      },
+      "ms78_exp2_3dshapes": {
+        "spearman_obs": 0.6128929484696823,
+        "item7_minus_item4": 0.049238596111536026,
+        "proto6_minus_old4": 0.07476263617475827
+      },
+      "sm98_6factor_3dshapes": {
+        "exc_seg1": 0.3229166666666667,
+        "exc_fin": 0.46875,
+        "typ_fin": 0.9322916666666666
+      },
+      "cf82_3dshapes": {
+        "exp1_corr": 0.5,
+        "exp1_uncorr": 0.5625,
+        "corr_gt_uncorr": false
+      },
+      "me88_3dshapes": {
+        "pC_given_I": 0.6834056787192822,
+        "pR_given_PCPR": 0.3950024874454054
+      }
+    }
+  },
+  "n_seeds": 12,
+  "immse_eta": 2.0,
+  "elapsed_s": 120.2
+}

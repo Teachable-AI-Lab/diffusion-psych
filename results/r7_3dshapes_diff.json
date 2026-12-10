@@ -1,0 +1,241 @@
+{
+  "models": {
+    "pure_gen_iso": {
+      "shj_varied_3dshapes": {
+        "per_type": {
+          "type1": {
+            "acc_mean": 0.7508680555555555,
+            "err_sum_mean": 2.9895833333333335,
+            "err_sum_se": 0.5839671205243796,
+            "heldout_view_acc": 0.7604166666666666,
+            "heldout_view_se": 0.0371617743756602
+          },
+          "type2": {
+            "acc_mean": 0.5190972222222222,
+            "err_sum_mean": 5.770833333333333,
+            "err_sum_se": 0.18707865115285527,
+            "heldout_view_acc": 0.5572916666666666,
+            "heldout_view_se": 0.017557288084980263
+          },
+          "type3": {
+            "acc_mean": 0.6336805555555555,
+            "err_sum_mean": 4.395833333333333,
+            "err_sum_se": 0.1926891370455365,
+            "heldout_view_acc": 0.6770833333333334,
+            "heldout_view_se": 0.025321480979395714
+          },
+          "type4": {
+            "acc_mean": 0.6553819444444444,
+            "err_sum_mean": 4.135416666666667,
+            "err_sum_se": 0.11963716980516506,
+            "heldout_view_acc": 0.7057291666666666,
+            "heldout_view_se": 0.025648067192177354
+          },
+          "type5": {
+            "acc_mean": 0.5711805555555555,
+            "err_sum_mean": 5.145833333333333,
+            "err_sum_se": 0.2738756860587325,
+            "heldout_view_acc": 0.6432291666666666,
+            "heldout_view_se": 0.027051901195113845
+          },
+          "type6": {
+            "acc_mean": 0.4635416666666667,
+            "err_sum_mean": 6.4375,
+            "err_sum_se": 0.18042195912175807,
+            "heldout_view_acc": 0.5286458333333334,
+            "heldout_view_se": 0.013577131589904989
+          }
+        },
+        "spearman_vs_human": 0.48571428571428577,
+        "heldout_spearman_vs_human": 0.48571428571428577,
+        "type2_beats_chance": false,
+        "type2_beats_type4_train": false,
+        "type2_beats_type4_heldout": false
+      },
+      "ms78_exp2_3dshapes": {
+        "spearman_obs": 0.6291775437188768,
+        "item7_minus_item4": -0.005470568952902553,
+        "proto6_minus_old4": 0.18277185656831227
+      },
+      "sm98_6factor_3dshapes": {
+        "exc_seg1": 0.2916666666666667,
+        "exc_fin": 0.25,
+        "typ_fin": 0.8628472222222222,
+        "per_t": {
+          "t100_typ": 0.8680555555555555,
+          "t800_typ": 0.8611111111111112,
+          "t100_exc": 0.25,
+          "t800_exc": 0.25
+        }
+      },
+      "cf82_3dshapes": {
+        "exp1_corr": 0.4583333333333333,
+        "exp1_uncorr": 0.6041666666666666,
+        "corr_gt_uncorr": false
+      },
+      "me88_3dshapes": {
+        "pC_given_I": 0.7201462335554728,
+        "pR_given_PCPR": 0.4446385105450977
+      }
+    },
+    "pure_gen_immse": {
+      "shj_varied_3dshapes": {
+        "per_type": {
+          "type1": {
+            "acc_mean": 0.7326388888888888,
+            "err_sum_mean": 3.2083333333333335,
+            "err_sum_se": 0.5571788153934357,
+            "heldout_view_acc": 0.7369791666666666,
+            "heldout_view_se": 0.039874762019966835
+          },
+          "type2": {
+            "acc_mean": 0.5069444444444444,
+            "err_sum_mean": 5.916666666666667,
+            "err_sum_se": 0.14623861433709062,
+            "heldout_view_acc": 0.5703125,
+            "heldout_view_se": 0.012239835184385003
+          },
+          "type3": {
+            "acc_mean": 0.5972222222222222,
+            "err_sum_mean": 4.833333333333333,
+            "err_sum_se": 0.20547278568356847,
+            "heldout_view_acc": 0.6432291666666666,
+            "heldout_view_se": 0.03296845453814659
+          },
+          "type4": {
+            "acc_mean": 0.6059027777777778,
+            "err_sum_mean": 4.729166666666667,
+            "err_sum_se": 0.1780000780274486,
+            "heldout_view_acc": 0.6822916666666666,
+            "heldout_view_se": 0.028483960686922414
+          },
+          "type5": {
+            "acc_mean": 0.5729166666666666,
+            "err_sum_mean": 5.125,
+            "err_sum_se": 0.2995419482941893,
+            "heldout_view_acc": 0.6041666666666666,
+            "heldout_view_se": 0.026742464481899507
+          },
+          "type6": {
+            "acc_mean": 0.4670138888888889,
+            "err_sum_mean": 6.395833333333333,
+            "err_sum_se": 0.16702140278987898,
+            "heldout_view_acc": 0.5286458333333334,
+            "heldout_view_se": 0.013577131589904989
+          }
+        },
+        "spearman_vs_human": 0.48571428571428577,
+        "heldout_spearman_vs_human": 0.48571428571428577,
+        "type2_beats_chance": false,
+        "type2_beats_type4_train": false,
+        "type2_beats_type4_heldout": false
+      },
+      "ms78_exp2_3dshapes": {
+        "spearman_obs": 0.6395404679683643,
+        "item7_minus_item4": -0.03726099183162054,
+        "proto6_minus_old4": 0.08141257117191951
+      },
+      "sm98_6factor_3dshapes": {
+        "exc_seg1": 0.3645833333333333,
+        "exc_fin": 0.23958333333333334,
+        "typ_fin": 0.7656250000000001,
+        "per_t": {
+          "t100_typ": 0.7847222222222222,
+          "t800_typ": 0.7916666666666666,
+          "t100_exc": 0.375,
+          "t800_exc": 0.375
+        }
+      },
+      "cf82_3dshapes": {
+        "exp1_corr": 0.4583333333333333,
+        "exp1_uncorr": 0.6041666666666666,
+        "corr_gt_uncorr": false
+      },
+      "me88_3dshapes": {
+        "pC_given_I": 0.6249998889695435,
+        "pR_given_PCPR": 0.5
+      }
+    },
+    "ce_only": {
+      "shj_varied_3dshapes": {
+        "per_type": {
+          "type1": {
+            "acc_mean": 0.7734375,
+            "err_sum_mean": 2.71875,
+            "err_sum_se": 0.5959389475161585,
+            "heldout_view_acc": 0.7682291666666666,
+            "heldout_view_se": 0.03931421424375076
+          },
+          "type2": {
+            "acc_mean": 0.5529513888888888,
+            "err_sum_mean": 5.364583333333333,
+            "err_sum_se": 0.19429501382945963,
+            "heldout_view_acc": 0.5651041666666666,
+            "heldout_view_se": 0.019023546472501235
+          },
+          "type3": {
+            "acc_mean": 0.6536458333333333,
+            "err_sum_mean": 4.15625,
+            "err_sum_se": 0.20821492847390638,
+            "heldout_view_acc": 0.6666666666666666,
+            "heldout_view_se": 0.029126053975813825
+          },
+          "type4": {
+            "acc_mean": 0.6848958333333334,
+            "err_sum_mean": 3.78125,
+            "err_sum_se": 0.11730581148899193,
+            "heldout_view_acc": 0.7213541666666666,
+            "heldout_view_se": 0.021914984200601798
+          },
+          "type5": {
+            "acc_mean": 0.6093749999999999,
+            "err_sum_mean": 4.6875,
+            "err_sum_se": 0.2702499544473373,
+            "heldout_view_acc": 0.6223958333333334,
+            "heldout_view_se": 0.036584939803031166
+          },
+          "type6": {
+            "acc_mean": 0.4817708333333333,
+            "err_sum_mean": 6.21875,
+            "err_sum_se": 0.12416863685644569,
+            "heldout_view_acc": 0.5234375,
+            "heldout_view_se": 0.011619688628606087
+          }
+        },
+        "spearman_vs_human": 0.48571428571428577,
+        "heldout_spearman_vs_human": 0.48571428571428577,
+        "type2_beats_chance": false,
+        "type2_beats_type4_train": false,
+        "type2_beats_type4_heldout": false
+      },
+      "ms78_exp2_3dshapes": {
+        "spearman_obs": 0.7209634442143366,
+        "item7_minus_item4": 0.007095322012901306,
+        "proto6_minus_old4": 0.01079992949962616
+      },
+      "sm98_6factor_3dshapes": {
+        "exc_seg1": 0.28125,
+        "exc_fin": 0.25,
+        "typ_fin": 0.8315972222222222,
+        "per_t": {
+          "t100_typ": 0.8888888888888888,
+          "t800_typ": 0.8611111111111112,
+          "t100_exc": 0.3333333333333333,
+          "t800_exc": 0.2916666666666667
+        }
+      },
+      "cf82_3dshapes": {
+        "exp1_corr": 0.4583333333333333,
+        "exp1_uncorr": 0.6041666666666666,
+        "corr_gt_uncorr": false
+      },
+      "me88_3dshapes": {
+        "pC_given_I": 0.5015334263443947,
+        "pR_given_PCPR": 0.5153385152419409
+      }
+    }
+  },
+  "n_seeds": 12,
+  "immse_eta": 2.0,
+  "elapsed_s": 4691.2
+}

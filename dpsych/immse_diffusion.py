@@ -169,6 +169,7 @@ class PureGenDiffusionLearner:
         immse_ema: float = 0.08,
         immse_floor: float = 0.08,
         immse_train_weight: bool = False,
+        immse_t_gate: str = "none",
         t_min: int = 50,
         t_max: int = 900,
         t_eval: tuple[int, ...] = (100, 200, 300, 400, 500, 600, 700, 800),
@@ -194,6 +195,7 @@ class PureGenDiffusionLearner:
         self.immse_ema = float(immse_ema)
         self.immse_floor = float(immse_floor)
         self.immse_train_weight = bool(immse_train_weight)
+        self.immse_t_gate = str(immse_t_gate)
         self.t_min, self.t_max = int(t_min), int(t_max)
         self.t_eval = torch.tensor(t_eval, device=self.dev, dtype=torch.long)
         self.n_eps = int(n_eps)
@@ -223,14 +225,25 @@ class PureGenDiffusionLearner:
         # I-MMSE running per-dimension mutual information estimate (strictly 0 at Trial 0)
         self.immse_mi = torch.zeros(self.dim, device=self.dev, dtype=torch.float32)
 
-    def attention_weights(self) -> torch.Tensor:
-        """Return (D,) positive I-MMSE attention weights with mean == 1.0 (uniform at Trial 0)."""
+    def attention_weights(self, ab_t: torch.Tensor | None = None) -> torch.Tensor:
+        """Return (D,) or (T, D) positive I-MMSE attention weights with mean == 1.0 (uniform at Trial 0)."""
         if self.immse_eta <= 0.0:
-            return torch.ones(self.dim, device=self.dev, dtype=torch.float32)
+            if ab_t is None:
+                return torch.ones(self.dim, device=self.dev, dtype=torch.float32)
+            return torch.ones(len(ab_t), self.dim, device=self.dev, dtype=torch.float32)
         pos = torch.clamp(self.immse_mi, min=0.0)
         scale = torch.clamp(pos.mean(), min=self.immse_floor)
-        logits = self.immse_eta * (pos / scale)
-        return self.dim * torch.softmax(logits, dim=0)
+        norm_mi = pos / scale
+        if ab_t is None or self.immse_t_gate == "none":
+            w = self.dim * torch.softmax(self.immse_eta * norm_mi, dim=0)
+            return w if ab_t is None else w.unsqueeze(0).expand(len(ab_t), -1)
+        if self.immse_t_gate == "noise":
+            gate = (1.0 - ab_t).unsqueeze(1)
+        elif self.immse_t_gate == "noise2":
+            gate = ((1.0 - ab_t) ** 2).unsqueeze(1)
+        else:
+            raise ValueError(f"Unknown immse_t_gate={self.immse_t_gate}")
+        return self.dim * torch.softmax(self.immse_eta * gate * norm_mi.unsqueeze(0), dim=1)
 
     def _update_immse(self, sq_per_dim: torch.Tensor, inv_v: torch.Tensor, class_idx_in_cond: int | torch.Tensor, null_idx_in_cond: int):
         """Update pure-generative I-MMSE EMA from per-dimension Tweedie error gap e_null - e_class.
@@ -364,7 +377,10 @@ class PureGenDiffusionLearner:
         T = len(t_vec)
         ab = self.ac[t_vec]
         tw = (0.5 * self.score_scale) / (1.0 - ab) / T  # (T,)
-        w_dim = self.attention_weights().view(1, 1, 1, D) if use_attention else torch.ones(1, 1, 1, D, device=self.dev)
+        if use_attention:
+            w_dim = self.attention_weights(ab).view(1, 1, T, 1, D)
+        else:
+            w_dim = torch.ones(1, 1, 1, 1, D, device=self.dev)
 
         g_eval = torch.Generator(device=self.dev).manual_seed(eval_seed)
         eps = torch.randn(n_ep, T, B, D, generator=g_eval, device=self.dev)
@@ -374,7 +390,7 @@ class PureGenDiffusionLearner:
         t_flat = t_vec.view(1, T, 1).expand(n_ep, T, B).reshape(N)
         z0_hat = self.adapter.forward_all_classes(self.backbone, zt_flat, t_flat, list(range(self.n_cls)))  # (C, N, D)
         z0_hat = z0_hat.view(self.n_cls, n_ep, T, B, D)
-        sq = ((z0_hat - Z_t.view(1, 1, 1, B, D)) ** 2 * w_dim.unsqueeze(0)).mean(dim=-1)  # (C, n_ep, T, B)
+        sq = ((z0_hat - Z_t.view(1, 1, 1, B, D)) ** 2 * w_dim).mean(dim=-1)  # (C, n_ep, T, B)
         scores = -(sq.mean(dim=1) * tw.view(1, T, 1)).sum(dim=1)  # (C, B)
         return scores
 
@@ -458,3 +474,55 @@ class PureGenDiffusionLearner:
             step = sqrt_ab * z0_hat - z_cur
             z_cur = z_cur + lr * step
         return (z_cur / sqrt_ab).cpu().numpy()
+
+    @torch.no_grad()
+    def infer_feature_prob(
+        self,
+        z_obs: np.ndarray,
+        missing_dim: int,
+        candidate_vals: list[float] | tuple[float, ...],
+        label: str,
+        t_eval_override: list[int] | tuple[int, ...] | None = None,
+        n_eps_override: int | None = None,
+        use_attention: bool = False,
+        eval_seed: int = 24680,
+    ) -> np.ndarray:
+        """Pure-generative missing-feature posterior P(x_j = v | x_{-j}, c) via exact Tweedie ELBO."""
+        ci = self.labels.index(label)
+        cands = []
+        for v in candidate_vals:
+            z_c = np.array(z_obs, dtype=np.float32, copy=True).reshape(-1)
+            z_c[int(missing_dim)] = float(v)
+            cands.append(z_c)
+        Z_c = np.stack(cands, axis=0)  # (V, D)
+        # Shared-noise generative likelihood across candidate feature values under class c
+        ll = self.loglik(
+            Z_c, t_eval_override=t_eval_override, n_eps_override=n_eps_override,
+            use_attention=use_attention, eval_seed=eval_seed
+        )[ci]  # (V,)
+        return torch.softmax(ll, dim=0).cpu().numpy()
+
+    @torch.no_grad()
+    def sample_category(
+        self,
+        label: str | None = None,
+        n_samples: int = 16,
+        n_steps: int = 40,
+        seed: int = 0,
+    ) -> np.ndarray:
+        """Deterministic DDIM reverse-SDE synthesis z_0 ~ p_theta(z | c) from pure Gaussian noise."""
+        c_idx = self.adapter.null_idx if label is None else self.labels.index(label)
+        g_s = torch.Generator(device=self.dev).manual_seed(int(seed))
+        z = torch.randn((n_samples, self.dim), generator=g_s, device=self.dev, dtype=torch.float32)
+        ts = np.linspace(self.t_max, max(1, self.t_min // 2), n_steps).astype(int)
+        for i, t_cur in enumerate(ts):
+            t_vec = torch.full((n_samples,), int(t_cur), device=self.dev, dtype=torch.long)
+            ab_t = self.ac[int(t_cur)]
+            z0_hat = self.adapter.forward_all_classes(self.backbone, z, t_vec, [c_idx])[0]
+            if i == len(ts) - 1:
+                z = z0_hat
+            else:
+                ab_prev = self.ac[int(ts[i + 1])]
+                eps_hat = (z - ab_t.sqrt() * z0_hat) / torch.clamp((1.0 - ab_t).sqrt(), min=1e-5)
+                z = ab_prev.sqrt() * z0_hat + (1.0 - ab_prev).sqrt() * eps_hat
+        return z.cpu().numpy()

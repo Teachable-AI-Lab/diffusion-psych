@@ -176,14 +176,13 @@ def run_pk70_v5(dev, rdm_mlp, ac, n_seeds=24, immse_eta=1.5):
 # =============================================================================
 def run_me88_celeba(dev, rdm_mlp, ac, n_seeds=24, immse_eta=1.5):
     cel = np.load(CELEBA_NPZ)
-    # Build lookup by 3-bit code from 4-bit CelebA keys (first 3 bits = Male, Young, Smiling)
+    Z_tr, B_tr = cel["Z_tr"], cel["B_tr"]
+    Z_va, B_va = cel["Z_va"], cel["B_va"]
+
     def get_pool(split, c3):
-        parts = []
-        for b3 in (0, 1):
-            k = f"{split}::{c3[0]}{c3[1]}{c3[2]}{b3}"
-            if k in cel:
-                parts.append(cel[k])
-        return np.concatenate(parts, axis=0)
+        Z, B = (Z_tr, B_tr) if split == "tr" else (Z_va, B_va)
+        m = (B[:, 0] == c3[0]) & (B[:, 1] == c3[1]) & (B[:, 2] == c3[2])
+        return Z[m]
 
     models = ["pure_gen_iso", "pure_gen_immse", "sep_pre_gen", "ce_only", "cobweb", "gcm", "prototype", "alcove", "sustain", "online_gauss", "mlp"]
     out = {}
@@ -279,13 +278,15 @@ def run_hc84_2x3_v5(dev, rdm_mlp, ac, n_seeds=24, immse_eta=1.5):
 # =============================================================================
 # 4. Confirmatory I-MMSE on ALL 6 v5 SM98 Pairs (exact Round-6 seeds 70000+!)
 # =============================================================================
-def run_immse_v5_sm98(dev, rdm_mlp, ac, n_seeds=24, immse_eta=1.5):
+def run_immse_v5_sm98(dev, rdm_mlp, ac, n_seeds=24, immse_eta=1.5, pair_filter=None):
     v5 = np.load(V5_NPZ)
     blur = np.load(BLUR_NPZ)
-    pairs = [("car", "boat"), ("car", "dog"), ("boat", "dog"), ("car", "bird"), ("boat", "bird"), ("dog", "bird")]
+    all_pairs = [("car", "boat"), ("car", "dog"), ("boat", "dog"), ("car", "bird"), ("boat", "bird"), ("dog", "bird")]
     out = {"immse_eta": immse_eta, "pairs": {}}
-    for pi, (fa, fb) in enumerate(pairs):
+    for pi, (fa, fb) in enumerate(all_pairs):
         pkey = f"{fa}_{fb}"
+        if pair_filter and pkey not in pair_filter:
+            continue
         seed_base = 70000 + pi * 100
         s1_e, fin_e, fin_t, trn_e = [], [], [], []
         b_typ = {sig: [] for sig in BLUR_SIGMAS}
@@ -337,6 +338,7 @@ def main():
     ap.add_argument("--task", type=str, required=True, choices=["pk70_v5", "me88_celeba", "hc84_2x3_v5", "immse_v5_sm98"])
     ap.add_argument("--n-seeds", type=int, default=24)
     ap.add_argument("--immse-eta", type=float, default=1.5)
+    ap.add_argument("--pairs", type=str, default="")
     ap.add_argument("--out", type=str, required=True)
     args = ap.parse_args()
 
@@ -354,7 +356,8 @@ def main():
     elif args.task == "hc84_2x3_v5":
         res = run_hc84_2x3_v5(dev, rdm_mlp, ac, args.n_seeds, args.immse_eta)
     else:
-        res = run_immse_v5_sm98(dev, rdm_mlp, ac, args.n_seeds, args.immse_eta)
+        pf = [x.strip() for x in args.pairs.split(",") if x.strip()] or None
+        res = run_immse_v5_sm98(dev, rdm_mlp, ac, args.n_seeds, args.immse_eta, pair_filter=pf)
 
     out = {"task": args.task, "n_seeds": args.n_seeds, "immse_eta": args.immse_eta, "results": res, "elapsed_s": round(time.time() - t0, 1)}
     out_path = os.path.join(ROOT, args.out)

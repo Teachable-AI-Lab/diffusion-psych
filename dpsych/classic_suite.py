@@ -351,6 +351,14 @@ def make_model(name: str, labels: list[str] | tuple[str, ...], dim: int, seed: i
             alpha_diff=1.0, beta_post=0.0, lr=kw.get("lr", 3e-3), k_steps=kw.get("k_steps", 2),
             use_prior=kw.get("use_prior", True), seed=seed,
         )
+    if name == "pure_gen_tgated":
+        return PureGenDiffusionLearner(
+            labels=labels, dim=dim, device=device, immse_eta=kw.get("immse_eta", 2.0),
+            immse_ema=kw.get("immse_ema", 0.08), immse_floor=kw.get("immse_floor", 0.05),
+            immse_t_gate=kw.get("immse_t_gate", "noise"),
+            alpha_diff=1.0, beta_post=0.0, lr=kw.get("lr", 3e-3), k_steps=kw.get("k_steps", 2),
+            use_prior=kw.get("use_prior", True), seed=seed,
+        )
     if name == "ce_only":
         return PureGenDiffusionLearner(
             labels=labels, dim=dim, device=device, immse_eta=0.0, alpha_diff=0.0, beta_post=1.0,
