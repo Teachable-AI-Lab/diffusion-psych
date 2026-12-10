@@ -226,6 +226,9 @@ class ConditionalRDMLearner:
         eval_fp32: bool = True,
         use_prior: bool = False,
         em_temp: float = 1.0,
+        immse_eta: float = 0.0,
+        immse_ema: float = 0.05,
+        immse_floor: float = 0.05,
         seed: int = 0,
     ):
         self.dev = device
@@ -253,6 +256,10 @@ class ConditionalRDMLearner:
         self.n_eps = int(n_eps)
         self.use_prior = bool(use_prior)
         self.em_temp = float(em_temp)
+        self.immse_eta = float(immse_eta)
+        self.immse_ema = float(immse_ema)
+        self.immse_floor = float(immse_floor)
+        self.immse_mi = torch.zeros(base_mlp.input_proj.in_features, device=device, dtype=torch.float32)
         self.counts = np.zeros(self.n_cls, dtype=np.float64)
         self.n_unsup = 0
 
@@ -284,9 +291,18 @@ class ConditionalRDMLearner:
             return torch.clamp(snr, max=5.0)
         return torch.ones_like(ab)
 
+    def attention_weights(self) -> torch.Tensor:
+        D = self.immse_mi.shape[0]
+        if self.immse_eta <= 0.0:
+            return torch.ones(D, device=self.dev, dtype=torch.float32)
+        pos = torch.clamp(self.immse_mi, min=0.0)
+        scale = torch.clamp(pos.mean(), min=self.immse_floor)
+        return D * torch.softmax(self.immse_eta * (pos / scale), dim=0)
+
     def _batched_losses_and_scores(
-        self, z_b: torch.Tensor, z_t: torch.Tensor, t: torch.Tensor, ab: torch.Tensor, cond_list: list[int]
-    ) -> tuple[torch.Tensor, torch.Tensor]:
+        self, z_b: torch.Tensor, z_t: torch.Tensor, t: torch.Tensor, ab: torch.Tensor, cond_list: list[int],
+        return_sq: bool = False,
+    ) -> tuple[torch.Tensor, torch.Tensor] | tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Single batched GPU pass over all cond_list entries. Returns losses (K,), scores (K,)."""
         K = len(cond_list)
         N, D = z_b.shape
@@ -298,8 +314,11 @@ class ConditionalRDMLearner:
         w = self._train_t_weight(ab).unsqueeze(0)  # (1, N, 1)
         losses = (sq * w).mean(dim=(1, 2))  # (K,)
         inv_v = (1.0 / (1.0 - ab)).squeeze(1).unsqueeze(0)  # (1, N)
-        red = sq.mean(dim=2) if self.score_reduction == "mean" else sq.sum(dim=2)
+        w_dim = self.attention_weights().view(1, 1, D).to(sq.dtype)
+        red = (sq * w_dim).mean(dim=2) if self.score_reduction == "mean" else (sq * w_dim).sum(dim=2)
         scores = -0.5 * self.score_scale * (red * inv_v).mean(dim=1)  # (K,)
+        if return_sq:
+            return losses, scores, sq
         return losses, scores
 
     def study(self, z: torch.Tensor, label: str | None, lab_context: bool = True):
@@ -317,7 +336,9 @@ class ConditionalRDMLearner:
             self.n_unsup += 1
             self.counts += q.cpu().numpy()
             z_b = z.unsqueeze(0).expand(self.n_noise, -1)
-            conds = list(range(self.n_cls)) + ([self.adapter.null_idx] if (lab_context and self.alpha_null > 0) else [])
+            # I(Z_j; C) is defined for labeled category C; unlabeled EM stays cleanly isotropic (w_j = 1).
+            use_null = lab_context and (self.alpha_null > 0)
+            conds = list(range(self.n_cls)) + ([self.adapter.null_idx] if use_null else [])
             for _ in range(self.k_steps):
                 t = torch.randint(self.t_min, self.t_max, (self.n_noise,), device=self.dev, generator=self.g)
                 ab = self.ac[t].unsqueeze(1)
@@ -326,7 +347,7 @@ class ConditionalRDMLearner:
                 with torch.autocast("cuda", dtype=self.train_amp, enabled=self.train_amp != torch.float32):
                     losses, _ = self._batched_losses_and_scores(z_b, z_t, t, ab, conds)
                     loss = (q * losses[:self.n_cls]).sum()
-                    if lab_context and self.alpha_null > 0:
+                    if use_null:
                         loss = loss + self.alpha_null * losses[-1]
                     if self.prior_wd > 0:
                         loss = loss + self.prior_wd * self.adapter.l2_norm_sq()
@@ -338,11 +359,13 @@ class ConditionalRDMLearner:
         yi = self.labels.index(label)
         self.counts[yi] += 1.0
         z_b = z.unsqueeze(0).expand(self.n_noise, -1)
-        include_null = lab_context and self.alpha_null > 0
+        include_null = (lab_context and self.alpha_null > 0) or (self.immse_eta > 0)
         if self.beta_post > 0:
             conds = list(range(self.n_cls)) + ([self.adapter.null_idx] if include_null else [])
+            yi_pos = yi
         else:
             conds = [yi] + ([self.adapter.null_idx] if include_null else [])
+            yi_pos = 0
 
         for _ in range(self.k_steps):
             t = torch.randint(self.t_min, self.t_max, (self.n_noise,), device=self.dev, generator=self.g)
@@ -350,7 +373,15 @@ class ConditionalRDMLearner:
             eps = torch.randn(z_b.shape, device=self.dev, generator=self.g)
             z_t = ab.sqrt() * z_b + (1.0 - ab).sqrt() * eps
             with torch.autocast("cuda", dtype=self.train_amp, enabled=self.train_amp != torch.float32):
-                losses, scores = self._batched_losses_and_scores(z_b, z_t, t, ab, conds)
+                if self.immse_eta > 0:
+                    losses, scores, sq = self._batched_losses_and_scores(z_b, z_t, t, ab, conds, return_sq=True)
+                    with torch.no_grad():
+                        inv_v = (1.0 / (1.0 - ab)).unsqueeze(0)
+                        e_kd = (sq.float() * inv_v).mean(dim=1)
+                        delta = e_kd[-1] - e_kd[yi_pos]
+                        self.immse_mi.mul_(1.0 - self.immse_ema).add_(delta, alpha=self.immse_ema)
+                else:
+                    losses, scores = self._batched_losses_and_scores(z_b, z_t, t, ab, conds)
                 if self.beta_post > 0:
                     logits = scores[:self.n_cls] * self.post_temp
                     if self.prior_factor_train and self.counts.sum() > 0:
@@ -361,7 +392,8 @@ class ConditionalRDMLearner:
                 else:
                     loss = self.alpha_diff * losses[0]
                 if include_null:
-                    loss = loss + self.alpha_null * losses[-1]
+                    eff_null = self.alpha_null if self.alpha_null > 0 else 0.5
+                    loss = loss + eff_null * losses[-1]
                 if self.prior_wd > 0:
                     loss = loss + self.prior_wd * self.adapter.l2_norm_sq()
             self.opt.zero_grad(set_to_none=True)
@@ -396,6 +428,9 @@ class ConditionalRDMLearner:
         scores = torch.zeros(len(cond_indices), B, device=self.dev)
         int_pos = [(li, ci) for li, ci in enumerate(cond_indices) if ci is not None]
         none_pos = [li for li, ci in enumerate(cond_indices) if ci is None]
+        # Apply I-MMSE attention only for class scores (not unconditional PMI recognition)
+        use_w = (self.immse_eta > 0) and all((ci is not None and ci < self.n_cls) for ci in cond_indices)
+        w_dim = self.attention_weights().view(1, 1, 1, -1) if use_w else None
 
         for _ in range(ne):
             eps = torch.randn((B, S, Z.shape[1]), device=self.dev, generator=g)
@@ -410,6 +445,8 @@ class ConditionalRDMLearner:
                     z0_hat = self.adapter(self.base_mlp, flat_zt.repeat(K, 1), flat_t.repeat(K), ci_cat).float()
                     z0_hat = z0_hat.view(K, B, S, -1)
                     err = ((z0_hat - Z.unsqueeze(0).unsqueeze(2)) ** 2)
+                    if w_dim is not None:
+                        err = err * w_dim
                     err = err.mean(-1) if self.score_reduction == "mean" else err.sum(-1)  # (K, B, S)
                     sc = -(err * ws.view(1, 1, S)).sum(-1)  # (K, B)
                     for k_idx, (li, _) in enumerate(int_pos):
