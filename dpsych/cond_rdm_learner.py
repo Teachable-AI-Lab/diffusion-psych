@@ -105,8 +105,97 @@ class SharedConditionalAdapter(nn.Module):
         return sum((p ** 2).sum() for p in self.parameters())
 
 
+class SeparateConditionalAdapter(nn.Module):
+    """Per-category independent zero-initialized LoRAs + (t, c) tokens (clean 1-factor control vs Shared)."""
+
+    def __init__(self, base_mlp: nn.Module, n_classes: int, rank: int = 8, use_t_mod: bool = True):
+        super().__init__()
+        self.n_classes = int(n_classes)
+        self.null_idx = self.n_classes
+        self.rank = int(rank)
+        self.use_t_mod = bool(use_t_mod)
+        emb_dim = base_mlp.time_embed[-1].out_features
+        self.cond_emb = nn.Parameter(torch.zeros(self.n_classes + 1, emb_dim))
+        self.cond_mod = nn.Parameter(torch.zeros(self.n_classes + 1, emb_dim)) if self.use_t_mod else None
+        self.loras = nn.ModuleList()
+        if self.rank > 0:
+            for _ in range(self.n_classes + 1):
+                cls_loras = nn.ModuleList()
+                for blk in base_mlp.res_blocks:
+                    for lin in (blk.in_layers[2], blk.out_layers[3]):
+                        la = nn.Linear(lin.in_features, self.rank, bias=False)
+                        lb = nn.Linear(self.rank, lin.out_features, bias=False)
+                        nn.init.normal_(la.weight, std=0.02)
+                        nn.init.zeros_(lb.weight)
+                        cls_loras.append(nn.ModuleList([la, lb]))
+                self.loras.append(cls_loras)
+
+    def _forward_single_class(
+        self, base_mlp: nn.Module, z_t: torch.Tensor, t: torch.Tensor, ci: int
+    ) -> torch.Tensor:
+        from rdm.modules.diffusionmodules.util import timestep_embedding
+
+        h = base_mlp.input_proj(z_t)
+        t_emb = timestep_embedding(t, base_mlp.model_channels, repeat_only=False)
+        te = base_mlp.time_embed(t_emb)
+        c_vec = self.cond_emb[ci].unsqueeze(0)
+        emb = te * (1.0 + self.cond_mod[ci].unsqueeze(0)) + c_vec if self.cond_mod is not None else te + c_vec
+        cls_loras = self.loras[ci] if self.rank > 0 else None
+        for i, blk in enumerate(base_mlp.res_blocks):
+            x_in = blk.in_layers[1](blk.in_layers[0](h))
+            if cls_loras is not None:
+                la_in, lb_in = cls_loras[2 * i]
+                la_out, lb_out = cls_loras[2 * i + 1]
+                u = blk.in_layers[2](x_in) + lb_in(la_in(x_in))
+                u = u + blk.emb_layers(emb)
+                u_mid = blk.out_layers[2](blk.out_layers[1](blk.out_layers[0](u)))
+                u_out = blk.out_layers[3](u_mid) + lb_out(la_out(u_mid))
+            else:
+                u = blk.in_layers[2](x_in) + blk.emb_layers(emb)
+                u_mid = blk.out_layers[2](blk.out_layers[1](blk.out_layers[0](u)))
+                u_out = blk.out_layers[3](u_mid)
+            h = h + u_out
+        return base_mlp.out(h)
+
+    def forward(
+        self,
+        base_mlp: nn.Module,
+        z_t: torch.Tensor,
+        t: torch.Tensor,
+        cond_idx: int | torch.Tensor,
+    ) -> torch.Tensor:
+        if isinstance(cond_idx, int):
+            return self._forward_single_class(base_mlp, z_t, t, cond_idx)
+        out = None
+        for ci in torch.unique(cond_idx).tolist():
+            m = cond_idx == ci
+            y_ci = self._forward_single_class(base_mlp, z_t[m], t[m], int(ci))
+            if out is None:
+                out = torch.empty(z_t.shape, device=z_t.device, dtype=y_ci.dtype)
+            out[m] = y_ci
+        return out
+
+    def l2_norm_sq(self) -> torch.Tensor:
+        return sum((p ** 2).sum() for p in self.parameters())
+
+
+def make_independent_random_backbone(base_mlp: nn.Module, seed: int) -> nn.Module:
+    """Create an independently re-initialized copy of base_mlp with its own RNG seed."""
+    import copy
+
+    dev = next(base_mlp.parameters()).device
+    m = copy.deepcopy(base_mlp).cpu()
+    cpu_state = torch.random.get_rng_state()
+    torch.manual_seed(int(seed))
+    for mod in m.modules():
+        if hasattr(mod, "reset_parameters"):
+            mod.reset_parameters()
+    torch.random.set_rng_state(cpu_state)
+    return m.to(dev).eval().requires_grad_(False)
+
+
 class ConditionalRDMLearner:
-    """Trial-by-trial category learner using ONE shared-backbone class-conditional diffusion model."""
+    """Trial-by-trial category learner using a class-conditional diffusion model."""
 
     def __init__(
         self,
@@ -114,6 +203,7 @@ class ConditionalRDMLearner:
         alphas_cumprod: torch.Tensor,
         labels: list[str] | tuple[str, ...],
         device: torch.device,
+        shared_backbone: bool = True,
         rank: int = 8,
         use_t_mod: bool = True,
         lr: float = 3e-4,
@@ -121,9 +211,11 @@ class ConditionalRDMLearner:
         k_steps: int = 2,
         n_noise: int = 16,
         prior_wd: float = 1e-4,
-        beta_post: float = 0.5,
+        alpha_diff: float = 1.0,
+        beta_post: float = 0.0,
         post_temp: float = 1.0,
         score_scale: float = 1.0,
+        score_reduction: str = "mean",
         prior_factor_train: bool = True,
         alpha_null: float = 0.5,
         loss_weight: str = "inv_var",
@@ -143,12 +235,16 @@ class ConditionalRDMLearner:
         self.ac = alphas_cumprod.to(device)
         self.labels = list(labels)
         self.n_cls = len(self.labels)
+        self.shared_backbone = bool(shared_backbone)
         self.k_steps = int(k_steps)
         self.n_noise = int(n_noise)
         self.prior_wd = float(prior_wd)
+        self.alpha_diff = float(alpha_diff)
         self.beta_post = float(beta_post)
         self.post_temp = float(post_temp)
         self.score_scale = float(score_scale)
+        assert score_reduction in ("mean", "sum"), f"Unknown score_reduction={score_reduction}"
+        self.score_reduction = str(score_reduction)
         self.prior_factor_train = bool(prior_factor_train)
         self.alpha_null = float(alpha_null)
         self.loss_weight = str(loss_weight)
@@ -163,7 +259,8 @@ class ConditionalRDMLearner:
         ab_e = self.ac[self.t_eval]
         self.t_weights = (0.5 * self.score_scale) / (1.0 - ab_e) / len(self.t_eval)
 
-        self.adapter = SharedConditionalAdapter(
+        AdapterCls = SharedConditionalAdapter if self.shared_backbone else SeparateConditionalAdapter
+        self.adapter = AdapterCls(
             base_mlp, n_classes=self.n_cls, rank=rank, use_t_mod=use_t_mod
         ).to(device)
         cond_params = [self.adapter.cond_emb]
@@ -201,7 +298,8 @@ class ConditionalRDMLearner:
         w = self._train_t_weight(ab).unsqueeze(0)  # (1, N, 1)
         losses = (sq * w).mean(dim=(1, 2))  # (K,)
         inv_v = (1.0 / (1.0 - ab)).squeeze(1).unsqueeze(0)  # (1, N)
-        scores = -0.5 * self.score_scale * (sq.sum(dim=2) * inv_v).mean(dim=1)  # (K,)
+        red = sq.mean(dim=2) if self.score_reduction == "mean" else sq.sum(dim=2)
+        scores = -0.5 * self.score_scale * (red * inv_v).mean(dim=1)  # (K,)
         return losses, scores
 
     def study(self, z: torch.Tensor, label: str | None, lab_context: bool = True):
@@ -259,9 +357,9 @@ class ConditionalRDMLearner:
                         pi = (self.counts + 1.0) / (self.counts.sum() + self.n_cls)
                         logits = logits + torch.tensor(np.log(pi), device=self.dev, dtype=logits.dtype)
                     loss_post = nn.functional.cross_entropy(logits.unsqueeze(0), torch.tensor([yi], device=self.dev))
-                    loss = losses[yi] + self.beta_post * loss_post
+                    loss = self.alpha_diff * losses[yi] + self.beta_post * loss_post
                 else:
-                    loss = losses[0]
+                    loss = self.alpha_diff * losses[0]
                 if include_null:
                     loss = loss + self.alpha_null * losses[-1]
                 if self.prior_wd > 0:
@@ -311,18 +409,62 @@ class ConditionalRDMLearner:
                     ci_cat = torch.tensor([ci for _, ci in int_pos], device=self.dev, dtype=torch.long).repeat_interleave(B * S)
                     z0_hat = self.adapter(self.base_mlp, flat_zt.repeat(K, 1), flat_t.repeat(K), ci_cat).float()
                     z0_hat = z0_hat.view(K, B, S, -1)
-                    err = ((z0_hat - Z.unsqueeze(0).unsqueeze(2)) ** 2).sum(-1)  # (K, B, S)
+                    err = ((z0_hat - Z.unsqueeze(0).unsqueeze(2)) ** 2)
+                    err = err.mean(-1) if self.score_reduction == "mean" else err.sum(-1)  # (K, B, S)
                     sc = -(err * ws.view(1, 1, S)).sum(-1)  # (K, B)
                     for k_idx, (li, _) in enumerate(int_pos):
                         scores[li] += sc[k_idx]
                 if none_pos:
                     ctx = torch.zeros(B * S, 1, 512, device=self.dev)
                     z0_hat = self.base_mlp(flat_zt[:, :, None, None], flat_t, context=ctx).squeeze(-1).squeeze(-1).float()
-                    err = ((z0_hat - flat_z) ** 2).sum(1).reshape(B, S)
+                    err = ((z0_hat - flat_z) ** 2)
+                    err = (err.mean(1) if self.score_reduction == "mean" else err.sum(1)).reshape(B, S)
                     sc = -(err * ws.unsqueeze(0)).sum(1)
                     for li in none_pos:
                         scores[li] += sc
         return scores / ne
+
+    @torch.no_grad()
+    def denoise_mse_audit(
+        self, Z: torch.Tensor, y: np.ndarray, class_means: np.ndarray | None = None, n_eps: int = 8
+    ) -> dict[str, list[float]]:
+        """Measure held-out per-dim denoising MSE at each t_eval vs trivial predictors."""
+        Z = Z.to(self.dev, dtype=torch.float32)
+        y_t = torch.as_tensor(y, device=self.dev, dtype=torch.long)
+        B, D = Z.shape
+        S = len(self.t_eval)
+        g = torch.Generator(device=self.dev).manual_seed(self.seed * 100019 + 77)
+        mse_model = torch.zeros(S, device=self.dev)
+        mse_base = torch.zeros(S, device=self.dev)
+        mse_linear = torch.zeros(S, device=self.dev)
+        mse_zero = torch.zeros(S, device=self.dev)
+        mse_mean = torch.zeros(S, device=self.dev) if class_means is not None else None
+        cm_t = torch.as_tensor(class_means, device=self.dev, dtype=torch.float32)[y_t] if class_means is not None else None
+        for si, tv in enumerate(self.t_eval):
+            ab = self.ac[tv]
+            t_vec = tv.expand(B)
+            for _ in range(n_eps):
+                eps = torch.randn((B, D), device=self.dev, generator=g)
+                zt = ab.sqrt() * Z + (1.0 - ab).sqrt() * eps
+                z0_m = self.adapter(self.base_mlp, zt, t_vec, y_t).float()
+                ctx = torch.zeros(B, 1, 512, device=self.dev)
+                z0_b = self.base_mlp(zt[:, :, None, None], t_vec, context=ctx).squeeze(-1).squeeze(-1).float()
+                mse_model[si] += ((z0_m - Z) ** 2).mean()
+                mse_base[si] += ((z0_b - Z) ** 2).mean()
+                mse_linear[si] += ((ab.sqrt() * zt - Z) ** 2).mean()
+                mse_zero[si] += (Z ** 2).mean()
+                if cm_t is not None:
+                    mse_mean[si] += ((cm_t - Z) ** 2).mean()
+        out = {
+            "t": [int(x) for x in self.t_eval.cpu().tolist()],
+            "model_mse": [float(x) for x in (mse_model / n_eps).cpu().tolist()],
+            "base_mse": [float(x) for x in (mse_base / n_eps).cpu().tolist()],
+            "linear_zt_mse": [float(x) for x in (mse_linear / n_eps).cpu().tolist()],
+            "zero_mse": [float(x) for x in (mse_zero / n_eps).cpu().tolist()],
+        }
+        if mse_mean is not None:
+            out["class_mean_mse"] = [float(x) for x in (mse_mean / n_eps).cpu().tolist()]
+        return out
 
     @torch.no_grad()
     def loglik(self, Z: torch.Tensor, t_band: tuple[int, int] | None = None,

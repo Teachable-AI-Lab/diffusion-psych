@@ -1,0 +1,82 @@
+{
+  "n_classes": 32,
+  "n_piloted_classes": 26,
+  "pilot_matched_per_class": {
+    "sports car": 20,
+    "jeep": 20,
+    "cab": 20,
+    "limousine": 20,
+    "convertible": 20,
+    "minivan": 20,
+    "pickup": 20,
+    "schooner": 20,
+    "canoe": 20,
+    "speedboat": 20,
+    "catamaran": 20,
+    "yawl": 20,
+    "lifeboat": 20,
+    "container ship": 20,
+    "German shepherd": 20,
+    "beagle": 20,
+    "golden retriever": 20,
+    "Chihuahua": 20,
+    "Siberian husky": 20,
+    "pug": 20,
+    "Siamese cat": 20,
+    "Persian cat": 20,
+    "tabby": 20,
+    "Egyptian cat": 20,
+    "lion": 20,
+    "tiger": 20
+  },
+  "max_matched_l2": 0.059189293533563614,
+  "min_unmatched_l2": 0.9252793192863464,
+  "min_v5_tr_to_pilot_l2": 1.0857808589935303,
+  "min_v5_va_to_pilot_l2": 0.9252793192863464,
+  "v5_tr_va_filename_overlap": 0,
+  "pilot_only_sm98_pretest": {
+    "car_boat": {
+      "proto_unseen_exc_mean": 0.16458333333333333,
+      "proto_unseen_exc_se": 0.03248176281329167
+    },
+    "car_dog": {
+      "proto_unseen_exc_mean": 0.13645833333333335,
+      "proto_unseen_exc_se": 0.03206294642125955
+    },
+    "car_cat": {
+      "proto_unseen_exc_mean": 0.3104166666666667,
+      "proto_unseen_exc_se": 0.04282581490999693
+    },
+    "boat_dog": {
+      "proto_unseen_exc_mean": 0.346875,
+      "proto_unseen_exc_se": 0.025284275953786902
+    },
+    "boat_cat": {
+      "proto_unseen_exc_mean": 0.49374999999999997,
+      "proto_unseen_exc_se": 0.03178883280814739
+    },
+    "dog_cat": {
+      "proto_unseen_exc_mean": 0.5166666666666667,
+      "proto_unseen_exc_se": 0.046202400757415114
+    }
+  },
+  "celeba_id_disjoint": {
+    "n_tr": 1840,
+    "n_va": 720,
+    "n_unique_cid_tr": 949,
+    "n_unique_cid_va": 385,
+    "shared_cids": 0
+  },
+  "blur_cache": {
+    "n_classes": 26,
+    "sigmas": [
+      0,
+      2,
+      4,
+      8,
+      16
+    ],
+    "mean_l2_sigma0_vs_v5_va": 7.870767638870837e-06
+  },
+  "elapsed_s": 27.0
+}

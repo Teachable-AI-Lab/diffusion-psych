@@ -555,3 +555,20 @@ only together with the chance check.
   - CF82 Exp 1 correlated/uncorrelated (`67000+`/`67100+`, N=24) & Exp 4 (`67500+`, N=24).
   - SHJ Varied Faces & Canonical-8 (`68000+`, N=16, Types I, II, IV, VI).
 - **Track 1 controls already completed:** `scripts/pilot_r5_track1.py` -> `results/pilot_r5_track1.json` (50,000 stratified ImageNet-1k train-fit KMeans/Ward/KDE controls + unified-readout Tanaka 2005 Basic-vs-Subordinate expertise + held-out breed transfer + labeled non-diffusion baselines).
+
+---
+
+## Round-6 Frozen Configuration & Directional Hypotheses (Leak-Free v5 Split, Seeds 70000+)
+
+- **Split Hygiene:** Track 2A uses `results/rcg_track2_valonly_disjoint_v5.npz` (exact 20/20 pilot photo exclusion on all 26 piloted classes; `max_matched_l2 = 0.059`, `min_v5_tr_l2 = 1.086`, `min_v5_va_l2 = 0.925`, `0/480` pilot overlap). Physical Gaussian pixel-blur probes use `results/rcg_v5_blur_z.npz` ($\sigma \in \{0, 2, 4, 8, 16\}$ px; `mean_l2(s0 vs v5_va) = 7.9e-6`). Track 2B uses `results/rcg_celeba6_id_disjoint_z.npz` (`0` shared celebrity IDs between train and test).
+- **Frozen Diffusion Configuration (`BASE_COMMON`):** `rank=8`, `use_t_mod=True`, `lr=3e-4`, `cond_lr_mult=3.0`, `k_steps=1`, `n_noise=16`, `prior_wd=1e-4`, `loss_weight="inv_var"`, `score_reduction="mean"`, `score_scale=256.0` (exact Gaussian ELBO scale), `eval_fp32=True`, `n_eps=4` (`32` for per-$t$ audits). Every simulated learner in random-backbone arms receives its own independent random backbone seed.
+- **Arms Evaluated:**
+  - Clean 2×2 Pure-Generative Factorial (`alpha_diff=1.0`, `beta_post=0.0`, zero cross-entropy): `sep_rand_gen`, `shared_rand_gen`, `shared_pre_gen`, `sep_pre_gen`.
+  - 1:1 Mean-Scaled Objective Ablations (`post_temp=1/16`): `shared_rand_hyb` (`alpha_diff=1.0, beta_post=0.5`), `shared_rand_ce` (`alpha_diff=0.0, beta_post=1.0`).
+  - Matched Non-Diffusion Baselines on identical splits & seeds `70000–78999`: `Cobweb`, `GCM` ($c=16$ + 6-pt $c$-sweep), `Rising-c GCM`, `Prototype`, `ALCOVE`, `SUSTAIN`, `OnlineGaussian`, `MLP (1e-3)`, `Slow-MLP (1e-4)`, `Multi-t KDE`, `3-Means (20 & 1 starts)`, `OnlineSoftProto`.
+- **Directional Hypotheses Locked Prior to `v5` Launch:**
+  - **H1 (Pure-Generative Diffusion & Denoising Isolation):** `sep_rand_gen` ($\beta=0$) learns SM98 studied & unseen exceptions with a coarse-to-fine scale transition ($t=100$ exc > $t=800$ exc while preserving $t=100$ typicals), beats trivial class-mean denoising MSE across $t \le 600$ and linear shrinkage across $t \ge 400$, whereas `shared_rand_ce` ($\alpha_{\text{diff}}=0$) degrades denoising MSE above random noise and disrupts the coarse-to-fine / HV76 structure.
+  - **H2 (Clean 2×2 Interaction):** On exact stratified 3:1 GB88, `sep_pre_gen` produces anti-neglect ($S_1 \ll .50$), whereas `shared_pre_gen` mitigates anti-neglect and `sep_rand_gen` produces an uncompressed likelihood ($S_1 > S_4$) and near-normative `+Prior` posterior.
+  - **H3 (Unsupervised Soft-EM HC84):** `sep_rand_gen` (`beta=0`) achieves substantially above-null No-Feedback accuracy with `0/24` degenerate runs on exact 3-epoch matched splits, compared directly against `3-Means`, `OnlineSoftProto`, `SUSTAIN`, and `OnlineGaussian`.
+  - **H4 (Physical Pixel Blur):** Blurring held-out SM98 photos ($\sigma = 0 \to 16$ px) degrades exception accuracy more sharply than typical accuracy across scale-space learners.
+  - **H5 (Integral-Face Limits):** Testing whether learned dimensional attention (`ALCOVE`, `SUSTAIN`) unlocks MS78 `7 > 4`, CF82 correlations, or SHJ Type II on MoCo-v3 face embeddings.
