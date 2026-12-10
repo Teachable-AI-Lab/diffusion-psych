@@ -1287,12 +1287,19 @@ def run_all_baselines():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--task", required=True, choices=["sm98_core", "sm98_birds", "hr_hv_hc", "celeba_all", "baselines"])
+    ap.add_argument("--task", required=True, choices=["sm98_core", "sm98_birds", "sm98_pair", "hr_hv_hc", "celeba_all", "baselines"])
+    ap.add_argument("--pair", default=None, help="Single pair key for sm98_pair, e.g. car_boat")
     args = ap.parse_args()
     if args.task == "sm98_core":
         run_sm98_pairs([("car", "boat"), ("car", "dog"), ("boat", "dog")], DIFF_ARMS, "r6_sm98_core.json", do_modes_and_ls=True, seed_offset=0)
     elif args.task == "sm98_birds":
         run_sm98_pairs([("car", "bird"), ("boat", "bird"), ("dog", "bird")], DIFF_ARMS[:4], "r6_sm98_birds.json", do_modes_and_ls=False, seed_offset=300)
+    elif args.task == "sm98_pair":
+        all_6 = [("car", "boat"), ("car", "dog"), ("boat", "dog"), ("car", "bird"), ("boat", "bird"), ("dog", "bird")]
+        idx = [f"{a}_{b}" for a, b in all_6].index(args.pair)
+        fa, fb = all_6[idx]
+        arms = DIFF_ARMS if idx < 3 else DIFF_ARMS[:4]
+        run_sm98_pairs([(fa, fb)], arms, f"r6_sm98_{args.pair}.json", do_modes_and_ls=(idx < 2), seed_offset=idx * 100)
     elif args.task == "hr_hv_hc":
         run_hr_hv_hc()
     elif args.task == "celeba_all":
