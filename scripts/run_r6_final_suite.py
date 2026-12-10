@@ -33,6 +33,7 @@ import sys
 import time
 
 import numpy as np
+import pandas as pd
 from scipy.stats import norm, spearmanr, ttest_1samp, ttest_ind, ttest_rel
 import torch
 
@@ -52,7 +53,7 @@ from dpsych.cond_rdm_learner import (  # noqa: E402
     make_independent_random_backbone,
 )
 from dpsych.rcg_adapter import load_rcg  # noqa: E402
-from dpsych.zw_core import batched_adam_ascent  # noqa: E402
+from dpsych.zw_core import batched_adam_ascent, make_lr_fn  # noqa: E402
 from scripts.diag_step1_truth_t2 import NpCobweb, NpGCM, NpProto  # noqa: E402
 from scripts.pilot_r5_cond_rdm import ATTR3, ATTR4, auroc_2, best_perm  # noqa: E402
 from scripts.run_track2_clean_baselines import FastMLP  # noqa: E402
@@ -178,24 +179,26 @@ def make_sm98_trial_data(v5, blur_z, fa, fb, seed):
     return rng, block, Z_tr_a, Z_tr_b, Z_tr_e, y_tr_e, Z_te_t, y_te_t, Z_te_e, y_te_e, blur_probes
 
 
-def _ascent_gap(L, Z_q, y_q, t_val, dev, n_steps=80):
+def _ascent_gap(L, Z_q, y_q, t_val, dev, n_steps=80, seed=0):
     """Score-ascent mode gap: d(z, wrong_mode) - d(z, own_mode) normalized by dim; >0 means closer to own mode."""
     Z_t = torch.from_numpy(Z_q).to(dev, dtype=torch.float32)[:, :, None, None]
     ma = L.eps_adapter("A")
     mb = L.eps_adapter("B")
-    lr_fn = lambda i: 0.05 * (0.5 ** (i / 40.0))
-    m_a = batched_adam_ascent(ma, ma.scheduler, Z_t, t_val, lr_fn, n_steps, clamp_range=None).squeeze(-1).squeeze(-1)
-    m_b = batched_adam_ascent(mb, mb.scheduler, Z_t, t_val, lr_fn, n_steps, clamp_range=None).squeeze(-1).squeeze(-1)
-    # Distance of each point to its converged mode under A vs B
+    ab = ma.scheduler.alphas_cumprod[t_val].to(dev)
+    g_m = torch.Generator(device=dev).manual_seed(int(seed) + int(t_val))
+    x0_s = ab.sqrt() * Z_t + (1.0 - ab).sqrt() * torch.randn(Z_t.shape, device=dev, generator=g_m)
+    t_lab = torch.full((len(Z_t),), int(t_val), device=dev, dtype=torch.long)
+    lr_fn = make_lr_fn("adaptive", 0.3, ma.scheduler)
+    m_a = batched_adam_ascent(ma, ma.scheduler, x0_s.clone(), t_lab, lr_fn, n_steps, clamp_range=None).squeeze(-1).squeeze(-1)
+    m_b = batched_adam_ascent(mb, mb.scheduler, x0_s.clone(), t_lab, lr_fn, n_steps, clamp_range=None).squeeze(-1).squeeze(-1)
     zf = Z_t.squeeze(-1).squeeze(-1)
     da = ((zf - m_a) ** 2).mean(1).sqrt().cpu().numpy()
     db = ((zf - m_b) ** 2).mean(1).sqrt().cpu().numpy()
-    # Own - wrong: positive if closer to own category's converged mode (smaller d_own -> d_wrong - d_own > 0)
     gaps = np.where(y_q == 0, db - da, da - db)
     return float(gaps.mean())
 
 
-def run_sm98_pairs(pairs: list[tuple[str, str]], arms_to_run, out_name: str, do_modes_and_ls: bool):
+def run_sm98_pairs(pairs: list[tuple[str, str]], arms_to_run, out_name: str, do_modes_and_ls: bool, seed_offset: int = 0):
     t0 = time.time()
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     rdm_eps, enc = load_rcg(dev, verbose=False)
@@ -210,7 +213,7 @@ def run_sm98_pairs(pairs: list[tuple[str, str]], arms_to_run, out_name: str, do_
 
     for pi, (fa, fb) in enumerate(pairs):
         pkey = f"{fa}_{fb}"
-        seed_base = 70000 + pi * 100
+        seed_base = 70000 + seed_offset + pi * 100
         print(f"\n=== SM98 Pair {pkey} (seeds {seed_base}..{seed_base+23}) ===", flush=True)
         pres = {"models": {}, "multi_t_kde_rcg_exact": {}}
 
@@ -295,10 +298,10 @@ def run_sm98_pairs(pairs: list[tuple[str, str]], arms_to_run, out_name: str, do_
 
                 # Dynamic modes at t=200 and t=500 (N=12 on primary car_boat & car_dog for primary arms)
                 if do_modes_and_ls and pkey in ("car_boat", "car_dog") and mname in ("sep_rand_gen", "shared_rand_gen", "shared_pre_gen") and s < 12:
-                    modes_t200["typ"].append(_ascent_gap(L, Z_te_t, y_te_t, 200, dev))
-                    modes_t200["exc"].append(_ascent_gap(L, Z_te_e, y_te_e, 200, dev))
-                    modes_t500["typ"].append(_ascent_gap(L, Z_te_t, y_te_t, 500, dev))
-                    modes_t500["exc"].append(_ascent_gap(L, Z_te_e, y_te_e, 500, dev))
+                    modes_t200["typ"].append(_ascent_gap(L, Z_te_t, y_te_t, 200, dev, seed=seed_base + s))
+                    modes_t200["exc"].append(_ascent_gap(L, Z_te_e, y_te_e, 200, dev, seed=seed_base + s))
+                    modes_t500["typ"].append(_ascent_gap(L, Z_te_t, y_te_t, 500, dev, seed=seed_base + s))
+                    modes_t500["exc"].append(_ascent_gap(L, Z_te_e, y_te_e, 500, dev, seed=seed_base + s))
 
                 del L
                 if is_rand:
@@ -624,9 +627,13 @@ def run_celeba_all():
     pats, wr, wc, pall, s_pats, norm_marg, eq_marg = _gb88_probs()
 
     ms1_des = designs.DESIGNS["ms78_exp1"]()
+    ms1_h = pd.read_csv(os.path.join(ROOT, "data_human", "ms78_exp1_human.csv"), dtype={"Item": str})
+    ms1_ac = {r.Item: (r.Rating if r.Category == "A" else 7 - r.Rating) for r in ms1_h.itertuples()}
+    ms1_ord = [i for i in ms1_des.extra["human_order"] if i in ms1_ac]
     ms2_des = designs.DESIGNS["ms78_exp2"]()
-    ms1_ord = list(ms1_des.extra["human_order"]); ms1_ac = ms1_des.extra["human_acc"]
-    ms2_ord = list(ms2_des.extra["human_order"]); ms2_ac = ms2_des.extra["human_acc"]
+    ms2_h = pd.read_csv(os.path.join(ROOT, "data_human", "ms78_exp2_human.csv"), dtype={"Item": str})
+    ms2_ac = {r.Item: (r.Rating if r.Category == "A" else 7 - r.Rating) for r in ms2_h.itertuples()}
+    ms2_ord = [i for i in ms2_des.extra["human_order"] if i in ms2_ac]
     cf1_corr = designs.DESIGNS["cf82_exp1_correlated"]()
     cf1_unco = designs.DESIGNS["cf82_exp1_uncorrelated"]()
     cf4_des = designs.DESIGNS["cf82_exp4"]()
@@ -906,9 +913,13 @@ def run_all_baselines():
     tr4, va4, tr3, va3 = _load_celeba_pools()
     pats, wr, wc, pall, s_pats, norm_marg, eq_marg = _gb88_probs()
     ms1_des = designs.DESIGNS["ms78_exp1"]()
+    ms1_h = pd.read_csv(os.path.join(ROOT, "data_human", "ms78_exp1_human.csv"), dtype={"Item": str})
+    ms1_ac = {r.Item: (r.Rating if r.Category == "A" else 7 - r.Rating) for r in ms1_h.itertuples()}
+    ms1_ord = [i for i in ms1_des.extra["human_order"] if i in ms1_ac]
     ms2_des = designs.DESIGNS["ms78_exp2"]()
-    ms1_ord = list(ms1_des.extra["human_order"]); ms1_ac = ms1_des.extra["human_acc"]
-    ms2_ord = list(ms2_des.extra["human_order"]); ms2_ac = ms2_des.extra["human_acc"]
+    ms2_h = pd.read_csv(os.path.join(ROOT, "data_human", "ms78_exp2_human.csv"), dtype={"Item": str})
+    ms2_ac = {r.Item: (r.Rating if r.Category == "A" else 7 - r.Rating) for r in ms2_h.itertuples()}
+    ms2_ord = [i for i in ms2_des.extra["human_order"] if i in ms2_ac]
     cf1_corr = designs.DESIGNS["cf82_exp1_correlated"]()
     cf1_unco = designs.DESIGNS["cf82_exp1_uncorrelated"]()
     cf4_des = designs.DESIGNS["cf82_exp4"]()
@@ -1279,9 +1290,9 @@ def main():
     ap.add_argument("--task", required=True, choices=["sm98_core", "sm98_birds", "hr_hv_hc", "celeba_all", "baselines"])
     args = ap.parse_args()
     if args.task == "sm98_core":
-        run_sm98_pairs([("car", "boat"), ("car", "dog"), ("boat", "dog")], DIFF_ARMS, "r6_sm98_core.json", do_modes_and_ls=True)
+        run_sm98_pairs([("car", "boat"), ("car", "dog"), ("boat", "dog")], DIFF_ARMS, "r6_sm98_core.json", do_modes_and_ls=True, seed_offset=0)
     elif args.task == "sm98_birds":
-        run_sm98_pairs([("car", "bird"), ("boat", "bird"), ("dog", "bird")], DIFF_ARMS[:4], "r6_sm98_birds.json", do_modes_and_ls=False)
+        run_sm98_pairs([("car", "bird"), ("boat", "bird"), ("dog", "bird")], DIFF_ARMS[:4], "r6_sm98_birds.json", do_modes_and_ls=False, seed_offset=300)
     elif args.task == "hr_hv_hc":
         run_hr_hv_hc()
     elif args.task == "celeba_all":
