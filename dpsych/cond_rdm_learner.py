@@ -230,6 +230,7 @@ class ConditionalRDMLearner:
         immse_ema: float = 0.05,
         immse_floor: float = 0.05,
         immse_t_gate: str = "none",
+        unsup_pseudo_ce: bool = False,
         seed: int = 0,
     ):
         self.dev = device
@@ -258,6 +259,7 @@ class ConditionalRDMLearner:
         self.use_prior = bool(use_prior)
         self.em_temp = float(em_temp)
         self.immse_eta = float(immse_eta)
+        self.unsup_pseudo_ce = bool(unsup_pseudo_ce)
         self.immse_ema = float(immse_ema)
         self.immse_floor = float(immse_floor)
         self.immse_t_gate = str(immse_t_gate)
@@ -350,9 +352,12 @@ class ConditionalRDMLearner:
             self.n_unsup += 1
             self.counts += q.cpu().numpy()
             z_b = z.unsqueeze(0).expand(self.n_noise, -1)
-            # Respect alpha_diff on unlabeled trials: CE-Only (alpha_diff=0) has zero denoising loss!
+            # Respect alpha_diff on unlabeled trials:
+            # - If unsup_pseudo_ce=True and beta_post>0, train via soft pseudo-label CE using exact same EM q!
+            # - Otherwise CE-Only (alpha_diff=0, alpha_null=0) has zero unsupervised loss.
             use_null = lab_context and (self.alpha_null > 0)
-            if self.alpha_diff <= 0.0 and not use_null:
+            use_pseudo_ce = self.unsup_pseudo_ce and (self.beta_post > 0.0)
+            if self.alpha_diff <= 0.0 and not use_null and not use_pseudo_ce:
                 return
             conds = list(range(self.n_cls)) + ([self.adapter.null_idx] if use_null else [])
             for _ in range(self.k_steps):
@@ -361,8 +366,12 @@ class ConditionalRDMLearner:
                 eps = torch.randn(z_b.shape, device=self.dev, generator=self.g)
                 z_t = ab.sqrt() * z_b + (1.0 - ab).sqrt() * eps
                 with torch.autocast("cuda", dtype=self.train_amp, enabled=self.train_amp != torch.float32):
-                    losses, _ = self._batched_losses_and_scores(z_b, z_t, t, ab, conds)
+                    losses, scores = self._batched_losses_and_scores(z_b, z_t, t, ab, conds)
                     loss = self.alpha_diff * (q * losses[:self.n_cls]).sum()
+                    if use_pseudo_ce:
+                        logits = self.post_temp * scores[:self.n_cls]
+                        log_p = torch.log_softmax(logits, dim=0)
+                        loss = loss + self.beta_post * (-(q * log_p).sum())
                     if use_null:
                         loss = loss + self.alpha_null * losses[-1]
                     if self.prior_wd > 0:

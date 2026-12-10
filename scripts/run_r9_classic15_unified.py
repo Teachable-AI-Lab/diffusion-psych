@@ -217,8 +217,8 @@ def _infer_feat(model, x_partial, j, cands, lbl, t_override=None):
         M = np.stack(model.X); y = np.asarray(model.y)
         sc = model._sims(C_cand, M[y == ci]).sum(axis=1) + 1e-12
         return sc / sc.sum()
-    if hasattr(model, "sum_x") and hasattr(model, "counts") and hasattr(model, "c"):  # SimplePrototype
-        mu = model.sum_x[ci] / max(model.counts[ci], 1.0)
+    if hasattr(model, "sums") and hasattr(model, "counts") and hasattr(model, "c"):  # SimplePrototype
+        mu = model.sums[ci] / max(model.counts[ci], 1.0)
         d = np.sqrt(np.mean((C_cand - mu[None, :]) ** 2, axis=-1))
         sc = np.exp(-model.c * d) + 1e-12
         return sc / sc.sum()

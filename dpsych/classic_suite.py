@@ -187,18 +187,13 @@ class SimpleCobweb:
         self.dim = int(dim)
         self.alpha = float(alpha)
         self.n_unsup = 0
-        # Use native CobwebContinuousTree if available in env, else faithful Python CU tree
-        try:
-            from cobweb.cobweb_continuous import CobwebContinuousTree
-            self._native = CobwebContinuousTree(self.dim, self.n_cls, alpha=self.alpha)
-        except Exception:
-            self._native = None
-            self._nodes: list[dict] = []  # hierarchical clusters
-            self._max_clusters = 32
+        # Use native CobwebContinuousTree (joint [z, one_hot(y)] vector with NaN-masked queries)
+        from cobweb.cobweb_continuous import CobwebContinuousTree
+        self._native = CobwebContinuousTree(self.dim + self.n_cls, covar_type=1)
         self.n = 0
 
     def study(self, z: np.ndarray, label: str | None):
-        z = np.asarray(z, dtype=np.float64).reshape(-1)
+        z = np.asarray(z, dtype=np.float32).reshape(-1)
         if label is None:
             if self.n_unsup < self.n_cls:
                 yi = self.n_unsup
@@ -207,91 +202,39 @@ class SimpleCobweb:
             self.n_unsup += 1
         else:
             yi = self.labels.index(label)
-        if self._native is not None:
-            y = np.zeros(self.n_cls, dtype=np.float64)
-            y[yi] = 1.0
-            self._native.ifit(z, y)
-            self.n += 1
-            return
-        # Faithful category-utility incremental partitioning (Gennari et al. 1989)
-        if not self._nodes:
-            self._nodes.append({"n": 1.0, "sx": z.copy(), "sx2": z ** 2, "y": np.eye(self.n_cls)[yi]})
-            self.n += 1
-            return
-        # Score incorporating into best existing cluster vs creating a new leaf
-        best_cu, best_idx = -1e18, -1
-        for idx, nd in enumerate(self._nodes):
-            mu = nd["sx"] / nd["n"]
-            var = np.maximum(nd["sx2"] / nd["n"] - mu ** 2, 0.0) + self.alpha
-            ll_x = -0.5 * np.mean(((z - mu) ** 2) / var + np.log(var))
-            py = (nd["y"][yi] + self.alpha) / (nd["n"] + self.n_cls * self.alpha)
-            score = ll_x + math.log(py)
-            if score > best_cu:
-                best_cu, best_idx = score, idx
-        # Threshold for creating new cluster (mirrors Cobweb new-child CU)
-        new_score = -0.5 * (1.0 + math.log(self.alpha + 1.0)) + math.log(1.0 / self.n_cls)
-        if best_cu < new_score and len(self._nodes) < self._max_clusters:
-            self._nodes.append({"n": 1.0, "sx": z.copy(), "sx2": z ** 2, "y": np.eye(self.n_cls)[yi]})
-        else:
-            nd = self._nodes[best_idx]
-            nd["n"] += 1.0
-            nd["sx"] += z
-            nd["sx2"] += z ** 2
-            nd["y"][yi] += 1.0
+        y = np.zeros(self.n_cls, dtype=np.float32)
+        y[yi] = 1.0
+        self._native.ifit(np.concatenate([z, y]).astype(np.float32))
         self.n += 1
 
     def classify(self, Z: np.ndarray, use_prior: bool | None = None) -> np.ndarray:
-        Z = np.asarray(Z, dtype=np.float64)
+        Z = np.asarray(Z, dtype=np.float32)
         if Z.ndim == 1:
             Z = Z[None, :]
         if self.n == 0:
             return np.full((len(Z), self.n_cls), 1.0 / self.n_cls)
-        if self._native is not None:
-            out = []
-            z0 = np.zeros(self.n_cls, dtype=np.float64)
-            for z in Z:
-                p = np.asarray(self._native.predict(z, z0, 100, False), dtype=np.float64)
-                s = p.sum()
-                out.append(p / s if s > 0 else np.full(self.n_cls, 1.0 / self.n_cls))
-            return np.stack(out)
-        # Posterior predictive mixture over Cobweb concept nodes
-        log_w = []
-        p_ys = []
-        for nd in self._nodes:
-            mu = nd["sx"] / nd["n"]
-            var = np.maximum(nd["sx2"] / nd["n"] - mu ** 2, 0.0) + self.alpha
-            ll = -0.5 * np.sum(((Z - mu[None, :]) ** 2) / var[None, :] + np.log(var[None, :]), axis=1)
-            log_w.append(ll + math.log(nd["n"] / self.n))
-            p_ys.append((nd["y"] + self.alpha) / (nd["n"] + self.n_cls * self.alpha))
-        W = _softmax(np.stack(log_w, axis=1), axis=1)  # (B, K)
-        PY = np.stack(p_ys, axis=0)  # (K, C)
-        out = W @ PY
-        return out / np.maximum(out.sum(axis=1, keepdims=True), 1e-12)
+        eye = np.eye(self.n_cls, dtype=np.float32)
+        out = np.zeros((len(Z), self.n_cls), dtype=np.float64)
+        for i, z in enumerate(Z):
+            lps = np.array([float(self._native.log_prob(np.concatenate([z, eye[c]]), 100, False))
+                            for c in range(self.n_cls)], dtype=np.float64)
+            out[i] = _softmax(lps, axis=0)
+        return out
 
     def recognize(self, Z: np.ndarray) -> np.ndarray:
-        Z = np.asarray(Z, dtype=np.float64)
+        Z = np.asarray(Z, dtype=np.float32)
         if Z.ndim == 1:
             Z = Z[None, :]
         if self.n == 0:
             return np.zeros(len(Z))
-        if self._native is not None:
-            z0 = np.zeros(self.n_cls, dtype=np.float64)
-            out = []
-            for z in Z:
-                try:
-                    out.append(float(self._native.log_prob(z, z0, 100, False)))
-                except Exception:
-                    out.append(0.0)
-            return np.asarray(out, dtype=np.float64)
-        log_w = []
-        for nd in self._nodes:
-            mu = nd["sx"] / nd["n"]
-            var = np.maximum(nd["sx2"] / nd["n"] - mu ** 2, 0.0) + self.alpha
-            ll = -0.5 * np.sum(((Z - mu[None, :]) ** 2) / var[None, :] + np.log(var[None, :]), axis=1)
-            log_w.append(ll + math.log(nd["n"] / self.n))
-        lw = np.stack(log_w, axis=1)
-        m = lw.max(axis=1, keepdims=True)
-        return (m[:, 0] + np.log(np.exp(lw - m).sum(axis=1)))
+        eye = np.eye(self.n_cls, dtype=np.float32)
+        out = np.zeros(len(Z), dtype=np.float64)
+        for i, z in enumerate(Z):
+            lps = np.array([float(self._native.log_prob(np.concatenate([z, eye[c]]), 100, False))
+                            for c in range(self.n_cls)], dtype=np.float64)
+            m = lps.max()
+            out[i] = m + math.log(float(np.exp(lps - m).sum()))
+        return out
 
 
 class SimpleMLP:
@@ -377,10 +320,12 @@ def make_model(name: str, labels: list[str] | tuple[str, ...], dim: int, seed: i
             use_prior=kw.get("use_prior", True), seed=seed,
         )
     if name == "diva":
+        h_default = max(2, min(dim, 3)) if dim <= 16 else 32
         return DIVALearner(
-            labels=labels, dim=dim, hidden=kw.get("diva_hidden", 16), lr=kw.get("diva_lr", 0.05),
-            beta_dec=kw.get("diva_beta", 4.0), use_prior=kw.get("use_prior", True),
-            em_temp=kw.get("diva_em_temp", 1.0), seed=seed,
+            labels=labels, dim=dim, hidden=kw.get("diva_hidden", h_default), lr=kw.get("diva_lr", 0.15),
+            beta_dec=kw.get("diva_beta", 4.0), focus_beta=kw.get("diva_focus", 1.5),
+            use_prior=kw.get("use_prior", False), em_temp=kw.get("diva_em_temp", 1.0),
+            activation="tanh", choice_rule="mse", seed=seed,
         )
     if name == "cobweb":
         return SimpleCobweb(labels=labels, dim=dim, alpha=kw.get("cobweb_alpha", 0.25), seed=seed)
