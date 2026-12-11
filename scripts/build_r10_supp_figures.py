@@ -74,7 +74,7 @@ def build_supp1():
     ax.set_xlabel("Noise Scale $t$")
     ax.set_ylabel("Adjusted Rand Index")
     ax.set_xlim(0, 710); ax.set_ylim(-0.02, 0.80)
-    ax.set_title("(a) Track 1 Hierarchy", pad=6)
+    ax.set_title("(a) Pretrained Taxonomic Hierarchy", pad=6)
 
     # (b) Track 1 Expertise Audit — y-axis starts at 0.40 (NO CROPPING!) + Bird Novice included!
     ax = axs[1]
@@ -88,7 +88,7 @@ def build_supp1():
     ax.set_xlabel("Noise Scale $t$")
     ax.set_ylabel("2-Way Accuracy")
     ax.set_xlim(285, 615); ax.set_ylim(0.40, 1.03)
-    ax.set_title("(b) Track 1 Expertise Audit", pad=6)
+    ax.set_title("(b) Subordinate Expertise Audit", pad=6)
 
     # (c) Classic Six-Type Learning (p(correct) vs Humans in Smith, Minda, & Washburn, 2004)
     ax = axs[2]
@@ -97,7 +97,7 @@ def build_supp1():
     ax.plot(xs, hum, "-o", ms=3.8, lw=2.0, color="#0F172A", zorder=10, label="Humans (Smith et al.)")
     for mkey, lbl, col, fmt in [
         ("pure_gen_tgated", "Noise-Gated Diff.", "#1D4ED8", "-s"),
-        ("diva", "Faithful DIVA", "#DB2777", "--D"),
+        ("diva", "DIVA (Kurtz)", "#DB2777", "--D"),
         ("cobweb", "Native Cobweb", "#D97706", ":^"),
         ("alcove", "ALCOVE", "#15803D", "-.v"),
         ("pure_gen_iso", "Isotropic Diff.", "#64748B", ":o"),

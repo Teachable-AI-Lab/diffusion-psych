@@ -13,21 +13,27 @@
 
 \title{\textbf{Supplementary Material:}\\
 When Does Learned Denoising Add to Kernel Smoothing?\\
-Evaluating Diffusion Models on Human and Natural-Image Categorization}
+Evaluating Diffusion Models and Neurosymbolic Pairing on Human Categorization}
 \author{Anonymous CogSci Submission}
 \date{}
 
 \begin{document}
 \maketitle
 
-\section{Overview}
-This technical supplement documents extended analyses, full architectural specifications, and readable two-part tables supporting the main paper:
+\section{Overview and Paradigm Settings}
+This technical supplement provides full CIFAR-10H scale audits, training-length curves, extended factorial tables, classic binary-feature benchmarks, visual similarity tables, and 3DShapes evaluations:
 \begin{enumerate}
-  \item \textbf{Section~2 (Pretrained Taxonomy and Expertise Audit):} Evaluation of an unmodified pretrained representation denoiser \cite{li2024return} on natural ImageNet hierarchies, chance-matched taxonomic verification \cite{mace2009time}, and subordinate expertise transfer \cite{tanaka2005training}.
-  \item \textbf{Section~3 (Complete Naturalistic Factorial Tables S2--S3):} All 15 models---using one consistent implementation per row---split across readable ImageNet (Table~\ref{tab:supp_t2a}) and celebrity-face (Table~\ref{tab:supp_t2b}) tables ($N{=}24$).
-  \item \textbf{Section~4 (Classic Binary-Feature Benchmark Tables S4--S5):} Full specification of the 3-block classic denoiser backbone, label-derived conditional feature attention \cite{guo2005mutual}, and descriptive correlations across 15 models and five human datasets (no binary scorecard).
-  \item \textbf{Section~5 (Visual Similarity Streams, Table S6) \& Section~6 (3DShapes Visual Bridge, Table S7):} Complete Easy/Medium/Hard accuracy table ($N{=}24$) and quantitative 3DShapes evaluation on rendered multi-factor $64{\times}64$ scenes \cite{burgess20183dshapes}.
+  \item \textbf{Section~1 (CIFAR-10H Scale Audit, Partner Control, and Training Curves, Tables~\ref{tab:supp_s1}--\ref{tab:supp_s2}):} Effective exemplar counts $N_{\text{eff}}(t)$, 10-scale Holm--Bonferroni Exact Denoiser tests, calibrated log-prob ensemble partner controls, paradigm-specific model settings, and the full $P{=}1{\to}64$ Random vs.\ Pretrained RCG training-length curves.
+  \item \textbf{Section~2 (Pretrained Taxonomy and Expertise Audit, Table~\ref{tab:supp_mace}):} Evaluation of an unmodified pretrained representation denoiser \cite{li2024return} on natural ImageNet hierarchies, chance-matched taxonomic verification \cite{mace2009time}, and subordinate expertise transfer \cite{tanaka2005training}.
+  \item \textbf{Section~3 (Complete Naturalistic Factorial Tables~\ref{tab:supp_t2a}--\ref{tab:supp_t2b}):} All 16 models (including 1-NN) across ImageNet and celebrity-face paradigms ($N{=}24$).
+  \item \textbf{Section~4 (Classic Binary-Feature Benchmark, Tables~\ref{tab:supp_c3a}--\ref{tab:supp_c3b}):} Full 3-block classic denoiser specification, label-derived conditional feature attention \cite{guo2005mutual}, and descriptive correlations across 15 models and five human datasets.
+  \item \textbf{Section~5 (Visual Similarity Streams, Table~\ref{tab:supp_s6}) \& Section~6 (3DShapes Visual Bridge, Table~\ref{tab:supp_s7}):} Complete Easy/Medium/Hard accuracy breakdown ($N{=}24$, including 1-NN) and quantitative 3DShapes evaluation on $64{\times}64$ rendered scenes \cite{burgess20183dshapes}.
 \end{enumerate}
+
+\noindent\textbf{Paradigm-Specific Hyperparameter Protocol.} Every model family uses the same underlying class across naturalistic benchmarks, with paradigm-appropriate hyperparameters selected strictly on held-out validation splits: (a)~on CIFAR-10H (2,000 validation images), temperature, noise scale $t$, GCM sensitivity $c \in \{0.5,\dots,32\}$, DIVA learning rate $\text{lr} \in \{0.005, 0.01, 0.02, 0.05, 0.10\}$ (selecting $0.01$ on 6/8 seeds at 500 trials; $0.05$ on 4/5 seeds at 2,000), Online Gaussian prior strength $\text{prior}_n \in \{2, 10, 50, 200\}$ (selecting $10/50$ at 500; $50$ on 5/5 seeds at 2,000), and neurosymbolic weight $\lambda \in [0,1]$ are all validation-selected; (b)~on naturalistic ImageNet/CelebA paradigms, DIVA uses $\text{lr}{=}0.02$ supervised and dev-tuned $\text{lr}{=}0.01, \tau_{\text{em}}{=}10$ unlabeled, Online Gaussian uses dev-tuned $\text{prior}_n{=}50$, Separate CE-Only uses supervised cross-entropy on 6-pair and dev-tuned soft pseudo-labels ($\tau_{\text{em}}{=}0.20$) unlabeled, and Cobweb uses native C++ \texttt{CobwebContinuousTree(256+$K$, covar\_type=1)} supervised (raw un-clipped log-prob on CIFAR-10H) and label-free \texttt{CobwebContinuousTree(256)} root-child partitioning unlabeled.
+
+\input{tables/tab_supp_s1_protocol.tex}
+\input{tables/tab_supp_s2_curves.tex}
 
 \section{Pretrained Taxonomy and Expertise Audit}
 To test whether a fixed, pretrained visual denoiser already induces a plausible basic-level hierarchy without task-specific training, we audited the unmodified 12-block residual denoiser $\theta_0$ of \citeA{li2024return} (62.7M parameters; 1,000 noise steps) over 1,040 held-out ImageNet photographs spanning 4 superordinates, 16 basic-level categories, and 64 subordinate classes in the shared frozen self-supervised Vision Transformer space \cite{chen2021empirical}.
@@ -35,17 +41,18 @@ To test whether a fixed, pretrained visual denoiser already induces a plausible 
 \begin{figure}[ht]
   \centering
   \includegraphics[width=\linewidth]{figures/fig_supp1_track1_and_classic.pdf}
-  \caption{Extended pretrained taxonomy/expertise audits and classic six-type learning curves. (a)~Unmodified pretrained diffusion avoids high-dimensional KDE basic-level collapse ($.47$ vs.\ $.21$ for 50k KDE) and rivals validation Ward clustering ($K{=}16$: $.42$), while trailing 50k $k$-Means+Ward ($.52$). (b)~Subordinate expertise audit ($y$-axis starting at $.40$ without cropping): dog and bird novices appear alongside subordinate-trained models, showing that adapter fine-tuning fails to transfer to held-out subordinates while preserving basic accuracy. (c)~Classic six-type mean $p(\text{correct})$ across Shepard--Hovland--Jenkins structures against human data (Smith, Minda, \& Washburn, 2004): noise-gated diffusion, DIVA, native C++ Cobweb, and ALCOVE all reach Spearman $\rho{=}.94$, whereas isotropic diffusion drops to $\rho{=}.49$.}
+  \caption{Extended pretrained taxonomy/expertise audits and classic six-type learning curves. (a)~Unmodified pretrained diffusion avoids high-dimensional KDE basic-level collapse ($.47$ vs.\ $.21$ for 50k KDE) and rivals validation Ward clustering ($K{=}16$: $.42$), while trailing 50k $k$-Means+Ward ($.52$). (b)~Subordinate expertise audit ($y$-axis starting at $.40$ without cropping): dog and bird novices appear alongside subordinate-trained models, showing that adapter fine-tuning fails to transfer to held-out subordinates while preserving basic accuracy. (c)~Classic six-type mean $p(\text{correct})$ across Shepard--Hovland--Jenkins structures against human data (Smith, Minda, \& Washburn, 2004): noise-gated diffusion, DIVA (Kurtz), native C++ Cobweb, and ALCOVE all reach Spearman $\rho{=}.94$, whereas isotropic diffusion drops to $\rho{=}.49$.}
   \label{fig:supp1}
 \end{figure}
 
-\noindent\textbf{Taxonomic Hierarchy and KDE Comparison.} Using score-ascent mode clustering across $t \in [10, 700]$, unmodified pretrained diffusion achieves peak Adjusted Rand Index (ARI) $.607$ at the subordinate level, $.466$ at the basic level, and $.086$ at the superordinate level (Figure~\ref{fig:supp1}a). By comparison, exact Gaussian KDE on the same embeddings reaches $.581$ subordinate but drops at the basic level ($.286$ on validation embeddings; $.208$ on 50,000 training embeddings), while validation Ward clustering reaches $.623$ subordinate and $.411$ basic ($K{=}16$: $.422$), and 50,000-photo $k$-Means+Ward reaches $.516$ basic. Raw-pixel Ward clustering on the same 1,040 photographs remains near zero ($.027$ basic, $.025$ subordinate; raw-pixel diffusion \citeNP{nichol2021improved} stays ${\le}.017$), confirming that semantic visual structure comes from the self-supervised encoder.
+\noindent\textbf{Taxonomic Hierarchy and KDE Comparison.} Using score-ascent mode clustering across $t \in [10, 700]$, unmodified pretrained diffusion achieves peak Adjusted Rand Index (ARI) $.607$ at the subordinate level, $.466$ at the basic level, and $.086$ at the superordinate level (Figure~\ref{fig:supp1}a). Exact Gaussian KDE on the same embeddings reaches $.581$ subordinate but drops at the basic level ($.286$ validation; $.208$ on 50,000 training embeddings), while validation Ward clustering reaches $.623$ subordinate and $.411$ basic ($K{=}16$: $.422$), and 50,000-photo $k$-Means+Ward reaches $.516$ basic. Raw-pixel Ward clustering remains near zero ($.027$ basic, $.025$ subordinate; raw-pixel diffusion \citeNP{nichol2021improved} stays ${\le}.017$).
 
-\noindent\textbf{Chance-Matched Taxonomic Verification.} To check whether rapid superordinate-before-basic advantages \cite{mace2009time,rosch1976basic,jolicoeur1984pictures} reflect unequal chance levels across hierarchy depths, Table~\ref{tab:supp_mace} compares standard verification accuracy and chance-matched equal-union verification across clean embeddings, pretrained diffusion at $t \in \{10, 400, 500, 550, 600\}$, and KDE. Across standard verification and at moderate noise scales under chance-matched scoring ($t \in \{10, 400, 500, 550\}$, e.g., $t{=}500$: $.943$ basic vs.\ $.928$ superordinate), basic-level accuracy exceeds superordinate accuracy, matching basic-level entry-point superiority \cite{rosch1976basic,murphy1982basic,tanaka1991object}; at the coarsest scale ($t{=}600$), chance-matched basic and superordinate accuracy tie ($.665$ vs.\ $.666$), without reproducing a reliable rapid superordinate-first reversal.
+\noindent\textbf{Chance-Matched Taxonomic Verification.} To check whether rapid superordinate-before-basic advantages \cite{mace2009time,rosch1976basic,jolicoeur1984pictures} reflect unequal chance levels across hierarchy depths, Table~\ref{tab:supp_mace} compares standard verification accuracy and chance-matched equal-union verification across clean embeddings, pretrained diffusion at $t \in \{10, 400, 500, 550, 600\}$, and KDE. Basic-level accuracy exceeds superordinate accuracy through $t{=}550$ (matching \citeNP{rosch1976basic,murphy1982basic,tanaka1991object}) and ties at $t{=}600$ ($.665$ vs.\ $.666$).
 
 \begin{table}[ht]
 \centering
-\small
+\footnotesize
+\setlength{\tabcolsep}{4pt}
 \caption{Taxonomic verification accuracy across Subordinate / Basic / Superordinate levels under standard verification and chance-matched equal-union scoring (1,040 held-out ImageNet photographs).}
 \label{tab:supp_mace}
 \begin{tabular}{@{}lcc@{}}
@@ -64,37 +71,37 @@ Multi-Scale KDE ($t{=}500$) & .959 / .991 / .985 & .891 / .988 / .988 \\
 \end{tabular}
 \end{table}
 
-\noindent\textbf{Subordinate Expertise Transfer Failure.} Testing \citeA{tanaka2005training} subordinate-level expertise transfer (Figure~\ref{fig:supp1}b), fine-tuning on subordinate dog or bird breeds fails to improve held-out subordinate accuracy at $t \in [300, 550]$ relative to novice models (Dog Trained Held-Out sits below Dog Novice Held-Out until $t{=}600$, where Novice drops to $.45$), documenting a clear failure of unmodified adapter fine-tuning to transfer visual expertise.
+\noindent\textbf{Subordinate Expertise Transfer Failure.} Testing \citeA{tanaka2005training} subordinate-level expertise transfer (Figure~\ref{fig:supp1}b), fine-tuning on subordinate dog or bird breeds fails to improve held-out subordinate accuracy at $t \in [300, 550]$ relative to novice models.
 
 \section{Complete Naturalistic Factorial Tables}
-Tables~\ref{tab:supp_t2a} and~\ref{tab:supp_t2b} report the complete 15-model naturalistic benchmark across ImageNet and identity-disjoint celebrity-face paradigms ($N{=}24$; $N{=}16$ on celebrity-face six-type), split into two full-size tables for legibility. All cells are generated programmatically from saved result files. Shared and Separate Cross-Entropy Only appear on distinct rows, Kurtz-DIVA uses the exponential choice rule with feature focusing, and all clustering comparisons use identical permuted stimulus draws.
+Tables~\ref{tab:supp_t2a} and~\ref{tab:supp_t2b} report the complete 16-model naturalistic benchmark (including 1-NN) across ImageNet and identity-disjoint celebrity-face paradigms ($N{=}24$; $N{=}16$ on celebrity-face six-type). All cells are generated programmatically from saved result files.
 
 \input{tables/tab_supp_t2a_imagenet.tex}
 \input{tables/tab_supp_t2b_faces.tex}
 
 \section{Classic Binary-Feature Architecture and Descriptive Benchmark}
-To contrast high-dimensional natural photographs with the low-dimensional symbolic stimuli on which classic cognitive models were developed, we evaluated a scaled-down 3-block counterpart of our residual denoiser alongside 14 cognitive baselines (Tables~\ref{tab:supp_c3a} and~\ref{tab:supp_c3b}).
+To contrast high-dimensional natural photographs with low-dimensional symbolic stimuli, we evaluated a scaled-down 3-block counterpart of our residual denoiser alongside 14 cognitive baselines (Tables~\ref{tab:supp_c3a} and~\ref{tab:supp_c3b}).
 
-\noindent\textbf{Classic 3-Block Denoiser Backbone.} For $D$-dimensional binary feature vectors ($D \in \{3,\dots,9\}$), the frozen random backbone consists of an input projection $\mathbb{R}^D \to \mathbb{R}^{128}$, a sinusoidal timestep embedding network ($128 \to 128$, SiLU), and 3 pre-LayerNorm residual blocks of width $128$ using the identical scaled-linear variance schedule ($\beta \in [0.0015, 0.0195]$, $T{=}1000$ steps) as the naturalistic model. Separate per-category low-rank adapters (rank $r{=}8$, zero-initialized) train solely by denoising.
+\noindent\textbf{Classic 3-Block Denoiser Backbone.} For $D$-dimensional binary feature vectors ($D \in \{3,\dots,9\}$), the frozen random backbone consists of an input projection $\mathbb{R}^D \to \mathbb{R}^{128}$, a sinusoidal timestep embedding network ($128 \to 128$, SiLU), and 3 pre-LayerNorm residual blocks of width $128$ using the identical scaled-linear schedule ($\beta \in [0.0015, 0.0195]$, $T{=}1000$). Separate per-category rank-$8$ adapters train solely by denoising.
 
 \noindent\textbf{Label-Derived Conditional Feature Attention.} By the mutual-information and minimum-squared-error identity \cite{guo2005mutual}, vector mutual information equals half the signal-to-noise-integrated gap between unconditional and conditional denoising error:
 \begin{equation}
 I(Z; C) = \frac{1}{2}\int_0^\infty \Big(\mathrm{MMSE}(Z \mid Z_t) - \mathrm{MMSE}(Z \mid Z_t, C)\Big)\,d\,\mathrm{snr}(t).
 \end{equation}
-Because this identity applies jointly across coordinates, tracking an exponential moving average $\widehat{g}_j$ of the per-coordinate error gap $e_{\varnothing,j} - e_{c,j}$ on labeled trials yields a label-derived conditional feature-relevance score capturing exclusive-or interactions even when marginal $I(Z_j; C){=}0$. At test time, coordinate $j$ is weighted by $w_j(t) = D\cdot\mathrm{softmax}(\eta(t)\,\mathrm{ReLU}(\widehat{g}_j)/\mathrm{mean}(\mathrm{ReLU}(\widehat{g})))_j$ with noise-variance gating $\eta(t) = \eta_0(1{-}\bar{\alpha}_t)^p$. On unlabeled trials, attention stays uniform ($w_j{=}1$).
+Tracking an exponential moving average $\widehat{g}_j$ of the per-coordinate error gap $e_{\varnothing,j} - e_{c,j}$ on labeled trials yields a conditional feature-relevance score capturing exclusive-or interactions even when marginal $I(Z_j; C){=}0$. At test time, coordinate $j$ is weighted by $w_j(t) = D\cdot\mathrm{softmax}(\eta(t)\,\mathrm{ReLU}(\widehat{g}_j)/\mathrm{mean}(\mathrm{ReLU}(\widehat{g})))_j$ with noise-variance gating $\eta(t) = \eta_0(1{-}\bar{\alpha}_t)^p$. On unlabeled trials, attention stays uniform ($w_j{=}1$).
 
-\noindent\textbf{Baselines and Summary.} Tables~\ref{tab:supp_c3a} and~\ref{tab:supp_c3b} evaluate bottlenecked DIVA ($h{=}3$, $\tanh$ hidden units, Kurtz feature focusing), native C++ \texttt{CobwebContinuousTree} with exact per-class log-probability readouts, GCM ($c{=}2.0$ and $c{=}3.5$), SUSTAIN (default and \citeNP{love2004sustain} parameters), ALCOVE, Online Gaussian, Prototype, and MLP. On low-dimensional binary stimuli, isotropic diffusion matches strong multi-dataset correlations (Mean~4 $= .785$) and high-cohesion unlabeled clustering ($.908$) while failing Type~II~$<$~IV ordering ($\rho{=}.486$ under $p(\text{correct})$, $.600$ under argmax) and classic online exceptions ($.43$ at Block~10; noise-gated diffusion $.40$, vs.\ $.96\text{--}1.00$ for Cross-Entropy, DIVA, Cobweb, GCM, ALCOVE, and MLP); adding noise-gated label-derived attention restores six-type $\rho$ to $.943$. Native Cobweb reaches high Context~E1 ($.975$), six-type $p(\text{correct})$ ($\rho{=}.943$), and exception accuracy ($1.00$), while scoring lower on Mean~4 ($.686$) and unlabeled clustering ($.556$).
+\noindent\textbf{Baselines and Summary.} Tables~\ref{tab:supp_c3a} and~\ref{tab:supp_c3b} evaluate bottlenecked DIVA ($h{=}3$, Kurtz feature focusing), native C++ \texttt{CobwebContinuousTree}, GCM ($c{=}2.0, 3.5$), SUSTAIN (default and \citeNP{love2004sustain} parameters), ALCOVE, Online Gaussian, Prototype, and MLP. Isotropic diffusion reaches Mean~4 $= .785$ and high-cohesion unlabeled clustering $.908$, while failing Type~II~$<$~IV ($\rho{=}.486$) and online binary exceptions ($.43$; noise-gated $.40$); noise-gated conditional attention restores six-type $\rho$ to $.943$. Native Cobweb reaches high Context~E1 ($.975$), six-type $\rho{=}.943$, and $1.00$ binary exceptions, while scoring lower on Mean~4 ($.686$) and unlabeled clustering ($.556$).
 
 \input{tables/tab_supp_c3a_human.tex}
 \input{tables/tab_supp_c3b_paradigms.tex}
 
 \section{Visual Similarity Streams (Easy, Medium, and Hard)}
-Table~\ref{tab:supp_s6} reports the complete unlabeled and labeled accuracy breakdown across the Easy (sports car, golden retriever, robin), Medium (jeep, schooner, bald eagle), and Hard (golden retriever, German shepherd, Siberian husky) random-order streams ($N{=}24$).
+Table~\ref{tab:supp_s6} reports the complete unlabeled and labeled accuracy breakdown across Easy, Medium, and Hard random-order streams ($N{=}24$), including 1-NN.
 
 \input{tables/tab_supp_s6_difficulty.tex}
 
 \section{3DShapes Visual Bridge}
-To bridge symbolic binary features and holistic celebrity faces, we encoded rendered $64{\times}64$ multi-factor 3DShapes scenes \cite{burgess20183dshapes} through the exact same frozen Vision Transformer encoder used on CIFAR-10H, ImageNet, and CelebA (Table~\ref{tab:supp_s7}). Across all ten tested learners on held-out 3DShapes views, disentangled visual factors lift Type~II accuracy modestly above the celebrity-face floor, yet \emph{every} model still exhibits Type~II below Type~IV and identical human rank correlation ($\rho{=}.486$). On the 3DShapes Medin--Schaffer classification test, Isotropic Diffusion reaches $\rho{=}.629$ with a near-zero Item~$7{-}4$ contrast ($-.005$) compared with Cobweb ($\rho{=}.873$, $+.090$), SUSTAIN ($\rho{=}.832$, $+.026$), Online Gaussian ($\rho{=}.816$, $+.092$), and GCM ($\rho{=}.791$, $+.088$); on six-factor visual exceptions, diffusion remains weak ($.250$ exceptions, $.863$ typicals) alongside Prototype and Cross-Entropy Only, whereas GCM, ALCOVE, and SUSTAIN reach $1.000$. Thus, the Type~II exclusive-or failure is not unique to holistic faces, and compositional visual feature separation remains an open challenge beyond isotropic latent denoising.
+To bridge symbolic binary features and holistic celebrity faces, we encoded rendered $64{\times}64$ multi-factor 3DShapes scenes \cite{burgess20183dshapes} through the exact same frozen Vision Transformer encoder used on CIFAR-10H, ImageNet, and CelebA (Table~\ref{tab:supp_s7}). Across all ten tested learners on held-out views, disentangled visual factors lift Type~II accuracy modestly above celebrity faces, yet \emph{every} model still orders Type~II below Type~IV. On Medin--Schaffer classification, Cobweb ($\rho{=}.873$, Item $7{-}4$ contrast $+.090$), SUSTAIN ($.832$), Online Gaussian ($.816$), and GCM ($.791$) lead Isotropic Diffusion ($.629$, $-.005$); on six-factor visual exceptions, GCM, ALCOVE, and SUSTAIN reach $1.000$ while Diffusion remains weak ($.250$ exceptions, $.863$ typicals).
 
 \input{tables/tab_supp_s7_3dshapes.tex}
 
