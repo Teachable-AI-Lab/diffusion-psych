@@ -12,17 +12,17 @@
 \renewcommand{\thefigure}{S\arabic{figure}}
 
 \title{\textbf{Supplementary Material:}\\
-Multi-Scale Integration and Bandwidth Narrowing in Diffusion Models of Human Categorization}
+Multi-Scale Score Integration in Pretrained Diffusion Models of Visual Categorization}
 \author{Anonymous CogSci Submission}
 \date{}
 
 \begin{document}
 \maketitle
 
-\section{Overview, Model Settings, and CIFAR-10H Mechanism Audits}
-This technical supplement provides full paradigm hyperparameter settings, CIFAR-10H multi-scale diversity and equal-pass/whitened control audits, complete $P{=}1{\to}64$ bandwidth-narrowing curves (CIFAR-10H and six-pair ImageNet), pretrained taxonomic verification audits, complete naturalistic factorial tables, classic binary-feature benchmarks, visual similarity streams, and 3DShapes visual-bridge evaluations:
+\section{Overview, Model Settings, and Complete Statistical Audits}
+This technical supplement provides complete paradigm hyperparameter settings (including our second independent pretrained backbone), full 15-baseline Holm--Bonferroni tests and 95\% CIs, Cost/Ensemble-Gain decompositions, 18-model RT audits, consistent multi-probe $P{=}1{\to}64$ learning curves across Diffusion, Per-Class Autoencoder, Softmax, and MLP, pretrained taxonomic audits, complete naturalistic factorial tables, classic binary-feature benchmarks, visual similarity streams, and 3DShapes visual-bridge evaluations:
 \begin{enumerate}
-  \item \textbf{Section~1 (Settings, Multi-Scale Mechanism, and Bandwidth-Narrowing Curves, Tables~\ref{tab:supp_s1}--\ref{tab:supp_s3}):} Complete model implementations and validation-tuned hyperparameters across every paradigm (Table~\ref{tab:supp_s1}); cross-scale error correlations, error-conditioned disagreement, unlabeled ImageNet/CIFAR whitening controls, effective exemplar counts $N_{\text{eff}}(t)$, and difficulty-controlled RT alignment (Table~\ref{tab:supp_s2}); and full $P{=}1{\to}64$ bandwidth-narrowing curves on CIFAR-10H and six-pair ImageNet photographs (Table~\ref{tab:supp_s3}).
+  \item \textbf{Section~1 (Settings, Holm Audit, and Curves, Tables~\ref{tab:supp_s1}--\ref{tab:supp_s3}):} Complete model implementations and hyperparameters including Backbone-2 (Table~\ref{tab:supp_s1}); Cost/Ensemble-Gain decomposition, all 15 distinct baseline contrasts with 95\% CIs and Holm--Bonferroni $p_{\text{Holm}}$ in both regimes, and 18-model difficulty-controlled RT partial $\rho$ (Table~\ref{tab:supp_s2}); and consistent multi-probe $P{=}1{\to}64$ CIFAR-10H curves (64 draws at every pass) plus six-pair ImageNet side-by-side curves (Table~\ref{tab:supp_s3}).
   \item \textbf{Section~2 (Pretrained Taxonomy and Expertise Audit, Table~\ref{tab:supp_mace}):} Evaluation of the unmodified pretrained representation denoiser \cite{li2024return} on natural ImageNet hierarchies, chance-matched taxonomic verification \cite{mace2009time}, and subordinate expertise transfer \cite{tanaka2005training}.
   \item \textbf{Section~3 (Complete Naturalistic Factorial Tables~\ref{tab:supp_t2a}--\ref{tab:supp_t2b}):} All 16 models (including 1-NN and pretrained diffusion variants) across ImageNet and identity-disjoint celebrity-face paradigms ($N{=}24$).
   \item \textbf{Section~4 (Classic Binary-Feature Benchmark, Tables~\ref{tab:supp_c3a}--\ref{tab:supp_c3b}):} Full 3-block classic denoiser specification, label-derived conditional feature attention \cite{guo2005mutual}, and descriptive correlations across 15 models and five human datasets.
@@ -30,8 +30,8 @@ This technical supplement provides full paradigm hyperparameter settings, CIFAR-
 \end{enumerate}
 
 \input{tables/tab_supp_s1_settings.tex}
-\input{tables/tab_supp_s2_multiscale.tex}
-\input{tables/tab_supp_s3_curves.tex}
+\input{tables/tab_supp_s2_complete_holm.tex}
+\input{tables/tab_supp_s3_curves_and_probes.tex}
 
 \section{Pretrained Taxonomy and Expertise Audit}
 To test whether a fixed, pretrained visual denoiser already induces a plausible basic-level hierarchy without task-specific training, we audited the unmodified 12-block residual denoiser $\theta_0$ of \citeA{li2024return} (62.7M parameters; 1,000 noise steps) over 1,040 held-out ImageNet photographs spanning 4 superordinates, 16 basic-level categories, and 64 subordinate classes in the shared frozen self-supervised Vision Transformer space \cite{chen2021empirical}.
