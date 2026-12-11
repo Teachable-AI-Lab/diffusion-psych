@@ -6,6 +6,7 @@
 \usepackage{amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{microtype}
 
 \renewcommand{\thetable}{S\arabic{table}}
@@ -19,18 +20,19 @@ Multi-Scale Score Integration in Pretrained Diffusion Models of Visual Categoriz
 \begin{document}
 \maketitle
 
-\section{Overview, Model Settings, and Complete Statistical Audits}
-This technical supplement provides complete paradigm hyperparameter settings (including our second independent pretrained backbone), full 15-baseline Holm--Bonferroni tests and 95\% CIs, Cost/Ensemble-Gain decompositions, 18-model RT audits, consistent multi-probe $P{=}1{\to}64$ learning curves across Diffusion, Per-Class Autoencoder, Softmax, and MLP, pretrained taxonomic audits, complete naturalistic factorial tables, classic binary-feature benchmarks, visual similarity streams, and 3DShapes visual-bridge evaluations:
+\section{Overview, Settings, Complete Holm Audits, and Training Curves}
+This technical supplement provides complete paradigm settings (including Backbone-2 pretraining optimizer details and extended tuning grids), all five Holm--Bonferroni test families and 1,000-resample item-level bootstrap CIs, vector-scaling calibration controls, matched ensemble audits, training-pass curves, pretrained taxonomic audits, naturalistic factorial tables, classic binary-feature benchmarks, visual similarity streams, and 3DShapes evaluations:
 \begin{enumerate}
-  \item \textbf{Section~1 (Settings, Holm Audit, and Curves, Tables~\ref{tab:supp_s1}--\ref{tab:supp_s3}):} Complete model implementations and hyperparameters including Backbone-2 (Table~\ref{tab:supp_s1}); Cost/Ensemble-Gain decomposition, all 15 distinct baseline contrasts with 95\% CIs and Holm--Bonferroni $p_{\text{Holm}}$ in both regimes, and 18-model difficulty-controlled RT partial $\rho$ (Table~\ref{tab:supp_s2}); and consistent multi-probe $P{=}1{\to}64$ CIFAR-10H curves (64 draws at every pass) plus six-pair ImageNet side-by-side curves (Table~\ref{tab:supp_s3}).
-  \item \textbf{Section~2 (Pretrained Taxonomy and Expertise Audit, Table~\ref{tab:supp_mace}):} Evaluation of the unmodified pretrained representation denoiser \cite{li2024return} on natural ImageNet hierarchies, chance-matched taxonomic verification \cite{mace2009time}, and subordinate expertise transfer \cite{tanaka2005training}.
+  \item \textbf{Section~1 (Settings, Complete Holm Audits, and Curves, Tables~\ref{tab:supp_s1}--\ref{tab:supp_s3}):} Complete implementations, Backbone-2 optimizer details, and extended tuning grids (Table~\ref{tab:supp_s1}); complete 16-way Mechanism+Calibration and 12-way Matched-Ensemble Holm families with 1,000-resample item-level bootstrap CIs (Table~\ref{tab:supp_s2a}); complete 16-baseline contrasts for both RCG and BB2, 12-way Human-Alignment Holm family, and 10-way Selection-Free Prototype-Wrong and residual-RT Holm family (Table~\ref{tab:supp_s2b}); and training-pass curves across CIFAR-10H (64 draws) and six-pair ImageNet (16 draws, 3 scales) (Table~\ref{tab:supp_s3}).
+  \item \textbf{Section~2 (Pretrained Taxonomy and Expertise Audit, Table~\ref{tab:supp_mace}, Fig.~\ref{fig:supp1}):} Evaluation of the unmodified pretrained representation denoiser \cite{li2024return} on natural ImageNet hierarchies, chance-matched taxonomic verification \cite{mace2009time}, and subordinate expertise transfer \cite{tanaka2005training}.
   \item \textbf{Section~3 (Complete Naturalistic Factorial Tables~\ref{tab:supp_t2a}--\ref{tab:supp_t2b}):} All 16 models (including 1-NN and pretrained diffusion variants) across ImageNet and identity-disjoint celebrity-face paradigms ($N{=}24$).
   \item \textbf{Section~4 (Classic Binary-Feature Benchmark, Tables~\ref{tab:supp_c3a}--\ref{tab:supp_c3b}):} Full 3-block classic denoiser specification, label-derived conditional feature attention \cite{guo2005mutual}, and descriptive correlations across 15 models and five human datasets.
   \item \textbf{Section~5 (Visual Similarity Streams, Table~\ref{tab:supp_s6}) \& Section~6 (3DShapes Visual Bridge, Table~\ref{tab:supp_s7}):} Complete Easy/Medium/Hard accuracy breakdown ($N{=}24$, including 1-NN) and quantitative 3DShapes evaluation on $64{\times}64$ rendered scenes \cite{burgess20183dshapes}.
 \end{enumerate}
 
 \input{tables/tab_supp_s1_settings.tex}
-\input{tables/tab_supp_s2_complete_holm.tex}
+\input{tables/tab_supp_s2a_mech_and_ens.tex}
+\input{tables/tab_supp_s2b_baselines_and_human.tex}
 \input{tables/tab_supp_s3_curves_and_probes.tex}
 
 \section{Pretrained Taxonomy and Expertise Audit}

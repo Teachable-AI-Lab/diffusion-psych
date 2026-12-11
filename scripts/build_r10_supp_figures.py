@@ -74,7 +74,7 @@ def build_supp1():
     ax.set_xlabel("Noise Scale $t$")
     ax.set_ylabel("Adjusted Rand Index")
     ax.set_xlim(0, 710); ax.set_ylim(-0.02, 0.80)
-    ax.set_title("(a) Pretrained Taxonomic Hierarchy", pad=6)
+    ax.set_title("(a) Taxonomic Hierarchy", pad=6)
 
     # (b) Track 1 Expertise Audit — y-axis starts at 0.40 (NO CROPPING!) + Bird Novice included!
     ax = axs[1]
@@ -88,7 +88,7 @@ def build_supp1():
     ax.set_xlabel("Noise Scale $t$")
     ax.set_ylabel("2-Way Accuracy")
     ax.set_xlim(285, 615); ax.set_ylim(0.40, 1.03)
-    ax.set_title("(b) Subordinate Expertise Audit", pad=6)
+    ax.set_title("(b) Subordinate Expertise", pad=6)
 
     # (c) Classic Six-Type Learning (p(correct) vs Humans in Smith, Minda, & Washburn, 2004)
     ax = axs[2]
@@ -114,7 +114,7 @@ def build_supp1():
     ax.set_ylim(0.45, 1.04)
     ax.set_title("(c) Classic Six-Type ($p(\\mathrm{correct})$)", pad=6)
 
-    fig.tight_layout(w_pad=1.0)
+    fig.tight_layout(w_pad=1.25)
     for ax in axs:
         ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.32), ncol=1, frameon=True, facecolor="white", edgecolor="#CBD5E1", framealpha=0.95, fontsize=6.8, handlelength=1.4)
     fig.savefig(os.path.join(OUT_PAPER, "fig_supp1_track1_and_classic.pdf"), bbox_inches="tight", pad_inches=0.04)
