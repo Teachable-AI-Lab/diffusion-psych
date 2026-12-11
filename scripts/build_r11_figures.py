@@ -178,7 +178,7 @@ def plot_fig1():
     panels = [
         (0.6, 23.6, "1. CIFAR-10H Human", OI["blue"]),
         (25.2, 24.6, "2. Car–Boat Blur", OI["vermilion"]),
-        (50.8, 24.6, "3. Complexity Levels", OI["green"]),
+        (50.8, 24.6, "3. Similarity Levels", OI["green"]),
         (76.4, 23.0, "4. Celebrity Faces", OI["purple"]),
     ]
     for x, w, title, col in panels:
@@ -192,7 +192,7 @@ def plot_fig1():
     ax.text(6.7, 7.2, c_lb1, ha="center", va="center", fontsize=7.2, color="#1E293B", linespacing=1.10)
     place_img(c_im2, 13.8, 10.6, 8.6, 8.2, OI["blue"])
     ax.text(18.1, 7.2, c_lb2, ha="center", va="center", fontsize=7.2, color="#1E293B", linespacing=1.10)
-    ax.text(12.4, 2.7, "514k ratings + human RTs", ha="center", va="center", fontsize=7.2, color="#475569")
+    ax.text(12.4, 2.7, "511k ratings + clean RTs", ha="center", va="center", fontsize=7.2, color="#475569")
 
     # 2. Car-Boat Blur
     b_imgs = [
@@ -207,17 +207,17 @@ def plot_fig1():
         ax.text(xi + 2.6, 7.6, lb, ha="center", va="center", fontsize=7.1, color="#1E293B", linespacing=1.06)
     ax.text(37.5, 2.7, "Blur drops both typ. & exc.", ha="center", va="center", fontsize=7.2, color="#475569")
 
-    # 3. Visual Complexity Levels (Easy sports car, Med schooner, Hard husky)
+    # 3. Visual Similarity Levels (Easy sports car, Med schooner, Hard husky)
     d_imgs = [
         (_load_in_img("sports_car", 0), "Easy\nCar"),
-        (_load_in_img("golden_retriever", 0), "Hard\nGolden"),
+        (_load_in_img("schooner", 1), "Medium\nBoat"),
         (_load_in_img("siberian_husky", 2), "Hard\nHusky"),
     ]
     for i, (im, lb) in enumerate(d_imgs):
         xi = 51.8 + i * 7.75
         place_img(im, xi, 11.0, 6.9, 7.6, OI["green"])
         ax.text(xi + 3.45, 7.4, lb, ha="center", va="center", fontsize=7.1, color="#1E293B", linespacing=1.06)
-    ax.text(63.1, 2.7, "Cobweb drops; Diff. holds", ha="center", va="center", fontsize=7.2, color="#475569")
+    ax.text(63.1, 2.7, "Easy / Med / Hard streams", ha="center", va="center", fontsize=7.2, color="#475569")
 
     # 4. Celebrity Faces
     place_img(_load_celeba_thumb(0), 78.6, 10.8, 7.8, 7.8, OI["purple"])
@@ -411,6 +411,8 @@ def plot_fig4():
     r6_bl = json.load(open(os.path.join(ROOT, "results", "r6_baselines.json")))["models"]
     r9_p45 = json.load(open(os.path.join(ROOT, "results", "r9_nat_p45.json")))["hc84_2x3_random_order"]
     r11_cl = json.load(open(os.path.join(ROOT, "results", "r11_clustering_fixes.json")))
+    r12 = json.load(open(os.path.join(ROOT, "results", "r12_consistency_controls.json")))
+    cw_cl = r12["cobweb_native_clustering"]
     t_crit24 = float(student_t.ppf(0.975, df=23))
 
     fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.25), gridspec_kw={"width_ratios": [1.08, 1.0]})
@@ -428,11 +430,11 @@ def plot_fig4():
         ("Soft-Proto (dev .02)", m_mc["soft_proto_tau02"]["nofb"], OI["orange"], "^"),
         ("Denoising Diffusion", mc["diffusion_saved_r6"], OI["blue"], "o"),
         ("Pseudo-CE (dev .20)", m11["pseudo_ce_dev_tuned"]["nofb"], OI["slate"], "d"),
+        ("Cobweb (label-free)", cw_cl["matched_3fam"], OI["brown"], "X"),
         ("GCM ($c{=}16$)", r6_bl["gcm_c16"]["hc84"]["nofb"], OI["green"], "P"),
         ("DIVA (Kurtz)", m11["diva_kurtz_dev_tuned"]["nofb"], OI["purple"], "D"),
         ("Prototype", r6_bl["proto_c16"]["hc84"]["nofb"], OI["vermilion"], "<"),
         ("SUSTAIN", r6_bl["sustain"]["hc84"]["nofb"], OI["green"], ">"),
-        ("Cobweb (C++)", m11["cobweb_native"]["nofb"], OI["brown"], "X"),
     ]
     items = list(reversed(items))
     yy = np.arange(len(items))
@@ -449,7 +451,7 @@ def plot_fig4():
     ax.set_yticks(yy)
     ax.set_yticklabels([x[0] for x in items], fontsize=7.5)
     ax.set_xlabel("3-Family Accuracy (95% $t$-CI)")
-    ax.set_xlim(0.32, 0.94)
+    ax.set_xlim(0.42, 0.94)
     ax.set_title("(a) 3-Family Clustering ($N{=}24$)", pad=6)
     ax.legend(loc="lower right", frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=7.0)
 
@@ -467,7 +469,7 @@ def plot_fig4():
         ("Denoising Diffusion", [r9_p45[l]["pure_gen_iso"]["nofb"] for l in lvs], OI["blue"], "-s", 2.0),
         ("Pseudo-CE (dev .20)", [vd[l]["pseudo_ce_dev_tuned"]["nofb"] for l in lvs], OI["slate"], "--d", 1.55),
         ("DIVA (Kurtz)", [vd[l]["diva_kurtz_dev_tuned"]["nofb"] for l in lvs], OI["purple"], ":D", 1.4),
-        ("Cobweb (C++)", [vd[l]["cobweb_native"]["nofb"] for l in lvs], OI["brown"], ":X", 1.4),
+        ("Cobweb (label-free)", [cw_cl["visual_difficulty"][l] for l in lvs], OI["brown"], ":X", 1.5),
     ]
     for lbl, st, col, fmt, lw in series:
         ax.errorbar(xd, [x["mean"] for x in st], yerr=[t_crit24 * x["se"] for x in st],
@@ -476,7 +478,7 @@ def plot_fig4():
     ax.set_xticklabels(["Easy\n(Car/Dog/Bird)", "Medium\n(Jeep/Boat/Eagle)", "Hard\n(3 Dog Breeds)"], fontsize=7.4)
     ax.set_ylabel("Unlabeled Accuracy (95% $t$-CI)")
     ax.set_ylim(0.36, 1.03)
-    ax.set_title("(b) Visual Complexity Gradient", pad=6)
+    ax.set_title("(b) Visual Similarity Gradient", pad=6)
 
     fig.tight_layout(w_pad=1.75)
     axs[1].legend(loc="upper center", bbox_to_anchor=(0.48, -0.35), frameon=True, facecolor="white", edgecolor="#CBD5E1", ncol=2, fontsize=7.2, columnspacing=0.6, handlelength=1.5)
@@ -489,7 +491,7 @@ def plot_fig4():
 def plot_fig5():
     r6_cb = json.load(open(os.path.join(ROOT, "results", "r6_sm98_car_boat.json")))["pairs"]["car_boat"]["models"]["sep_rand_gen"]["pixel_blur"]
     r6_bl = json.load(open(os.path.join(ROOT, "results", "r6_baselines.json")))["models"]
-    r10_dv = json.load(open(os.path.join(ROOT, "results", "r10_diva_naturalistic.json")))["diva_faithful_naturalistic"]
+    r12 = json.load(open(os.path.join(ROOT, "results", "r12_consistency_controls.json")))
     r6_ce = json.load(open(os.path.join(ROOT, "results", "r6_celeba_all.json")))["models"]
     gb_meta = json.load(open(os.path.join(ROOT, "results", "r6_celeba_all.json")))["gb88_reference"]
     t_crit24 = float(student_t.ppf(0.975, df=23))
@@ -502,7 +504,7 @@ def plot_fig5():
     for blk, name, col, mk in [
         (r6_cb, "Diffusion", OI["blue"], "o"),
         (r6_bl["gcm_c16"]["sm98"]["car_boat"]["pixel_blur"], "GCM", OI["green"], "^"),
-        (r10_dv["sm98"]["car_boat"]["pixel_blur"], "DIVA", OI["purple"], "D"),
+        (r12["diva_kurtz"]["sm98"]["car_boat"]["pixel_blur"], "DIVA", OI["purple"], "D"),
     ]:
         ax.errorbar(xs, [x["mean"] for x in blk["typ"]], yerr=[t_crit24 * x["se"] for x in blk["typ"]],
                     fmt="-" + mk, ms=3.8, lw=1.7, color=col, capsize=1.9, label=f"{name} Typ.")
@@ -523,9 +525,9 @@ def plot_fig5():
     ax.plot(sx, gb_meta["normative_25_marginal"], "--", color=OI["slate"], lw=1.5, label=f"Prior Bayes ({gb_meta['normative_25_marginal'][0]:.2f})")
 
     for m, se, name, col, fmt in [
-        (r6_bl["online_gauss"]["gb88"]["marginal_mean"], r6_bl["online_gauss"]["gb88"]["marginal_se"], "Online Gauss.", OI["orange"], "-^"),
+        (r12["online_gauss_tuned"]["gb88"]["marginal_mean"], r12["online_gauss_tuned"]["gb88"]["marginal_se"], "Online Gauss.", OI["orange"], "-^"),
         (r6_bl["proto_c16"]["gb88"]["marginal_mean"], r6_bl["proto_c16"]["gb88"]["marginal_se"], "Prototype", OI["vermilion"], "--s"),
-        (r10_dv["gb88"]["marginal_mean"], r10_dv["gb88"]["marginal_se"], "DIVA", OI["purple"], "-.D"),
+        (r12["diva_kurtz"]["gb88"]["marginal_mean"], r12["diva_kurtz"]["gb88"]["marginal_se"], "DIVA", OI["purple"], "-.D"),
         (r6_ce["sep_rand_gen"]["gb88"]["marginal_lik_only"]["mean"], r6_ce["sep_rand_gen"]["gb88"]["marginal_lik_only"]["se"], "Diffusion", OI["blue"], "-o"),
         (r6_bl["gcm_c16"]["gb88"]["marginal_mean"], r6_bl["gcm_c16"]["gb88"]["marginal_se"], "GCM", OI["green"], ":v"),
         (r6_ce["sep_pre_gen"]["gb88"]["marginal_lik_only"]["mean"], r6_ce["sep_pre_gen"]["gb88"]["marginal_lik_only"]["se"], "Pretrain Diff.", OI["brown"], ":X"),
@@ -541,8 +543,8 @@ def plot_fig5():
     ax.set_title("(b) Base-Rate Over-Use on Faces", pad=6)
 
     fig.tight_layout(w_pad=1.5)
-    axs[0].legend(loc="upper center", bbox_to_anchor=(0.50, -0.32), frameon=True, facecolor="white", edgecolor="#CBD5E1", ncol=2, fontsize=7.2, columnspacing=0.6, handlelength=1.5)
-    axs[1].legend(loc="upper center", bbox_to_anchor=(0.50, -0.40), frameon=True, facecolor="white", edgecolor="#CBD5E1", ncol=2, fontsize=7.0, columnspacing=0.5, handlelength=1.4)
+    axs[0].legend(loc="upper center", bbox_to_anchor=(0.50, -0.34), frameon=True, facecolor="white", edgecolor="#CBD5E1", ncol=2, fontsize=7.2, columnspacing=0.6, handlelength=1.5)
+    axs[1].legend(loc="upper center", bbox_to_anchor=(0.50, -0.46), frameon=True, facecolor="white", edgecolor="#CBD5E1", ncol=2, fontsize=7.0, columnspacing=0.5, handlelength=1.4)
     _save(fig, "fig5_blur_and_baserate")
 
 

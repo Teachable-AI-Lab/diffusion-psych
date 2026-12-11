@@ -1,0 +1,17 @@
+{
+  "total_non_attn_trials": 514200,
+  "total_annotators": 2571,
+  "attn_check_thresh": 0.75,
+  "kept_annotators": 2555,
+  "excluded_annotators": 16,
+  "kept_trials_before_rt_trim": 511000,
+  "ref_counts_sum": 511000,
+  "counts_l1_diff_vs_ref": 0,
+  "trimmed_rt_le_0": 12,
+  "trimmed_rt_gt_30s": 361,
+  "kept_rt_trials": 510627,
+  "rt_split_half_r": 0.7203108675019088,
+  "rt_split_half_sb": 0.8374194235578873,
+  "zrt_split_half_r": 0.7844018654078186,
+  "zrt_split_half_sb": 0.8791762445602985
+}
