@@ -25,16 +25,16 @@ os.makedirs(OUT_PNG, exist_ok=True)
 plt.rcParams.update({
     "font.family": "sans-serif",
     "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
-    "font.size": 7.5,
-    "axes.titlesize": 8.2,
+    "font.size": 8.0,
+    "axes.titlesize": 8.8,
     "axes.titleweight": "bold",
-    "axes.labelsize": 7.8,
-    "xtick.labelsize": 7.0,
-    "ytick.labelsize": 7.0,
-    "legend.fontsize": 6.4,
+    "axes.labelsize": 8.2,
+    "xtick.labelsize": 7.4,
+    "ytick.labelsize": 7.4,
+    "legend.fontsize": 6.8,
     "axes.spines.top": False,
     "axes.spines.right": False,
-    "axes.linewidth": 0.75,
+    "axes.linewidth": 0.8,
     "axes.edgecolor": "#334155",
     "savefig.dpi": 300,
     "pdf.fonttype": 42,
@@ -54,7 +54,7 @@ def build_supp1():
         if os.path.exists(p):
             c15.update(json.load(open(p))["models"])
 
-    fig, axs = plt.subplots(1, 3, figsize=(7.0, 2.48))
+    fig, axs = plt.subplots(1, 3, figsize=(7.0, 2.25))
 
     # (a) Track 1 Natural Hierarchy (100% from JSON)
     ax = axs[0]
@@ -75,7 +75,6 @@ def build_supp1():
     ax.set_ylabel("Adjusted Rand Index")
     ax.set_xlim(0, 710); ax.set_ylim(-0.02, 0.80)
     ax.set_title("(a) Track 1 Hierarchy", pad=6)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.26), ncol=2, frameon=True, facecolor="white", edgecolor="#E2E8F0", framealpha=0.95, fontsize=5.8, handlelength=1.2, columnspacing=0.6)
 
     # (b) Track 1 Expertise Audit — y-axis starts at 0.40 (NO CROPPING!) + Bird Novice included!
     ax = axs[1]
@@ -90,7 +89,6 @@ def build_supp1():
     ax.set_ylabel("2-Way Accuracy")
     ax.set_xlim(285, 615); ax.set_ylim(0.40, 1.03)
     ax.set_title("(b) Track 1 Expertise Audit", pad=6)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.26), ncol=2, frameon=True, facecolor="white", edgecolor="#E2E8F0", framealpha=0.95, fontsize=5.6, handlelength=1.2, columnspacing=0.6)
 
     # (c) Classic Six-Type Learning (p(correct) vs Humans in Smith, Minda, & Washburn, 2004)
     ax = axs[2]
@@ -115,9 +113,10 @@ def build_supp1():
     ax.set_ylabel("Mean $p(\\mathrm{correct})$")
     ax.set_ylim(0.45, 1.04)
     ax.set_title("(c) Classic Six-Type ($p(\\mathrm{correct})$)", pad=6)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.26), ncol=2, frameon=True, facecolor="white", edgecolor="#E2E8F0", framealpha=0.95, fontsize=5.6, handlelength=1.2, columnspacing=0.6)
 
     fig.tight_layout(w_pad=1.0)
+    for ax in axs:
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.32), ncol=1, frameon=True, facecolor="white", edgecolor="#CBD5E1", framealpha=0.95, fontsize=6.8, handlelength=1.4)
     fig.savefig(os.path.join(OUT_PAPER, "fig_supp1_track1_and_classic.pdf"), bbox_inches="tight", pad_inches=0.04)
     fig.savefig(os.path.join(OUT_PNG, "fig_supp1_track1_and_classic.png"), dpi=220, bbox_inches="tight", pad_inches=0.04)
     plt.close(fig)
