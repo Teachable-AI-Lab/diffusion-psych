@@ -112,7 +112,7 @@ def build_supp1():
     ax.set_xlabel("Shepard–Hovland–Jenkins Type")
     ax.set_ylabel("Mean $p(\\mathrm{correct})$")
     ax.set_ylim(0.45, 1.04)
-    ax.set_title("(c) Classic Six-Type ($p(\\mathrm{correct})$)", pad=6)
+    ax.set_title("(c) Classic Six-Type: Mean $p(\\mathrm{correct})$", pad=6)
 
     fig.tight_layout(w_pad=1.25)
     for ax in axs:
