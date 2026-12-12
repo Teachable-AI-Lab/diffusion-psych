@@ -13,7 +13,7 @@
 \renewcommand{\thefigure}{S\arabic{figure}}
 
 \title{\textbf{Supplementary Material:}\\
-Pretrained Diffusion and Denoising Priors Add Non-Discriminative Structure to Visual Categorization}
+Generative Use of a Pretrained Diffusion Prior Outperforms Discriminative Transfer on Visual Categorization}
 \author{Anonymous CogSci Submission}
 \date{}
 
@@ -21,9 +21,9 @@ Pretrained Diffusion and Denoising Priors Add Non-Discriminative Structure to Vi
 \maketitle
 
 \section{Overview, Settings, Complete Holm Audits, and Training Curves}
-This technical supplement provides complete paradigm settings (including the 2$\times$2 pretraining attribution backbones and extended tuning grids), all six Holm--Bonferroni test families with 2,000-resample item-level and hierarchical bootstrap CIs, vector-scaling calibration controls, single-scale fusion audits, training-pass curves, pretrained taxonomic audits, naturalistic factorial tables, classic binary-feature benchmarks, visual similarity streams, and 3DShapes evaluations:
+This technical supplement provides complete paradigm settings (including strictly disjoint 45k CIFAR-10 and 50k ImageNet priors, non-denoising VAE, DDAE probes, and LoRA+CE fine-tuning), all six $N{=}5$ seed-level Holm--Bonferroni test families with 2,000-resample item-level bootstraps, vector-scaling calibration and label-fit controls, training-pass curves, pretrained taxonomic audits, naturalistic factorial tables, classic binary-feature benchmarks, visual similarity streams, and 3DShapes evaluations:
 \begin{enumerate}
-  \item \textbf{Section~1 (Settings, Complete Holm Audits, and Curves, Tables~\ref{tab:supp_s1}--\ref{tab:supp_s3}):} Complete implementations, 2$\times$2 backbone optimizer details, and extended tuning grids with boundary disclosures (Table~\ref{tab:supp_s1}); Family~1 (16-way Mechanism+Calibration) and Family~2 (18-way Single-Scale Fusion \& 2$\times$2 Attribution) with 2,000-resample item-level and hierarchical bootstrap CIs (Table~\ref{tab:supp_s2a}); Families~3--4 (16-baseline contrasts for both RCG and BB2), Family~5 (14-way Human Alignment), and Family~6 (10-way Selection-Free Trade-Off \& Residual-RT) (Table~\ref{tab:supp_s2b}); and training-pass curves across CIFAR-10H (64 draws) and six-pair ImageNet (16 draws, 3 scales) (Table~\ref{tab:supp_s3}).
+  \item \textbf{Section~1 (Settings, Complete $N{=}5$ Holm Audits, and Curves, Tables~\ref{tab:supp_s1}--\ref{tab:supp_s3}):} Complete implementations and programmatic grid-boundary audit (Table~\ref{tab:supp_s1}); Family~1 (16-way Mechanism \& Standalone Objective) and Family~2 (18-way Generative vs.\ Discriminative Transfer on RCG \& BB2) (Table~\ref{tab:supp_s2a}); Family~3 (18-way Disjoint 2$\times$2 + VAE Attribution) and Family~5 (14-way Label-Fit, Human Alignment, \& Residual Variance Beyond Label-Fit MLP) (Table~\ref{tab:supp_s2b}); Family~4 (16 Single Baselines for RCG \& BB2) and Family~6 (12-way Selection-Free Prototype Trade-Off \& RT-Set Holm) (Table~\ref{tab:supp_s2c}); and training-pass curves across CIFAR-10H and six-pair ImageNet (Table~\ref{tab:supp_s3}).
   \item \textbf{Section~2 (Pretrained Taxonomy and Expertise Audit, Table~\ref{tab:supp_mace}, Fig.~\ref{fig:supp1}):} Evaluation of the unmodified pretrained representation denoiser \cite{li2024return} on natural ImageNet hierarchies, chance-matched taxonomic verification \cite{mace2009time}, and subordinate expertise transfer \cite{tanaka2005training}.
   \item \textbf{Section~3 (Complete Naturalistic Factorial Tables~\ref{tab:supp_t2a}--\ref{tab:supp_t2b}):} All 16 models (including 1-NN and pretrained diffusion variants) across ImageNet and identity-disjoint celebrity-face paradigms ($N{=}24$).
   \item \textbf{Section~4 (Classic Binary-Feature Benchmark, Tables~\ref{tab:supp_c3a}--\ref{tab:supp_c3b}):} Full 3-block classic denoiser specification, label-derived conditional feature attention \cite{guo2005mutual}, and descriptive correlations across 15 models and five human datasets.
@@ -33,6 +33,7 @@ This technical supplement provides complete paradigm settings (including the 2$\
 \input{tables/tab_supp_s1_settings.tex}
 \input{tables/tab_supp_s2a_mech_and_ens.tex}
 \input{tables/tab_supp_s2b_baselines_and_human.tex}
+\input{tables/tab_supp_s2c_baselines_and_selfree.tex}
 \input{tables/tab_supp_s3_curves_and_probes.tex}
 
 \section{Pretrained Taxonomy and Expertise Audit}
