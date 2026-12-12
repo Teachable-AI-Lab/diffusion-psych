@@ -13,7 +13,7 @@
 \renewcommand{\thefigure}{S\arabic{figure}}
 
 \title{\textbf{Supplementary Material:}\\
-Generative Use of a Pretrained Diffusion Prior Outperforms Discriminative Transfer on Visual Categorization}
+Per-Class Generative Scores from a Pretrained Prior Complement Discriminative Categorizers}
 \author{Anonymous CogSci Submission}
 \date{}
 
@@ -21,9 +21,9 @@ Generative Use of a Pretrained Diffusion Prior Outperforms Discriminative Transf
 \maketitle
 
 \section{Overview, Settings, Complete Holm Audits, and Training Curves}
-This technical supplement provides complete paradigm settings (including strictly disjoint 45k CIFAR-10 and 50k ImageNet priors, non-denoising VAE, DDAE probes, and LoRA+CE fine-tuning), all six $N{=}5$ seed-level Holm--Bonferroni test families with 2,000-resample item-level bootstraps, vector-scaling calibration and label-fit controls, training-pass curves, pretrained taxonomic audits, naturalistic factorial tables, classic binary-feature benchmarks, visual similarity streams, and 3DShapes evaluations:
+This technical supplement provides complete paradigm settings (including strictly disjoint 45k CIFAR-10 and 50k ImageNet priors, non-denoising VAE, matched objective-swap controls C1 and C1-GenInit, widened interior-grid DDAE-wide and LoRA+CE-wide controls, and the All-8 Discriminative ensemble), all $N{=}5$ seed-level Holm--Bonferroni test families (two-sided paired $t$-tests, $\text{df}{=}4$, fixed 8,000 test and 2,000 validation photographs) with 2,000-resample item-level bootstraps, strictly zero-human-data controls, direct generative--discriminative disagreement audits on held-out human data, training-pass curves, pretrained taxonomic audits, naturalistic factorial tables, classic binary-feature benchmarks, visual similarity streams, and 3DShapes evaluations:
 \begin{enumerate}
-  \item \textbf{Section~1 (Settings, Complete $N{=}5$ Holm Audits, and Curves, Tables~\ref{tab:supp_s1}--\ref{tab:supp_s3}):} Complete implementations and programmatic grid-boundary audit (Table~\ref{tab:supp_s1}); Family~1 (16-way Mechanism \& Standalone Objective) and Family~2 (18-way Generative vs.\ Discriminative Transfer on RCG \& BB2) (Table~\ref{tab:supp_s2a}); Family~3 (18-way Disjoint 2$\times$2 + VAE Attribution) and Family~5 (14-way Label-Fit, Human Alignment, \& Residual Variance Beyond Label-Fit MLP) (Table~\ref{tab:supp_s2b}); Family~4 (16 Single Baselines for RCG \& BB2) and Family~6 (12-way Selection-Free Prototype Trade-Off \& RT-Set Holm) (Table~\ref{tab:supp_s2c}); and training-pass curves across CIFAR-10H and six-pair ImageNet (Table~\ref{tab:supp_s3}).
+  \item \textbf{Section~1 (Settings, Complete $N{=}5$ Holm Audits, and Curves, Tables~\ref{tab:supp_s1}--\ref{tab:supp_s3}):} Complete implementations and programmatic grid-interior audit (Table~\ref{tab:supp_s1}); Family~1 (20-way Standalone Mechanism \& Standalone Generative vs.\ Discriminative) and Family~2 (26-way Hybrid Complementarity \& Matched Objective-Swap Decomposition) (Table~\ref{tab:supp_s2a}); Family~3 (19-way Disjoint 2$\times$2 + VAE Attribution incl.\ matched 8-scale BB2 vs.\ Diff-CIFAR-45k) and Family~4 (18-way Strictly Zero-Human Pipeline, Label-Fit, Uncertainty, \& RT Alignment) (Table~\ref{tab:supp_s2b}); Family~5 (16-way Generative--Discriminative Disagreement Predicting Human Entropy \& $z$-RT) and Family~6 (13-way Fused Prototype Trade-Off \& RT-Set Holm) (Table~\ref{tab:supp_s2c}); and training-pass curves across CIFAR-10H ($N{=}5$ at 500, $N{=}3$ at 2,000) and six-pair ImageNet (Table~\ref{tab:supp_s3}).
   \item \textbf{Section~2 (Pretrained Taxonomy and Expertise Audit, Table~\ref{tab:supp_mace}, Fig.~\ref{fig:supp1}):} Evaluation of the unmodified pretrained representation denoiser \cite{li2024return} on natural ImageNet hierarchies, chance-matched taxonomic verification \cite{mace2009time}, and subordinate expertise transfer \cite{tanaka2005training}.
   \item \textbf{Section~3 (Complete Naturalistic Factorial Tables~\ref{tab:supp_t2a}--\ref{tab:supp_t2b}):} All 16 models (including 1-NN and pretrained diffusion variants) across ImageNet and identity-disjoint celebrity-face paradigms ($N{=}24$).
   \item \textbf{Section~4 (Classic Binary-Feature Benchmark, Tables~\ref{tab:supp_c3a}--\ref{tab:supp_c3b}):} Full 3-block classic denoiser specification, label-derived conditional feature attention \cite{guo2005mutual}, and descriptive correlations across 15 models and five human datasets.
@@ -32,7 +32,7 @@ This technical supplement provides complete paradigm settings (including strictl
 
 \input{tables/tab_supp_s1_settings.tex}
 \input{tables/tab_supp_s2a_mech_and_ens.tex}
-\input{tables/tab_supp_s2b_baselines_and_human.tex}
+\input{tables/tab_supp_s2b_attribution_and_human.tex}
 \input{tables/tab_supp_s2c_baselines_and_selfree.tex}
 \input{tables/tab_supp_s3_curves_and_probes.tex}
 
