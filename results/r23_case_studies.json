@@ -1,0 +1,127 @@
+{
+  "selection_rule_a": "Prototype-wrong (seed-avg), MLP-wrong on 5/5 seeds, Hybrid-right on 5/5 seeds, CE-twin-right >=4/5 seeds, human agreement >=85%, top probability gain per class across 4 distinct classes.",
+  "selection_rule_b": "Matched pool (MLP p_true >= 0.92, human agreement >= 95%): single lowest- vs. highest-atypicality photograph per class selected strictly on unconditional in-domain diffusion atypicality (ZERO selection on RT).",
+  "base_rates_rescued": {
+    "n_proto_and_mlp_wrong": 889,
+    "n_fixed_by_hybrid": 114,
+    "pct_fixed": 12.8,
+    "n_mlp_right_broken_by_hybrid": 64
+  },
+  "matched_pool_rt_stats": {
+    "threshold_mlp_p": 0.92,
+    "threshold_human_agree": 0.95,
+    "n_matched_pool": 3266,
+    "n_low_atyp_12pct": 654,
+    "n_high_atyp_12pct": 166,
+    "mean_zrt_low_atyp": -0.285,
+    "mean_zrt_high_atyp": -0.112,
+    "mean_zrt_gap_sd": 0.173,
+    "prob_high_atyp_slower": 0.69
+  },
+  "rescued_prototype_misclassified": [
+    {
+      "global_test_idx": 7091,
+      "true_class": "frog",
+      "mlp_pred": "cat",
+      "proto_pred": "cat",
+      "human_agree_pct": 98.0,
+      "mlp_p_true": 0.219,
+      "hyb_p_true": 0.624,
+      "mlp_wrong_seeds": 5,
+      "hyb_right_seeds": 5,
+      "z_rt": -0.12,
+      "geom_mean_rt_ms": 1625.0
+    },
+    {
+      "global_test_idx": 5492,
+      "true_class": "bird",
+      "mlp_pred": "airplane",
+      "proto_pred": "deer",
+      "human_agree_pct": 100.0,
+      "mlp_p_true": 0.132,
+      "hyb_p_true": 0.438,
+      "mlp_wrong_seeds": 5,
+      "hyb_right_seeds": 5,
+      "z_rt": -0.18,
+      "geom_mean_rt_ms": 1421.0
+    },
+    {
+      "global_test_idx": 6569,
+      "true_class": "ship",
+      "mlp_pred": "automobile",
+      "proto_pred": "truck",
+      "human_agree_pct": 96.1,
+      "mlp_p_true": 0.229,
+      "hyb_p_true": 0.491,
+      "mlp_wrong_seeds": 5,
+      "hyb_right_seeds": 5,
+      "z_rt": 0.27,
+      "geom_mean_rt_ms": 1711.0
+    }
+  ],
+  "unbiased_familiarity_pairs": [
+    {
+      "class": "automobile",
+      "lowest_atyp": {
+        "global_test_idx": 656,
+        "true_class": "automobile",
+        "mlp_p_true": 0.997,
+        "human_agree_pct": 100.0,
+        "atyp_percentile": 4.9,
+        "z_rt": -0.55,
+        "geom_mean_rt_ms": 1337.0
+      },
+      "highest_atyp": {
+        "global_test_idx": 6841,
+        "true_class": "automobile",
+        "mlp_p_true": 0.929,
+        "human_agree_pct": 98.1,
+        "atyp_percentile": 97.8,
+        "z_rt": -0.04,
+        "geom_mean_rt_ms": 1646.0
+      }
+    },
+    {
+      "class": "airplane",
+      "lowest_atyp": {
+        "global_test_idx": 9890,
+        "true_class": "airplane",
+        "mlp_p_true": 0.994,
+        "human_agree_pct": 100.0,
+        "atyp_percentile": 0.9,
+        "z_rt": -0.24,
+        "geom_mean_rt_ms": 1510.0
+      },
+      "highest_atyp": {
+        "global_test_idx": 6738,
+        "true_class": "airplane",
+        "mlp_p_true": 0.934,
+        "human_agree_pct": 100.0,
+        "atyp_percentile": 98.6,
+        "z_rt": -0.28,
+        "geom_mean_rt_ms": 1472.0
+      }
+    },
+    {
+      "class": "ship",
+      "lowest_atyp": {
+        "global_test_idx": 806,
+        "true_class": "ship",
+        "mlp_p_true": 0.97,
+        "human_agree_pct": 100.0,
+        "atyp_percentile": 0.4,
+        "z_rt": 0.03,
+        "geom_mean_rt_ms": 1677.0
+      },
+      "highest_atyp": {
+        "global_test_idx": 926,
+        "true_class": "ship",
+        "mlp_p_true": 0.925,
+        "human_agree_pct": 100.0,
+        "atyp_percentile": 95.5,
+        "z_rt": 0.14,
+        "geom_mean_rt_ms": 1737.0
+      }
+    }
+  ]
+}
