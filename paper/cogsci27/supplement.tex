@@ -13,19 +13,19 @@
 \renewcommand{\thefigure}{S\arabic{figure}}
 
 \title{\textbf{Supplementary Material:}\\
-Per-Class Denoising Scores from a Pretrained Diffusion Prior Complement Discriminative Categorizers}
+Per-Class Denoising Reconstruction from a Pretrained Diffusion Prior Rescues Atypical Exemplars and Tracks Human Familiarity}
 \author{Anonymous CogSci Submission}
 \date{}
 
 \begin{document}
 \maketitle
 
-\section{Overview, Settings, Complete Holm Audits, and Training Curves}
-This technical supplement provides complete paradigm settings (including strictly disjoint 45k CIFAR-10 and 50k ImageNet priors, non-denoising VAE, 4-backbone objective-swap controls C1 on RCG, BB2, Diff-CIFAR-45k, and unpretrained Random under standalone-val and fused-val selection, C1-GenInit, widened DDAE-wide and LoRA+CE-wide controls, genuine 8-distinct All-8 Discriminative, and a complete programmatic grid-edge audit across every tuned dimension), all 6 non-redundant $N{=}5$ seed-level Holm--Bonferroni test families per regime (93 tests/regime = 186 reported tests, consolidated from 288 tests across 8 families in earlier exploratory rounds; two-sided paired $t$-tests, $\text{df}{=}4$, measuring adapter-seed/subsample stability over fixed prior/items; 100\% of every family's rows printed) with 2,000-resample item-level and two-way (seed$\times$item) bootstraps, matched 3-weight null tables atop MLP+C1, zero-human-data controls, post-hoc exploratory equal-footing RT atypicality and level/relative decomposition audits, honest JSD specificity audits, training-pass curves, pretrained taxonomic audits, naturalistic factorial tables, classic binary-feature benchmarks, visual similarity streams, and 3DShapes evaluations:
+\section{Overview, Settings, Complete Holm Audits, and Unique Variance}
+This technical supplement provides model implementations, a plain-English role-to-code mapping, five matched 9M priors, 4-backbone cross-entropy per-class twin controls (C1 on RCG, BB2, Diff-CIFAR-45k, and unpretrained Random), classic per-class density fusion controls (shrunk QDA, diagonal Gaussian, class-conditional $k$-NN density), widened discriminative controls (DDAE-wide, LoRA+CE-wide, All-8), and programmatic grid-edge counts for all audited dimensions (Table~\ref{tab:supp_s1}); all 6 non-redundant $N{=}5$ seed-level Holm--Bonferroni test families per regime (sizes 8--26; 105 tests/regime = 210 reported tests, consolidated from 288 tests across 8 families in earlier exploratory rounds; two-sided paired $t$-tests, $\text{df}{=}4$, measuring adapter-seed/subsample stability over fixed priors and items; 100\% of every family's rows printed) with 2,000-resample item-level bootstraps and two-way (seed$\times$item) bootstrap SE estimates (read against $t(4)$ rather than a normal $z$); the full post-hoc RT familiarity robustness suite (human uncertainty, low-level image statistics, identical-45k 1-NN/10-NN/Gaussian specificity, and level/relative decomposition); descriptive unique logit variance across all 17 models (Figure~\ref{fig:supp_uv}); training-pass curves; pretrained taxonomic audits; auxiliary naturalistic learning curves and clustering; classic binary-feature benchmarks; visual similarity streams; and 3DShapes evaluations:
 \begin{enumerate}
-  \item \textbf{Section~1 (Settings, Complete $N{=}5$ Holm Audits, and Curves, Tables~\ref{tab:supp_s1}--\ref{tab:supp_s3}):} Complete implementations and full programmatic grid-edge counts across every tuned dimension (Table~\ref{tab:supp_s1}); Family~1 (16-way Standalone Mechanism \& Generative vs.\ Discriminative) and Family~2 (22-way Hybrid Complementarity, 4-Backbone C1 Prior Ablation, \& Matched 3-Weight Audit) (Table~\ref{tab:supp_s2a}); Family~3 (16-way Disjoint 2$\times$2 + VAE Attribution incl.\ matched 8-scale BB2 vs.\ Diff-CIFAR-45k) and Family~4 (15-way Zero-Human Pipeline, Uncertainty, RT Alignment, \& Fused Prototype Trade-Off) (Table~\ref{tab:supp_s2b}); Family~5 (16-way Post-Hoc Exploratory Equal-Footing RT Atypicality, Familiarity Controls, \& Relative Margins, plus Level/Relative Decomposition) and Family~6 (8-way Honest JSD Disagreement Specificity Audit) (Table~\ref{tab:supp_s2c}); and training-pass curves across CIFAR-10H ($N{=}5$ at 500, $N{=}3$ at 2,000) and six-pair ImageNet (Table~\ref{tab:supp_s3}).
+  \item \textbf{Section~1 (Settings, All 6 Holm Families, Unique Variance, \& Curves, Tables~\ref{tab:supp_s1}--\ref{tab:supp_s3}, Fig.~\ref{fig:supp_uv}):} Role key and grid-edge counts (Table~\ref{tab:supp_s1}); Family~1 (16-way Standalone Mechanism) and Family~2 (26-way Hybrid Complementarity, Classic Density, 4-Backbone Ablation incl.\ all 3 adjacent steps, \& 3-Weight Audit) (Table~\ref{tab:supp_s2a}); Family~3 (16-way Disjoint 2$\times$2 + VAE Attribution) and Family~4 (17-way Zero-Human Pipeline, Alignment, \& Prototype Trade-Off) (Table~\ref{tab:supp_s2b}); Family~5 (22-way Post-Hoc Exploratory Equal-Footing RT Atypicality, Robustness Suite, \& Relative Margins) and Family~6 (8-way Honest JSD Specificity) (Table~\ref{tab:supp_s2c}); 17-cell unique logit variance (Figure~\ref{fig:supp_uv}); and training-pass curves (Table~\ref{tab:supp_s3}).
   \item \textbf{Section~2 (Pretrained Taxonomy and Expertise Audit, Table~\ref{tab:supp_mace}, Fig.~\ref{fig:supp1}):} Evaluation of the unmodified pretrained representation denoiser \cite{li2024return} on natural ImageNet hierarchies, chance-matched taxonomic verification \cite{mace2009time}, and subordinate expertise transfer \cite{tanaka2005training}.
-  \item \textbf{Section~3 (Complete Naturalistic Factorial Tables~\ref{tab:supp_t2a}--\ref{tab:supp_t2b}):} All 16 models (including 1-NN and pretrained diffusion variants) across ImageNet and identity-disjoint celebrity-face paradigms ($N{=}24$).
+  \item \textbf{Section~3 (Auxiliary Naturalistic Curves, Clustering, and Full Factorial Tables~\ref{tab:t2_main}, \ref{tab:supp_t2a}--\ref{tab:supp_t2b}, Fig.~\ref{fig:supp_curves}):} Summary of ImageNet exception curves, 3-family unsupervised clustering, optical blur, and identity-disjoint celebrity faces ($N{=}24$).
   \item \textbf{Section~4 (Classic Binary-Feature Benchmark, Tables~\ref{tab:supp_c3a}--\ref{tab:supp_c3b}):} Full 3-block classic denoiser specification, label-derived conditional feature attention \cite{guo2005mutual}, and descriptive correlations across 15 models and five human datasets.
   \item \textbf{Section~5 (Visual Similarity Streams, Table~\ref{tab:supp_s6}) \& Section~6 (3DShapes Visual Bridge, Table~\ref{tab:supp_s7}):} Complete Easy/Medium/Hard accuracy breakdown ($N{=}24$, including 1-NN) and quantitative 3DShapes evaluation on $64{\times}64$ rendered scenes \cite{burgess20183dshapes}.
 \end{enumerate}
@@ -34,6 +34,14 @@ This technical supplement provides complete paradigm settings (including strictl
 \input{tables/tab_supp_s2a_mech_and_ens.tex}
 \input{tables/tab_supp_s2b_attribution_and_human.tex}
 \input{tables/tab_supp_s2c_baselines_and_selfree.tex}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig_supp2_unique_var.pdf}
+  \caption{Descriptive reliability-weighted unique logit variance $(1{-}R^2)\cdot r_{\text{seed}}$ beyond five non-1-NN baselines (Prototype, LDA, Softmax, MLP, Per-Class AE) across all 17 models ($N{=}5$). Shared transfer collapses near zero (LoRA+CE-wide $0.3\%/0.1\%$, DDAE-wide $2.9\%/2.2\%$) and unpretrained C1-Random stays low ($10.3\%/3.9\%$), whereas pretrained per-class models carry $22$--$39\%$ reliable unique variance. Note that chance-level DAE$^*$-CIFAR-45k ($19.9\%/42.7\%$) and degenerate Diff$^*$-CIFAR-45k $t{=}100$ confirm unique variance alone is insufficient for complementarity.}
+  \label{fig:supp_uv}
+\end{figure}
+
 \input{tables/tab_supp_s3_curves_and_probes.tex}
 
 \section{Pretrained Taxonomy and Expertise Audit}
@@ -74,9 +82,17 @@ Multi-Scale KDE ($t{=}500$) & .959 / .991 / .985 & .891 / .988 / .988 \\
 
 \noindent\textbf{Subordinate Expertise Transfer Failure.} Testing \citeA{tanaka2005training} subordinate-level expertise transfer (Figure~\ref{fig:supp1}b), fine-tuning on subordinate dog or bird breeds fails to improve held-out subordinate accuracy at $t \in [300, 550]$ relative to novice models.
 
-\section{Complete Naturalistic Factorial Tables}
-Tables~\ref{tab:supp_t2a} and~\ref{tab:supp_t2b} report the complete 16-model naturalistic benchmark (including 1-NN) across ImageNet and identity-disjoint celebrity-face paradigms ($N{=}24$; $N{=}16$ on celebrity-face six-type). All cells are generated programmatically from saved result files.
+\section{Auxiliary Naturalistic Curves, Clustering, and Full Factorial Tables}
+Across auxiliary natural-photograph dynamics and unsupervised streams (Table~\ref{tab:t2_main}, Figure~\ref{fig:supp_curves}, Tables~\ref{tab:supp_t2a}--\ref{tab:supp_t2b}), coarse-to-fine shifts are shared across architectures: on CIFAR-10H, Random Diffusion and Per-Class AE narrow $t^\star(P)$ from $800{\to}600$ (AE overfits CE, $.754{\to}.738{\to}.757$; \citeNP{refinetti2023neural}); on six ImageNet exception pairs ($n{=}6, N{=}24$/pair; \citeNP{smith1998prototypes,johansen2002representations,devraj2024reconciling}), Random Diffusion shifts from prototype-like at $P{=}1$ ($\rho_{\text{Proto}}{=}.895$ vs.\ $\rho_{\text{GCM}}{=}.711, p_{\text{Holm}}{=}.0097$) to exemplar-like at $P{=}64$ (exceptions $.421{\to}.640, p_{\text{Holm}}{=}.0080$; $\rho_{\text{GCM}}{=}.984$ vs.\ $.779$), tracking KDE($t$) (MAE $.024$)---yet Softmax ($.437{\to}.629$), MLP ($.482{\to}.625$), and AE ($.525{\to}.653$) learn exceptions similarly. On 3-family unlabeled ImageNet streams ($N{=}24$; null $.500$), Random Diffusion reaches $.729$, beating GCM ($.633, p_{\text{Holm}}{=}.0064$), DIVA ($.563$), Prototype ($.535$), and SUSTAIN ($.523$), above Cobweb ($.634, p_{\text{Holm}}{=}.065$), tying Pseudo-CE ($.681$), Soft-Prototype ($.735$), and Online Gaussian ($.757$), and trailing 3-Means ($.863$); on dog breeds (Table~\ref{tab:supp_s6}) it avoids Pseudo-CE collapse ($.826$ vs.\ $.449$), though Cobweb shows a steadier similarity gradient \cite{homa1984role}. On 3:1 identity-disjoint celebrity faces \cite{gluck1988from,liu2015deep}, Diffusion outputs $P(\text{Rare}\mid S_1){=}.42$ (Pretrained $.22$) alongside GCM ($.33$) and 1-NN ($.35$) vs.\ equal-prior Bayes ($.71$). All 16-model factorial results appear in Tables~\ref{tab:supp_t2a} and~\ref{tab:supp_t2b}.
 
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig4_learning_curves_and_clustering.pdf}
+  \caption{Auxiliary learning curves and clustering. (a)~CIFAR-10H $t^\star(P)$ (500, 64 draws; solid $t{=}50$, dotted z-all; $N{=}5$ at 500, $N{=}3$ at 2,000, Table~\ref{tab:supp_s3}): Diffusion and AE narrow $800{\to}600$; Softmax/MLP start finer. (b)~6-pair ImageNet ($N{=}24{\times}6$, 16 draws/3 scales): all learn exceptions. (c)~3-family clustering ($N{=}24$, 95\% CIs; Soft-Proto $\tau{=}.02$; null $.50$).}
+  \label{fig:supp_curves}
+\end{figure}
+
+\input{tables/tab_main_track2.tex}
 \input{tables/tab_supp_t2a_imagenet.tex}
 \input{tables/tab_supp_t2b_faces.tex}
 
@@ -91,7 +107,7 @@ I(Z; C) = \frac{1}{2}\int_0^\infty \Big(\mathrm{MMSE}(Z \mid Z_t) - \mathrm{MMSE
 \end{equation}
 Tracking an exponential moving average $\widehat{g}_j$ of the per-coordinate error gap $e_{\varnothing,j} - e_{c,j}$ on labeled trials yields a conditional feature-relevance score capturing exclusive-or interactions even when marginal $I(Z_j; C){=}0$. At test time, coordinate $j$ is weighted by $w_j(t) = D\cdot\mathrm{softmax}(\eta(t)\,\mathrm{ReLU}(\widehat{g}_j)/\mathrm{mean}(\mathrm{ReLU}(\widehat{g})))_j$ with noise-variance gating $\eta(t) = \eta_0(1{-}\bar{\alpha}_t)^p$. On unlabeled trials, attention stays uniform ($w_j{=}1$).
 
-\noindent\textbf{Baselines and Summary.} Tables~\ref{tab:supp_c3a} and~\ref{tab:supp_c3b} evaluate bottlenecked DIVA ($h{=}3$, Kurtz feature focusing), native C++ \texttt{CobwebContinuousTree}, GCM ($c{=}2.0, 3.5$), SUSTAIN (default and \citeNP{love2004sustain} parameters), ALCOVE, Online Gaussian, Prototype, and MLP. Isotropic diffusion reaches Mean~4 $= .785$ and high-cohesion unlabeled clustering $.908$, while failing Type~II~$<$~IV ($\rho{=}.486$) and online binary exceptions ($.43$; noise-gated $.40$); noise-gated conditional attention restores six-type $\rho$ to $.943$. Native Cobweb reaches high Context~E1 ($.975$), six-type $\rho{=}.943$, and $1.00$ binary exceptions, while scoring lower on Mean~4 ($.686$) and unlabeled clustering ($.556$).
+\noindent\textbf{Baselines and Summary.} Tables~\ref{tab:supp_c3a} and~\ref{tab:supp_c3b} evaluate bottlenecked DIVA ($h{=}3$, Kurtz feature focusing), native C++ \texttt{CobwebContinuousTree}, GCM ($c{=}2.0, 3.5$), SUSTAIN (default and \citeNP{love2004sustain} parameters), ALCOVE \cite{kruschke1992alcove}, Online Gaussian, Prototype, and MLP. Isotropic diffusion reaches Mean~4 $= .785$ and high-cohesion unlabeled clustering $.908$, while failing Type~II~$<$~IV ($\rho{=}.486$) and online binary exceptions ($.43$; noise-gated $.40$); noise-gated conditional attention restores six-type $\rho$ to $.943$. Native Cobweb reaches high Context~E1 ($.975$), six-type $\rho{=}.943$, and $1.00$ binary exceptions, while scoring lower on Mean~4 ($.686$) and unlabeled clustering ($.556$).
 
 \input{tables/tab_supp_c3a_human.tex}
 \input{tables/tab_supp_c3b_paradigms.tex}
