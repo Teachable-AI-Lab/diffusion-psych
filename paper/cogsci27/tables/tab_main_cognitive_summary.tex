@@ -1,0 +1,31 @@
+% Cognitive overview summary table across all replicated naturalistic & bridge paradigms (100% JSON-verified).
+\begin{table*}[t]
+\centering
+\caption{Summary of classic human concept-learning phenomena evaluated with a single representation diffusion framework across four naturalistic visual domains (ImageNet, identity-disjoint CelebA faces, 3DShapes, and 511,000 CIFAR-10H human trials) plus a binary-feature bridge. Full comparative baselines and all 212 Holm--Bonferroni audits appear in Supplementary Tables~S1--S14.}
+\label{tab:cog_summary}
+\vspace{2pt}
+\footnotesize
+\renewcommand{\arraystretch}{0.88}
+\setlength{\tabcolsep}{3.2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Phenomenon \& Classic Study} & \textbf{Visual Domain} & \textbf{Diffusion Outcome} & \textbf{Mechanistic Role / Honest Boundary} \\
+\midrule
+Basic-Level Hierarchy \cite{rosch1976basic} & ImageNet (1,040) & Sub.\ $.61{\to}$Basic $.47$; CU Basic peak ($p{<}.001$) & Beats 50k KDE ($.21$); trails 50k $k$-Means+Ward ($.52$) \\
+Typicality \& Entry Shift \cite{jolicoeur1984pictures} & ImageNet (1,040) & Vehicles $\rho{=}.79$; atyp.\ birds 0\% merged & Emerges in frozen prior with zero lab labels \\
+Verification \& Expertise \cite{mace2009time} & ImageNet (1,040) & Basic $\ge$ Superord.\ $>$ Subord.\ ($t{=}10\text{--}550$) & \emph{Boundary:} subordinate fine-tuning fails breed transfer \\
+\midrule
+Prototype$\to$Exemplar \cite{smith1998prototypes} & ImageNet (6 pairs) & Exc.\ $.42{\to}.64$; $\rho_{\text{Proto}}{=}.90{\to}\rho_{\text{GCM}}{=}.98$ & Shared by MLP/AE; blur drops typicals \& exceptions \\
+Central Tendency \& Synth.\ \cite{yamauchi1998category} & ImageNet / Binary & Centroid AUROC $.693$; synth.\ $+.868$ ($100\%$ ID) & Scale-space feature inference $.03{\to}.98$ ($p{<}10^{-22}$) \\
+Differential Forgetting \cite{posner1970retention} & Binary Bridge & Old $.99{\to}.75$ vs.\ Proto $.85{\to}.79$ ($p{=}.007$) & High noise erodes old items faster than prototypes \\
+Unsupervised vs.\ Feedback \cite{homa1984role} & ImageNet Breeds & 3-fam.\ $.729$; breeds $.826$ unlab.\ / $.899$ lab. & \#1 online on breeds; avoids pseudo-CE collapse ($.45$) \\
+\midrule
+Context Classification \cite{medin1978context} & CelebA Faces & Human item probs.\ $\rho{=}.834$ (bal.\ $.884$) & Matches human profile on identity-disjoint faces \\
+Six-Type Difficulty \cite{shepard1961learning} & Binary / 3D / Faces & Binary w/ attention $\rho{=}.943, r{=}.932$ & \emph{Boundary:} faces \& 3DShapes flip Type~II $<$ IV (all) \\
+Base-Rate Neglect \cite{gluck1988from} & CelebA Faces & Monotone $P(\text{Rare}\mid S_1{\to}S_4) = .42{\to}.17$ & \emph{Boundary:} no neglect above $.50$ (Equal-Prior $.71$) \\
+\midrule
+Human Choice \& RT \cite{peterson2019human} & CIFAR-10H (511k) & Hybrid CE $-.025$ ($+4.6$ pts); RT $+.174$ & Pretrained readout rescues; single-$\sigma_{100}$ GDAE $+.192$ \\
+\bottomrule
+\end{tabular}}
+\end{table*}
