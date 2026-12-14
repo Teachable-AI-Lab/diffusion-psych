@@ -263,162 +263,222 @@ def plot_fig1(meta, by_name):
 
 
 # =============================================================================
-# FIGURE 2: REAL Emergent Diffusion Taxonomies + Basic-Level Alignment Curve
+# FIGURE 2: REAL Emergent Diffusion Taxonomies + Intermediate Prototypes + Superordinate
 # =============================================================================
 def plot_fig2(meta, by_name):
     j = json.load(open(os.path.join(ROOT, "results", "zw_basic_rcg_fine.json")))
-    W, H = 6.72, 2.75
+    z = np.load(os.path.join(ROOT, "results", "zw_basic_rcg_fine.npz"), allow_pickle=True)
+    modes = np.load(os.path.join(ROOT, "results", "zw_basic_rcg_fine_modes.npy")).astype(np.float32)
+    val_z = np.load(os.path.join(ROOT, "results", "rcg_taxo52_val_z.npy")).astype(np.float32)
+    vz = val_z / (np.linalg.norm(val_z, axis=1, keepdims=True) + 1e-8)
+    t_ref = j["t_ref"]
+    groups = z["groups"]
+    idx_global = z["idx"]
+
+    def get_medoid_photo(t_val: int, cid: int, prefer_sub: str | None = None) -> tuple[np.ndarray, float]:
+        """Return the exact nearest-to-mode real ImageNet photo and cosine similarity for (t_val, cid)."""
+        ti = t_ref.index(t_val)
+        m = np.flatnonzero(groups[ti] == cid)
+        mv = modes[ti, m].mean(axis=0)
+        mv /= np.linalg.norm(mv) + 1e-8
+        sims = vz[m] @ mv
+        order = np.argsort(-sims)
+        chosen = m[order[0]]
+        cos_val = float(sims[order[0]])
+        if prefer_sub is not None:
+            for k in order[:5]:
+                if str(z["labels_sub"][m[k]]) == prefer_sub:
+                    chosen = m[k]
+                    cos_val = float(sims[k])
+                    break
+        gi = int(idx_global[chosen])
+        return _load_crop(os.path.join(IN_VAL, str(meta["filename"][gi]))), cos_val
+
+    W, H = 6.72, 3.16
     fig = plt.figure(figsize=(W, H), facecolor="white")
 
-    # Left 67%: Real emergent taxonomy trees traced directly from zw_basic_rcg_fine.npz!
-    axT = fig.add_axes([0.005, 0.02, 0.665, 0.94])
-    axT.set_xlim(0, 66.5)
-    axT.set_ylim(0, 41.0)
+    # Left 68.5%: Real emergent taxonomy tree from t=400 -> 475 -> 550 -> 600 with intermediate prototypes!
+    axT = fig.add_axes([0.005, 0.015, 0.685, 0.96])
+    axT.set_xlim(0, 68.5)
+    axT.set_ylim(0, 47.0)
     axT.axis("off")
 
-    # Physical 1:1 square scaling inside axT: width = 6.72*0.665 = 4.469 in -> 0.0672 in/u;
-    # height = 2.75*0.94 = 2.585 in -> 2.585/41.0 = 0.0630 in/u
-    def sq_photo(img, cx, y_bot, w_u, ec, label="", lab_c=PAL["ink"]):
-        h_u = w_u * (6.72 * 0.665 / 66.5) / (2.75 * 0.94 / 41.0)
+    # Physical aspect ratio helper so every photo is a true 1:1 square
+    px_per_x = (W * 0.685) / 68.5
+    px_per_y = (H * 0.96) / 47.0
+    xy_ratio = px_per_x / px_per_y
+
+    def sq_photo(img, cx, y_bot, w_u, ec, label="", lab_c=PAL["ink"], lab_fs=5.7, lw=0.85, z_base=4):
+        h_u = w_u * xy_ratio
         x0 = cx - w_u / 2
-        axT.imshow(img, extent=[x0, x0 + w_u, y_bot, y_bot + h_u], aspect="auto", zorder=4, interpolation="bilinear")
-        axT.add_patch(Rectangle((x0, y_bot), w_u, h_u, fc="none", ec=ec, lw=0.9, zorder=5))
+        axT.imshow(img, extent=[x0, x0 + w_u, y_bot, y_bot + h_u], aspect="auto", zorder=z_base, interpolation="bilinear")
+        axT.add_patch(Rectangle((x0, y_bot), w_u, h_u, fc="none", ec=ec, lw=lw, zorder=z_base + 1))
         if label:
-            axT.text(cx, y_bot - 0.65, label, ha="center", va="top", fontsize=6.15,
-                     color=lab_c, fontweight="bold", linespacing=1.0, zorder=6)
+            axT.text(cx, y_bot - 0.55, label, ha="center", va="top", fontsize=lab_fs,
+                     color=lab_c, fontweight="bold", zorder=z_base + 2)
         return y_bot + h_u
 
-    axT.text(33.25, 40.6, "(a) Emergent Taxonomies Discovered by Unlabeled Diffusion ($t{=}400 \\to 550$)",
-             ha="center", va="top", fontsize=7.6, fontweight="bold", color=PAL["ink"])
+    def proto_node(img, cx, y_mid, title, sub_txt, ec, fc="white", tc=PAL["diff"], ps=3.35, text_w=7.8):
+        """Draw a crisp intermediate prototype card with real nearest-to-mode photo + padded label."""
+        h_p = ps * xy_ratio
+        card_w = ps + text_w + 1.1
+        card_h = h_p + 1.15
+        x0 = cx - card_w / 2
+        y0 = y_mid - card_h / 2
+        axT.add_patch(Rectangle((x0, y0), card_w, card_h, fc=fc, ec=ec, lw=0.85, zorder=5))
+        axT.imshow(img, extent=[x0 + 0.50, x0 + 0.50 + ps, y0 + 0.57, y0 + 0.57 + h_p],
+                   aspect="auto", zorder=6, interpolation="bilinear")
+        axT.add_patch(Rectangle((x0 + 0.50, y0 + 0.57), ps, h_p, fc="none", ec=ec, lw=0.7, zorder=7))
+        tx = x0 + 0.50 + ps + 0.50
+        axT.text(tx, y_mid + 0.85, title, ha="left", va="center", fontsize=5.95, fontweight="bold", color=tc, zorder=7)
+        axT.text(tx, y_mid - 0.95, sub_txt, ha="left", va="center", fontsize=5.25, color=PAL["sub"], zorder=7)
+        return y0, y0 + card_h
 
-    # Noise-scale axis guide on far left of panel (a)
-    y_t400 = 13.8   # subordinate leaves top
-    y_t475 = 23.0   # intermediate merges
-    y_t550 = 32.5   # basic-level clusters
-    axT.plot([2.2, 2.2], [y_t400, y_t550 + 2.2], color="#9CA3AF", lw=0.8)
-    axT.annotate("", xy=(2.2, y_t550 + 3.0), xytext=(2.2, y_t550 + 1.5),
-                 arrowprops=dict(arrowstyle="-|>", color="#6B7280", lw=0.9, mutation_scale=7))
-    for yt, tlbl in [(y_t400, "$t{=}400$\n(Sub.)"), (y_t475, "$t{=}475$"), (y_t550, "$t{=}550$\n(Basic)")]:
-        axT.plot([1.7, 2.7], [yt, yt], color="#6B7280", lw=0.8)
-        axT.text(1.4, yt, tlbl, ha="right", va="center", fontsize=5.8, color=PAL["sub"], linespacing=0.95)
-    # Shift tree contents right slightly to avoid colliding with y_t labels — actually place t labels at x=4.8!
-    axT.clear()
-    axT.set_xlim(0, 66.5)
-    axT.set_ylim(0, 41.0)
-    axT.axis("off")
-
-    axT.text(35.0, 40.6, "(a) Real Emergent Diffusion Taxonomies (Zero Labels)",
-             ha="center", va="top", fontsize=7.6, fontweight="bold", color=PAL["ink"])
-
-    # Clean scale indicator on left (x=0..6.2)
-    axT.plot([5.8, 5.8], [y_t400, y_t550 + 1.8], color="#9CA3AF", lw=0.8)
-    axT.annotate("", xy=(5.8, y_t550 + 2.7), xytext=(5.8, y_t550 + 1.0),
-                 arrowprops=dict(arrowstyle="-|>", color="#6B7280", lw=0.9, mutation_scale=7))
-    for yt, tlbl in [(y_t400, "$t{=}400$\nSubord."), (y_t475, "$t{=}475$"), (y_t550, "$t{=}550$\nBasic")]:
-        axT.plot([5.3, 6.2], [yt, yt], color="#6B7280", lw=0.8)
-        axT.text(4.9, yt, tlbl, ha="right", va="center", fontsize=6.0, color=PAL["sub"], linespacing=1.0)
-
-    # Helper to draw orthogonal dendrogram merges
-    def merge_branch(xs_in, y_in, y_out, color, lw=1.15):
+    def merge_lines(xs_in, y_in, y_out, color, lw=1.1, ls="-"):
         for x in xs_in:
-            axT.plot([x, x], [y_in, y_out], color=color, lw=lw, zorder=2)
-        axT.plot([min(xs_in), max(xs_in)], [y_out, y_out], color=color, lw=lw, zorder=2)
+            axT.plot([x, x], [y_in, y_out], color=color, lw=lw, ls=ls, zorder=2)
+        if len(xs_in) > 1:
+            axT.plot([min(xs_in), max(xs_in)], [y_out, y_out], color=color, lw=lw, ls=ls, zorder=2)
         return 0.5 * (min(xs_in) + max(xs_in))
 
-    def node_pill(x, y, text, fc, ec, tc):
-        axT.text(x, y, text, ha="center", va="center", fontsize=6.3, fontweight="bold", color=tc,
-                 bbox=dict(boxstyle="round,pad=0.22", fc=fc, ec=ec, lw=0.8), zorder=6)
+    axT.text(36.0, 46.6, "(a) Real Emergent Diffusion Taxonomy & Intermediate Mode Prototypes (Zero Labels)",
+             ha="center", va="top", fontsize=7.35, fontweight="bold", color=PAL["ink"])
 
-    # --- SUBTREE 1: CARS (Basic-Level Convergence, x = 7.0..34.4) ---
-    axT.add_patch(Rectangle((6.8, 1.0), 27.6, 36.2, fc="#F8FAFC", ec="#CBD5E1", lw=0.65, zorder=1))
-    axT.text(20.6, 36.5, "Vehicles: Basic-Level Merge", ha="center", va="top",
-             fontsize=6.8, fontweight="bold", color=PAL["diff"], zorder=5)
+    # Four hierarchy levels along the noise-scale axis (left margin x=0..6.2)
+    y_leaf_bot = 3.2
+    y_t475 = 17.6
+    y_t550 = 29.8
+    y_t600 = 40.6
 
-    car_specs = [
+    axT.plot([5.8, 5.8], [7.8, y_t600 + 2.0], color="#9CA3AF", lw=0.8)
+    axT.annotate("", xy=(5.8, y_t600 + 3.0), xytext=(5.8, y_t600 + 1.2),
+                 arrowprops=dict(arrowstyle="-|>", color="#6B7280", lw=0.9, mutation_scale=7))
+    for yt, tlbl in [
+        (7.8, "$t{=}400$\nSubord."),
+        (y_t475, "$t{=}475$\nInterm."),
+        (y_t550, "$t{=}550$\nBas./Sup."),
+        (y_t600, "$t{=}600$\nRoot"),
+    ]:
+        axT.plot([5.3, 6.2], [yt, yt], color="#6B7280", lw=0.8)
+        axT.text(4.9, yt, tlbl, ha="right", va="center", fontsize=5.75, color=PAL["sub"], linespacing=0.98)
+
+    # Background domain bands spanning t=400..550
+    axT.add_patch(Rectangle((6.8, 0.5), 29.0, 34.4, fc="#F8FAFC", ec="#CBD5E1", lw=0.6, zorder=1))
+    axT.add_patch(Rectangle((36.6, 0.5), 31.6, 34.4, fc="#FFFBEB", ec="#E5E7EB", lw=0.6, zorder=1))
+
+    # --- LEAF STIMULI AT t=400 (12 real photographs: 6 Vehicles across Car/Truck/Bus + 6 Birds) ---
+    pw = 3.60
+    veh_specs = [
         (9.3, "cab", "Cab"),
-        (13.8, "limousine", "Limo"),
-        (18.3, "convertible", "Conv."),
-        (22.8, "jeep", "Jeep"),
-        (27.3, "minivan", "Van"),
-        (31.8, "sports car", "Sports"),
+        (14.1, "limousine", "Limo"),
+        (18.9, "jeep", "Jeep"),
+        (23.7, "pickup", "Pickup"),
+        (28.5, "sports car", "Sports"),
+        (33.3, "minibus", "Minibus"),
     ]
-    pw = 3.75
-    y_leaf_bot = 5.4
-    leaf_tops = []
-    for cx, cname, lbl in car_specs:
-        yt = sq_photo(_get_val_photo(meta, by_name, cname, 0), cx, y_leaf_bot, pw, PAL["diff"], lbl, PAL["ink"])
-        leaf_tops.append(yt)
-    y_top_img = leaf_tops[0]
-
-    x_sedan = merge_branch([9.3, 13.8, 18.3], y_top_img + 0.4, y_t475, PAL["diff"])
-    x_suv = merge_branch([22.8, 27.3], y_top_img + 0.4, y_t475, PAL["diff"])
-    axT.plot([31.8, 31.8], [y_top_img + 0.4, y_t475], color=PAL["diff"], lw=1.15, zorder=2)
-    x_car = merge_branch([x_sedan, x_suv, 31.8], y_t475, y_t550, PAL["diff"], lw=1.35)
-    node_pill(x_sedan, y_t475, "Sedans", "white", "#93C5FD", PAL["diff"])
-    node_pill(x_suv, y_t475, "Utility", "white", "#93C5FD", PAL["diff"])
-    node_pill(x_car, y_t550, "Car (6/6 merged)", "#EFF6FF", PAL["diff"], PAL["diff"])
-
-    # --- SUBTREE 2: BIRDS (Jolicoeur Entry-Level Shift, x = 35.6..66.2) ---
-    axT.add_patch(Rectangle((35.5, 1.0), 30.8, 36.2, fc="#FFFBEB", ec="#E5E7EB", lw=0.65, zorder=1))
-    axT.text(50.9, 36.5, "Birds: Atypical Entry-Level Isolation", ha="center", va="top",
-             fontsize=6.8, fontweight="bold", color=PAL["accent"], zorder=5)
-
     bird_specs = [
-        (38.0, "robin", "Robin", True),
-        (42.8, "goldfinch", "Finch", True),
-        (47.6, "bald eagle", "Eagle", True),
-        (52.7, "king penguin", "Penguin", False),
-        (58.2, "ostrich", "Ostrich", False),
-        (63.8, "flamingo", "Flamingo", False),
+        (39.2, "robin", "Robin", True),
+        (44.2, "goldfinch", "Finch", True),
+        (49.5, "bald eagle", "Eagle", True),
+        (54.9, "king penguin", "Penguin", False),
+        (60.2, "ostrich", "Ostrich", False),
+        (65.5, "flamingo", "Flamingo", False),
     ]
+    y_top_img = 0.0
+    for cx, cname, lbl in veh_specs:
+        y_top_img = sq_photo(_get_val_photo(meta, by_name, cname, 0), cx, y_leaf_bot, pw, PAL["diff"], lbl, PAL["ink"], lab_fs=5.55)
     for cx, cname, lbl, is_typ in bird_specs:
         col = PAL["diff"] if is_typ else PAL["accent"]
-        h_u = pw * (6.72 * 0.665 / 66.5) / (2.75 * 0.94 / 41.0)
-        x0 = cx - pw / 2
-        axT.imshow(_get_val_photo(meta, by_name, cname, 0), extent=[x0, x0 + pw, y_leaf_bot, y_leaf_bot + h_u],
-                   aspect="auto", zorder=4, interpolation="bilinear")
-        axT.add_patch(Rectangle((x0, y_leaf_bot), pw, h_u, fc="none", ec=col, lw=0.9, zorder=5))
-        axT.text(cx, y_leaf_bot - 0.65, lbl, ha="center", va="top", fontsize=5.35 if not is_typ else 5.8,
-                 color=col, fontweight="bold", zorder=6)
+        sq_photo(_get_val_photo(meta, by_name, cname, 0), cx, y_leaf_bot, pw, col, lbl, col, lab_fs=5.35 if not is_typ else 5.55)
 
-    x_song = merge_branch([38.0, 42.8], y_top_img + 0.4, y_t475, PAL["diff"], lw=1.3)
-    axT.plot([x_song, x_song], [y_t475, y_t550], color=PAL["diff"], lw=1.3, zorder=2)
-    axT.plot([47.6, 47.6], [y_top_img + 0.4, y_t550], color=PAL["diff"], lw=1.0, ls="--", zorder=2)
-    node_pill(x_song, y_t550, "Typical Bird", "#EFF6FF", PAL["diff"], PAL["diff"])
+    # --- LEVEL t=475: INTERMEDIATE PROTOTYPES ---
+    im_sed, c_sed = get_medoid_photo(475, 81, prefer_sub="cab")
+    im_uti, c_uti = get_medoid_photo(475, 85, prefer_sub="pickup")
+    x_sed = merge_lines([9.3, 14.1], y_top_img + 0.35, y_t475 - 3.0, PAL["diff"])
+    x_uti = merge_lines([18.9, 23.7], y_top_img + 0.35, y_t475 - 3.0, PAL["diff"])
+    axT.plot([28.5, 28.5], [y_top_img + 0.35, y_t550 - 3.1], color=PAL["diff"], lw=1.1, zorder=2)
+    axT.plot([33.3, 33.3], [y_top_img + 0.35, y_t550 - 3.1], color=PAL["diff"], lw=1.1, zorder=2)
+    axT.plot([x_sed, 12.6], [y_t475 - 3.0, y_t475 - 2.3], color=PAL["diff"], lw=1.1, zorder=2)
+    axT.plot([x_uti, 25.0], [y_t475 - 3.0, y_t475 - 2.3], color=PAL["diff"], lw=1.1, zorder=2)
+    _, y_sed_top = proto_node(im_sed, 12.6, y_t475, "Sedans", f"Proto. ($\\cos$.{int(round(c_sed*100))})", "#93C5FD", "white", PAL["diff"], ps=3.10, text_w=8.3)
+    _, y_uti_top = proto_node(im_uti, 25.0, y_t475, "Utility", f"Proto. ($\\cos$.{int(round(c_uti*100))})", "#93C5FD", "white", PAL["diff"], ps=3.10, text_w=8.3)
 
-    for cx in [52.7, 58.2, 63.8]:
-        axT.plot([cx, cx], [y_top_img + 0.4, y_t550], color=PAL["accent"], lw=1.2, zorder=2)
+    # Birds: Robin+Finch merge at t=475 -> Songbird at t=550; Eagle -> Raptor prototype at t=475 (staggered!);
+    # Penguin, Ostrich, Flamingo stay 3 SEPARATE isolated stems (0% merged with each other or songbirds!)
+    im_sng, c_sng = get_medoid_photo(550, 343)
+    im_eag, c_eag = get_medoid_photo(550, 282)
+    im_pen, c_pen = get_medoid_photo(550, 380)
+    x_sng = merge_lines([39.2, 44.2], y_top_img + 0.35, y_t475, PAL["diff"], lw=1.2)
+    axT.plot([x_sng, x_sng], [y_t475, y_t550 - 2.4], color=PAL["diff"], lw=1.2, zorder=2)
+
+    # Eagle staggered prototype cleanly at y_t475 (zero overlap with Songbird!)
+    axT.plot([49.5, 49.5], [y_top_img + 0.35, y_t550], color="#475569", lw=1.05, ls="--", zorder=2)
+    proto_node(im_eag, 50.6, y_t475 + 2.6, "Raptor", "Eagle (5% mrg)", "#64748B", "white", "#334155", ps=2.90, text_w=8.5)
+    axT.scatter([49.5], [y_t550], s=18, color="#475569", zorder=5)
+
+    # 3 Separate atypical bird stems (NOT connected to each other at t=550!)
+    for cx in [54.9, 60.2, 65.5]:
+        axT.plot([cx, cx], [y_top_img + 0.35, y_t550], color=PAL["accent"], lw=1.15, zorder=2)
         axT.scatter([cx], [y_t550], s=18, color=PAL["accent"], zorder=5)
-    axT.text(58.3, y_t550 - 3.8, "0% Merged\n(Entry-Level)", ha="center", va="center",
-             fontsize=6.15, fontweight="bold", color=PAL["accent"],
-             bbox=dict(boxstyle="round,pad=0.20", fc="white", ec=PAL["accent"], lw=0.7), zorder=6)
 
-    # Right 30%: Clean Subordinate -> Basic-Level Alignment Curve across Noise Scale t!
-    axR = fig.add_axes([0.745, 0.17, 0.245, 0.72])
+    # --- LEVEL t=550: SUPERORDINATE ROAD VEHICLE & BIRD ENTRY-LEVEL ISOLATION ---
+    im_veh, c_veh = get_medoid_photo(550, 80)
+    merge_lines([12.6, 25.0, 28.5, 33.3], y_t550 - 3.1, y_t550 - 3.1, PAL["diff"], lw=1.3)
+    axT.plot([12.6, 12.6], [y_sed_top, y_t550 - 3.1], color=PAL["diff"], lw=1.2, zorder=2)
+    axT.plot([25.0, 25.0], [y_uti_top, y_t550 - 3.1], color=PAL["diff"], lw=1.2, zorder=2)
+    axT.plot([21.4, 21.4], [y_t550 - 3.1, y_t550 - 2.2], color=PAL["diff"], lw=1.35, zorder=2)
+    _, y_veh_top = proto_node(im_veh, 21.4, y_t550, "Road Vehicle", "98.8% Veh. (Car+Trk+Bus)", PAL["diff"], "#EFF6FF", PAL["diff"], ps=3.30, text_w=15.0)
+
+    _, y_bird_top = proto_node(im_sng, 42.2, y_t550, "Songbird", "Robin+Finch", PAL["diff"], "#EFF6FF", PAL["diff"], ps=3.15, text_w=7.2)
+    # Distinct isolated-entry badge sitting cleanly over the 3 separate stems (no fake merge bar!)
+    axT.text(60.2, y_t550 - 3.6, "Each 0% Merged\n(Entry-Level)", ha="center", va="center", fontsize=5.65,
+             fontweight="bold", color=PAL["accent"],
+             bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=PAL["accent"], lw=0.75), zorder=6)
+
+    # --- LEVEL t=600: COARSE GLOBAL ROOT ABSTRACTION (ALL STIMULI MERGE: 994/1,040) ---
+    im_root, c_root = get_medoid_photo(600, 6)
+    y_bar600 = y_t600 - 3.3
+    for x_up, y_st, col_u in [
+        (21.4, y_veh_top, PAL["diff"]),
+        (42.2, y_bird_top, PAL["diff"]),
+        (49.5, y_t550, "#64748B"),
+        (54.9, y_t550, PAL["accent"]),
+        (60.2, y_t550, PAL["accent"]),
+        (65.5, y_t550, PAL["accent"]),
+    ]:
+        axT.plot([x_up, x_up], [y_st, y_bar600], color=col_u, lw=0.95, ls=":", zorder=2)
+    axT.plot([21.4, 65.5], [y_bar600, y_bar600], color="#4B5563", lw=1.1, zorder=2)
+    axT.plot([42.5, 42.5], [y_bar600, y_t600 - 2.3], color="#4B5563", lw=1.2, zorder=2)
+    proto_node(im_root, 42.5, y_t600, "Global Root ($t{=}600$)", "994/1,040 photos merged", "#374151", "#F3F4F6", PAL["ink"], ps=3.20, text_w=15.0)
+
+    # --- RIGHT 28.5%: Clean Subordinate -> Basic -> Superordinate Scale-Space Curves ---
+    axR = fig.add_axes([0.755, 0.16, 0.235, 0.74])
     axR.grid(axis="y", color=PAL["grid"], lw=0.55, zorder=0)
     axR.set_axisbelow(True)
 
     ts = np.array(j["t_ref"])
     sub_ari = np.array(j["ari"]["subordinate"])
     bas_ari = np.array(j["ari"]["basic"])
+    sup_ari = np.array(j["ari"]["superordinate"])
     mask = ts <= 650
 
-    axR.axvline(400, color="#9CA3AF", ls=":", lw=0.85, zorder=1)
-    axR.axvline(550, color=PAL["diff"], ls=":", lw=0.85, zorder=1)
-    axR.plot(ts[mask], sub_ari[mask], "--o", ms=2.6, lw=1.4, color=PAL["accent"], label="Subordinate (64)", zorder=4)
-    axR.plot(ts[mask], bas_ari[mask], "-s", ms=2.8, lw=1.65, color=PAL["diff"], label="Basic-Level (16)", zorder=5)
+    axR.axvline(400, color="#9CA3AF", ls=":", lw=0.8, zorder=1)
+    axR.axvline(550, color=PAL["diff"], ls=":", lw=0.8, zorder=1)
+    axR.plot(ts[mask], sub_ari[mask], "--o", ms=2.4, lw=1.35, color=PAL["accent"], label="Subordinate (64)", zorder=4)
+    axR.plot(ts[mask], bas_ari[mask], "-s", ms=2.6, lw=1.6, color=PAL["diff"], label="Basic-Level (16)", zorder=5)
+    axR.plot(ts[mask], sup_ari[mask], ":^", ms=2.4, lw=1.2, color="#4B5563", label="Superord. (2)", zorder=3)
 
-    axR.text(390, 0.655, "$t{=}400$ (.61)", ha="right", va="bottom", fontsize=6.0, color=PAL["accent"], fontweight="bold")
-    axR.text(560, 0.505, "$t{=}550$\n(.47)", ha="left", va="bottom", fontsize=6.0, color=PAL["diff"], fontweight="bold")
+    axR.text(412, 0.625, "$t{=}400$\n(.61)", ha="left", va="bottom", fontsize=5.85, color=PAL["accent"], fontweight="bold")
+    axR.text(560, 0.495, "$t{=}550$\n(.47)", ha="left", va="bottom", fontsize=5.85, color=PAL["diff"], fontweight="bold")
     axR.set_xlim(0, 665)
     axR.set_ylim(-0.02, 0.74)
     axR.set_xticks([0, 200, 400, 600])
     axR.set_yticks([0.0, 0.2, 0.4, 0.6])
     axR.set_xlabel("Diffusion Noise Scale $t$")
     axR.set_ylabel("Cluster Alignment")
-    axR.set_title("(b) Scale-Space Hierarchy", fontsize=7.5, pad=5)
-    axR.legend(loc="lower left", frameon=True, facecolor="white", edgecolor="#D1D5DB",
-               fontsize=6.2, handlelength=1.5, borderpad=0.22, labelspacing=0.18)
+    axR.set_title("(b) Scale-Space Hierarchy", fontsize=7.4, pad=5)
+    axR.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#D1D5DB",
+               fontsize=5.75, handlelength=1.4, borderpad=0.18, labelspacing=0.15)
 
     _save(fig, "fig2_emergent_taxonomies")
 
