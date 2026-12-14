@@ -1,31 +1,32 @@
-% Cognitive overview summary table across all replicated naturalistic & bridge paradigms (100% JSON-verified).
+% Standalone Cognitive Science overview table across all evaluated phenomena (100% verified from saved results).
 \begin{table*}[t]
 \centering
-\caption{Summary of classic human concept-learning phenomena evaluated with a single representation diffusion framework across four naturalistic visual domains (ImageNet, identity-disjoint CelebA faces, 3DShapes, and 511,000 CIFAR-10H human trials) plus a binary-feature bridge. Full comparative baselines and all 212 Holm--Bonferroni audits appear in Supplementary Tables~S1--S14.}
+\caption{Overview of classic human concept-learning phenomena evaluated with a single denoising diffusion framework across four naturalistic visual domains (ImageNet photographs, identity-disjoint CelebA faces, rendered 3DShapes, and 511,000 CIFAR-10H human trials) plus a binary-feature control.}
 \label{tab:cog_summary}
 \vspace{2pt}
 \footnotesize
-\renewcommand{\arraystretch}{0.88}
-\setlength{\tabcolsep}{3.2pt}
+\renewcommand{\arraystretch}{0.90}
+\setlength{\tabcolsep}{3.5pt}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llll@{}}
 \toprule
-\textbf{Phenomenon \& Classic Study} & \textbf{Visual Domain} & \textbf{Diffusion Outcome} & \textbf{Mechanistic Role / Honest Boundary} \\
+\textbf{Phenomenon \& Classic Study} & \textbf{Visual Stimuli} & \textbf{Diffusion Finding} & \textbf{Mechanistic Scope \& Boundary} \\
 \midrule
-Basic-Level Hierarchy \cite{rosch1976basic} & ImageNet (1,040) & Sub.\ $.61{\to}$Basic $.47$; CU Basic peak ($p{<}.001$) & Beats 50k KDE ($.21$); trails 50k $k$-Means+Ward ($.52$) \\
-Typicality \& Entry Shift \cite{jolicoeur1984pictures} & ImageNet (1,040) & Vehicles $\rho{=}.79$; atyp.\ birds 0\% merged & Emerges in frozen prior with zero lab labels \\
-Verification \& Expertise \cite{mace2009time} & ImageNet (1,040) & Basic $\ge$ Superord.\ $>$ Subord.\ ($t{=}10\text{--}550$) & \emph{Boundary:} subordinate fine-tuning fails breed transfer \\
+Basic-Level Hierarchy \cite{rosch1976basic} & ImageNet (1,040) & Subord.\ $.61{\to}$Basic $.47$; utility peak ($p{<}.001$) & Emerges without labels; trails offline Ward clustering ($.52$) \\
+Typicality \& Entry Shift \cite{jolicoeur1984pictures} & ImageNet (1,040) & Vehicles $\rho{=}.79$; atypical birds 0\% merged & Emerges directly in frozen label-free prior \\
+Taxonomic Verification \cite{mace2009time} & ImageNet (1,040) & Basic $\ge$ Superord.\ $>$ Subord.\ ($t{=}10\text{--}550$) & \emph{Boundary:} subordinate tuning fails breed transfer \\
 \midrule
-Prototype$\to$Exemplar \cite{smith1998prototypes} & ImageNet (6 pairs) & Exc.\ $.42{\to}.64$; $\rho_{\text{Proto}}{=}.90{\to}\rho_{\text{GCM}}{=}.98$ & Shared by MLP/AE; blur drops typicals \& exceptions \\
-Central Tendency \& Synth.\ \cite{yamauchi1998category} & ImageNet / Binary & Centroid AUROC $.693$; synth.\ $+.868$ ($100\%$ ID) & Scale-space feature inference $.03{\to}.98$ ($p{<}10^{-22}$) \\
-Differential Forgetting \cite{posner1970retention} & Binary Bridge & Old $.99{\to}.75$ vs.\ Proto $.85{\to}.79$ ($p{=}.007$) & High noise erodes old items faster than prototypes \\
-Unsupervised vs.\ Feedback \cite{homa1984role} & ImageNet Breeds & 3-fam.\ $.729$; breeds $.826$ unlab.\ / $.899$ lab. & \#1 online on breeds; avoids pseudo-CE collapse ($.45$) \\
+Prototype$\to$Exemplar \cite{smith1998prototypes} & ImageNet (6 pairs) & Exceptions $.42{\to}.64$; Proto.\ $.90{\to}$Exemp.\ $.98$ & Also learned by classifiers; pixel blur hurts both \\
+Specific Instances \cite{hayesroth1977concept} & ImageNet / Binary & Recognition $r{=}.994$; centroid vs.\ rare $.693$ & Unseen prototype synthesis $+.868$ ($100\%$ ID) \\
+Differential Forgetting \cite{posner1970retention} & Binary Control & Old $.99{\to}.75$ vs.\ Prototype $.85{\to}.79$ ($p{=}.007$) & High noise erodes specific items faster than prototypes \\
+Feature Inference \cite{yamauchi1998category} & Binary Control & Exemplar $99.5\%$; scale sweep $.03{\to}.98$ & Single network spans exemplar and prototype inference \\
+Feedback vs.\ Unsupervised \cite{homa1984role} & ImageNet Breeds & 3-family $.729$; breeds $.826$ unlab.\ / $.899$ lab. & Strongest online learner on breeds without collapse \\
 \midrule
-Context Classification \cite{medin1978context} & CelebA Faces & Human item probs.\ $\rho{=}.834$ (bal.\ $.884$) & Matches human profile on identity-disjoint faces \\
-Six-Type Difficulty \cite{shepard1961learning} & Binary / 3D / Faces & Binary w/ attention $\rho{=}.943, r{=}.932$ & \emph{Boundary:} faces \& 3DShapes flip Type~II $<$ IV (all) \\
-Base-Rate Neglect \cite{gluck1988from} & CelebA Faces & Monotone $P(\text{Rare}\mid S_1{\to}S_4) = .42{\to}.17$ & \emph{Boundary:} no neglect above $.50$ (Equal-Prior $.71$) \\
+Context Classification \cite{medin1978context} & CelebA Faces & Matches human items $\rho{=}.834$ (balanced $.884$) & Tested on strictly identity-disjoint real portraits \\
+Six-Type Difficulty \cite{shepard1961learning} & Binary / 3D / Faces & Binary with attention $\rho{=}.943, r{=}.932$ & \emph{Boundary:} faces \& 3DShapes invert Type~II $<$ IV (all) \\
+Base-Rate Diagnosticity \cite{gluck1988from} & CelebA Faces & Monotone $P(\text{Rare}\mid S_1{\to}S_4) = .42{\to}.17$ & \emph{Boundary:} normative trend, no neglect above $.50$ \\
 \midrule
-Human Choice \& RT \cite{peterson2019human} & CIFAR-10H (511k) & Hybrid CE $-.025$ ($+4.6$ pts); RT $+.174$ & Pretrained readout rescues; single-$\sigma_{100}$ GDAE $+.192$ \\
+Human Choice \& RT \cite{peterson2019human} & CIFAR-10H (511k) & $+4.6$ pts on atypical photos; RT $\rho{=}+.174$ & Pretrained readout rescues; single-scale denoising $+.192$ \\
 \bottomrule
 \end{tabular}}
 \end{table*}
